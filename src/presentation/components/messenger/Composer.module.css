@@ -1,0 +1,28 @@
+.composer { padding: 0.5rem 0.9rem max(0.9rem, env(safe-area-inset-bottom)); text-align: center; }
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0.2rem 0.2rem 1.1rem;
+    border: 3px solid var(--badge);
+    border-radius: 99px;
+    background: var(--label);
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.field:focus-within { box-shadow: 0 0 0 3px #fff; }
+
+/* 16px or more keeps iOS from zooming into the field. */
+.field input { flex: 1; min-width: 0; height: 2.5rem; border: 0; outline: none; background: none; box-shadow: none; font-size: 1rem; }
+.field input::placeholder { color: var(--ink-soft); opacity: 1; }
+
+.field button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; background: var(--ink); color: #fff; }
+
+.counter { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.counter[data-over='true'] { color: var(--danger); }
+
+.error, .notice { width: fit-content; margin: 0 auto 0.5rem; padding: 0.35rem 1rem; border-radius: 1rem; background: var(--paper); font-size: 0.9rem; }
+.error { color: var(--danger); }
+
+.join { width: 100%; min-height: 3.1rem; border-color: #fff; background: #f6fffae8; }

@@ -1,0 +1,8 @@
+---
+import { AdminPage } from '@presentation/components/admin/AdminPage';
+import Page from '@presentation/layouts/Page.astro';
+---
+
+<Page title="Moderation" isPrivate>
+    <AdminPage client:only="react" />
+</Page>

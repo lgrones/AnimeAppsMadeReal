@@ -1,0 +1,61 @@
+import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import { onValue, ref } from 'firebase/database';
+import type { Session } from '@domain/session';
+import { auth, db } from './client';
+import { live } from './live';
+import { announcePresence } from './presence';
+
+type Member = Extract<Session, { kind: 'member' }>;
+
+/** Follows name, admin and ban status of one member. Reports only once all three are known. */
+const followMember = (uid: string, set: (session: Session) => void) => {
+    const known: Partial<Member> = {};
+
+    const update = (part: Partial<Member>) => {
+        Object.assign(known, part);
+
+        const { name, isAdmin, isBanned } = known;
+        if (name === undefined || isAdmin === undefined || isBanned === undefined) return;
+
+        set({ kind: 'member', uid, name, isAdmin, isBanned });
+    };
+
+    const stops = [
+        onValue(ref(db, `profiles/${uid}/name`), snapshot => update({ name: snapshot.val() })),
+        onValue(ref(db, `admins/${uid}`), snapshot => update({ isAdmin: snapshot.val() === true })),
+        onValue(ref(db, `bans/${uid}`), snapshot => update({ isBanned: snapshot.exists() })),
+    ];
+
+    return () => stops.forEach(stop => stop());
+};
+
+export const session = live<Session>({ kind: 'loading' }, set => {
+    let stopFollowing = () => {};
+
+    const stopAuth = onAuthStateChanged(auth, user => {
+        stopFollowing();
+        stopFollowing = () => {};
+
+        if (!user) {
+            // Guests get an anonymous account, so they count as online. Reading works without it.
+            set({ kind: 'guest' });
+            signInAnonymously(auth).catch((error: unknown) => console.warn('Guest will not count as online', error));
+
+            return;
+        }
+
+        announcePresence(user.uid);
+
+        if (user.isAnonymous) {
+            set({ kind: 'guest' });
+        } else {
+            set({ kind: 'loading' });
+            stopFollowing = followMember(user.uid, set);
+        }
+    });
+
+    return () => {
+        stopFollowing();
+        stopAuth();
+    };
+});

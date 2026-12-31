@@ -1,0 +1,65 @@
+import type { Session } from '@domain/session';
+import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
+import { MessageCard } from '@presentation/components/dialogs/MessageCard';
+import { useAction } from '@presentation/components/dialogs/useAction';
+import { useLive } from '@presentation/useLive';
+import { Account, Moderation, type ModerationAction } from '@services/firebase';
+import styles from './AdminPage.module.css';
+
+const GUEST: Session = { kind: 'guest' };
+
+const Queue = () => {
+    const reported = useLive(Moderation.reportedMessages);
+    const bans = useLive(Moderation.bans);
+    const isPaused = useLive(Moderation.isPaused);
+    const { run, isBusy, error } = useAction();
+
+    const act = (action: ModerationAction) => run(() => Moderation.run(action));
+
+    return (
+        <>
+            {error && <p className="error" role="alert">{error}</p>}
+            <section>
+                <h2>Chat</h2>
+                <p>{isPaused ? 'Paused. Only you can write.' : 'Open. Everyone who is logged in can write.'}</p>
+                <button type="button" disabled={isBusy} onClick={() => act({ action: isPaused ? 'resume' : 'pause' })}>
+                    {isPaused ? 'Open the chat again' : 'Pause the chat'}
+                </button>
+            </section>
+            <section>
+                <h2>Reported messages</h2>
+                {reported.length === 0 && <p>Nothing to review.</p>}
+                {reported.map(({ message, reports, isHidden }) => (
+                    <div key={message.id} className={styles['entry']}>
+                        {/* The card's own buttons are for the chat. Here the buttons below apply. */}
+                        <MessageCard message={message} session={GUEST} />
+                        <p>{reports} {reports === 1 ? 'report' : 'reports'}, {isHidden ? 'hidden from the chat' : 'still visible'}</p>
+                        <div className={styles['actions']}>
+                            <button type="button" disabled={isBusy} onClick={() => act({ action: 'keep', id: message.id })}>Keep</button>
+                            <ConfirmButton label="Remove" question="Really remove?" disabled={isBusy} onConfirm={() => act({ action: 'remove', id: message.id })} />
+                            <ConfirmButton label={`Ban ${message.name}`} question="Ban and remove all their messages?" disabled={isBusy} onConfirm={() => act({ action: 'ban', id: message.uid })} />
+                        </div>
+                    </div>
+                ))}
+            </section>
+            <section>
+                <h2>Banned</h2>
+                {bans.length === 0 && <p>Nobody.</p>}
+                {bans.map(({ uid, name }) => (
+                    <div key={uid} className={styles['actions']}>
+                        <span>{name}</span>
+                        <button type="button" disabled={isBusy} onClick={() => act({ action: 'unban', id: uid })}>Unban</button>
+                    </div>
+                ))}
+            </section>
+        </>
+    );
+};
+
+export const AdminPage = () => {
+    const session = useLive(Account.session);
+    if (session.kind === 'loading') return <p>Loading…</p>;
+    if (session.kind === 'guest' || !session.isAdmin) return <p>This page is only for the admin. <a href="/">Back to the messenger</a></p>;
+
+    return <Queue />;
+};

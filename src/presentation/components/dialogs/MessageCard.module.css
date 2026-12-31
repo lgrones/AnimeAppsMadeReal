@@ -1,0 +1,4 @@
+.card { padding: 0.6rem 0.9rem; border-radius: 0.9rem; background: linear-gradient(100deg, var(--from) 60%, var(--to)); overflow-wrap: anywhere; }
+.card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-size: 0.85rem; }
+.card footer { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.card footer button { padding: 0.3rem 0.8rem; border-color: transparent; background: #ffffffc9; font-size: 0.85rem; }

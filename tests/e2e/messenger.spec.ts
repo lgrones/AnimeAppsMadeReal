@@ -1,0 +1,209 @@
+import { type Browser, type Page, expect, test } from '@playwright/test';
+
+const unique = (text: string) => `${text} ${Math.random().toString(36).slice(2, 7).replace(/\d/g, 'x')}`;
+
+/** Checks elements too, because the page itself hides what sticks out. */
+const expectNothingCutOff = async (page: Page) => {
+    const width = page.viewportSize()?.width ?? 0;
+
+    for (const element of [page.getByRole('button', { name: /online/ }), page.getByRole('textbox', { name: 'Message' }), page.getByRole('button', { name: 'Send' })]) {
+        const box = await element.boundingBox();
+
+        expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+    }
+};
+
+const logIn = async (page: Page, name: string) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Log in to write' }).click();
+    await page.getByRole('button', { name: 'Continue as test user' }).click();
+    await page.getByLabel('Display name').fill(name);
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectNothingCutOff(page);
+};
+
+const logInAs = async (browser: Browser, name: string) => {
+    const page = await (await browser.newContext()).newPage();
+
+    await logIn(page, name);
+
+    return page;
+};
+
+const send = async (page: Page, text: string) => {
+    const input = page.getByRole('textbox', { name: 'Message' });
+
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+};
+
+/** The text on the arcs, without the byline. */
+const arc = (page: Page, text: string) => page.locator('svg textPath', { hasText: text });
+
+/** Collects every speech bubble the page shows. Other tests write to the same chat, so one may be replaced at once. */
+const recordBubbles = async (page: Page) => {
+    const bubbles: string[] = [];
+
+    await page.exposeFunction('onBubble', (text: string) => bubbles.push(text));
+
+    await page.addInitScript(() => {
+        const report = (window as unknown as { onBubble: (text: string) => void }).onBubble;
+
+        new MutationObserver(changes => {
+            for (const node of changes.flatMap(change => [...change.addedNodes])) {
+                if (node instanceof HTMLElement && node.className.includes('bubble')) report(node.innerText);
+            }
+        }).observe(document, { childList: true, subtree: true });
+    });
+
+    return bubbles;
+};
+
+const uidOf = async (text: string): Promise<string> => {
+    const response = await fetch('http://127.0.0.1:9000/messages.json?ns=demo-aniapps-default-rtdb', { headers: { Authorization: 'Bearer owner' } });
+    const messages = Object.values((await response.json()) as Record<string, { uid: string; text: string }>);
+
+    return messages.find(message => message.text === text)?.uid ?? '';
+};
+
+test('a guest reads along and everything fits the screen', async ({ page }) => {
+    const errors: string[] = [];
+
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/');
+    await expect(page.locator('svg textPath', { hasText: '·' }).first()).toBeAttached();
+    await page.waitForTimeout(800);
+
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+
+    for (const fairy of await page.getByRole('button', { name: /fairy/ }).all()) {
+        const box = await fairy.boundingBox();
+
+        expect(box && box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height).toBe(true);
+    }
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('sending shows the message to others with a speech bubble', async ({ page, browser }) => {
+    const reader = await (await browser.newContext()).newPage();
+    const bubbles = await recordBubbles(reader);
+
+    await reader.goto('/');
+    await expect(reader.locator('svg textPath').first()).toBeVisible();
+    await logIn(page, 'Fuu');
+
+    const fairy = page.getByRole('button', { name: "Write with Yuna's fairy" });
+
+    await fairy.click({ force: true }); // It never stops floating, which Playwright would wait for.
+    await expect(fairy).toHaveAttribute('aria-pressed', 'true');
+
+    const text = unique('hello');
+
+    await send(page, text);
+    await expect.poll(() => bubbles.some(bubble => bubble.includes(text))).toBe(true);
+    await expect(arc(reader, text)).toBeAttached();
+});
+
+test('refusals are explained and the text is kept', async ({ page }) => {
+    await logIn(page, 'Togo');
+
+    const input = page.getByRole('textbox', { name: 'Message' });
+
+    await input.fill('look at evil.com');
+    await input.press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('Links are not allowed here.');
+    await expect(input).toHaveValue('look at evil.com');
+});
+
+test('history opens by keyboard, loads older messages and deletes own ones', async ({ page }) => {
+    await logIn(page, 'Itsuki');
+
+    const text = unique('delete me');
+
+    await send(page, text);
+    await page.getByRole('button', { name: 'Open history' }).press('Enter');
+
+    const dialog = page.getByRole('dialog');
+    const own = dialog.getByRole('article').filter({ hasText: text });
+
+    await own.getByRole('button', { name: 'Delete' }).click();
+    await own.getByRole('button', { name: 'Really delete?' }).click();
+    await expect(own).toHaveCount(0);
+
+    const before = await dialog.getByRole('article').count();
+
+    await dialog.getByRole('button', { name: 'Show older messages' }).click();
+    await expect.poll(() => dialog.getByRole('article').count()).toBeGreaterThan(before);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+});
+
+test('scrolling back in time brings up older arcs without opening one', async ({ page, isMobile }) => {
+    await page.goto('/');
+
+    const newest = page.locator('svg textPath').last();
+
+    await expect(newest).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const before = await page.locator('svg g > text').allTextContents();
+
+    if (isMobile) {
+        await page.mouse.move(100, 250);
+        await page.mouse.down();
+        await page.mouse.move(100, 700, { steps: 12 });
+        await page.mouse.up();
+    } else {
+        await page.mouse.move(640, 300);
+        await page.mouse.wheel(0, -900);
+    }
+
+    await expect.poll(() => page.locator('svg g > text').allTextContents()).not.toEqual(before);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the admin bans a reported user', async ({ page, browser }) => {
+    const troll = await logInAs(browser, 'Troll');
+    const text = unique('annoying');
+
+    await send(troll, text);
+
+    const [reporter] = await Promise.all([logInAs(browser, 'Karin'), logIn(page, 'Boss')]);
+
+    await reporter.getByRole('button', { name: 'Open history' }).click();
+
+    const reported = reporter.getByRole('article').filter({ hasText: text });
+
+    await reported.getByRole('button', { name: 'Report' }).click();
+    await expect(reported.getByRole('button', { name: 'Reported, thank you' })).toBeVisible();
+
+    const adminText = unique('admin here');
+
+    await send(page, adminText);
+    await fetch(`http://127.0.0.1:9000/admins/${await uidOf(adminText)}.json?ns=demo-aniapps-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
+    await page.goto('/admin');
+
+    const entry = page.locator('section > div').filter({ hasText: text });
+
+    await entry.getByRole('button', { name: 'Ban Troll' }).click();
+    await entry.getByRole('button', { name: 'Ban and remove all their messages?' }).click();
+    await expect(entry).toHaveCount(0);
+    await expect(troll.getByText('This account can no longer write here.')).toBeVisible();
+});
+
+test('logging out and deleting the account', async ({ page }) => {
+    await logIn(page, 'Sonoko');
+
+    const text = unique('bye');
+
+    await send(page, text);
+    await page.getByRole('button', { name: /online/ }).click();
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    await page.getByRole('button', { name: 'Delete account and all your messages?' }).click();
+    await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
+    expect(await uidOf(text)).toBe('');
+});

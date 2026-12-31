@@ -1,0 +1,12 @@
+{
+  "plugins": ["typescript", "react", "import", "unicorn"],
+  "ignorePatterns": ["dist", "functions/lib", ".astro"],
+  "rules": { "import/no-cycle": "error", "react/exhaustive-deps": "error", "react/rules-of-hooks": "error" },
+  "overrides": [
+    { "files": ["src/domain/**"], "rules": { "no-restricted-imports": ["error", { "patterns": ["@services/**", "@presentation/**", "react", "firebase/**"] }] } },
+    { "files": ["src/services/**"], "rules": { "no-restricted-imports": ["error", { "patterns": ["@presentation/**", "react"] }] } },
+    { "files": ["src/presentation/**", "src/pages/**"], "rules": { "no-restricted-imports": ["error", { "patterns": ["@services/*/**", "firebase/**"] }] } },
+    { "files": ["functions/src/domain/**"], "rules": { "no-restricted-imports": ["error", { "patterns": ["**/business/**", "**/services/**", "firebase-*/**"] }] } },
+    { "files": ["functions/src/services/**"], "rules": { "no-restricted-imports": ["error", { "patterns": ["**/business/**", "**/domain/**"] }] } }
+  ]
+}

@@ -1,0 +1,35 @@
+---
+import Page from '@presentation/layouts/Page.astro';
+---
+
+<Page title="Privacy">
+    <p>This is a small private fan project. It has no ads and no analytics.</p>
+
+    <h2>If you only read</h2>
+    <p>
+        You get an anonymous account number, so you can be counted as online. It is stored in your browser and at
+        Firebase, together with technical data such as your IP address, which Firebase needs to deliver the site.
+    </p>
+
+    <h2>If you log in</h2>
+    <ul>
+        <li>With Google, Firebase stores your e-mail address, name and profile picture address. None of it is shown to others.</li>
+        <li>With AniList, only your AniList account number is stored. Your AniList name is suggested as display name.</li>
+        <li>Your display name, chosen fairy, messages and their time are public. So is a random-looking account number that belongs to them.</li>
+        <li>Reports you make are visible to the admin only.</li>
+    </ul>
+
+    <h2>Deleting your data</h2>
+    <p>
+        You can delete single messages at any time. "Delete account" removes your account, name and all your messages
+        right away. If your account is banned or you need help, write to
+        <a href="mailto:animeappsmadereal@gmail.com">animeappsmadereal@gmail.com</a>.
+    </p>
+
+    <h2>Who processes the data</h2>
+    <p>
+        The site runs on Google Firebase. Messages and server functions are located in Belgium. Logins are handled by
+        Firebase Authentication, which also processes data in the USA.
+        See <a href="https://firebase.google.com/support/privacy">Firebase's privacy information</a>.
+    </p>
+</Page>

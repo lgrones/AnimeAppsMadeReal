@@ -1,0 +1,81 @@
+import { GoogleAuthProvider, signInWithCredential, signInWithCustomToken, signInWithPopup, signOut } from 'firebase/auth';
+import { anilistLogin, deleteAccount } from './calls';
+import { auth, usesEmulators } from './client';
+import { announcePresence, withdrawPresence } from './presence';
+
+// Public. Keep in sync with functions/.env.aniapps-40fe8.
+const CLIENT_ID = '62488';
+const STATE_KEY = 'anilist-state';
+const NAME_KEY = 'suggested-name';
+
+/** Switches accounts. If the login fails or is cancelled, the current user is announced as online again. */
+const switchAccount = async (login: () => Promise<unknown>) => {
+    withdrawPresence();
+
+    try {
+        await login();
+    } catch (error) {
+        if (auth.currentUser) announcePresence(auth.currentUser.uid);
+
+        throw error;
+    }
+};
+
+export const loginWithGoogle = () => switchAccount(() => signInWithPopup(auth, new GoogleAuthProvider()));
+
+/** AniList only sends people back to the real site, so this can't work in dev. */
+export const hasAnilistLogin = !usesEmulators;
+
+/** Leaves for AniList, which sends the user back to /anilist with a one-time code. */
+export const startAnilistLogin = () => {
+    const state = crypto.randomUUID();
+
+    sessionStorage.setItem(STATE_KEY, state);
+
+    const address = new URL('https://anilist.co/api/v2/oauth/authorize');
+
+    address.search = new URLSearchParams({
+        client_id: CLIENT_ID,
+        redirect_uri: `${location.origin}/anilist`,
+        response_type: 'code',
+        state,
+    }).toString();
+
+    location.assign(address);
+};
+
+export const finishAnilistLogin = async (params: URLSearchParams) => {
+    const expected = sessionStorage.getItem(STATE_KEY);
+
+    sessionStorage.removeItem(STATE_KEY);
+
+    const code = params.get('code');
+
+    // The state proves that this browser started the login, not a link somebody else prepared.
+    if (!code || !expected || params.get('state') !== expected) throw Object.assign(new Error('AniList login without matching state'), { details: { reason: 'anilist-failed' } });
+
+    const { token, suggestedName } = await anilistLogin({ code });
+
+    sessionStorage.setItem(NAME_KEY, suggestedName);
+    await switchAccount(() => signInWithCustomToken(auth, token));
+};
+
+export const suggestedName = () => sessionStorage.getItem(NAME_KEY) ?? '';
+
+export const logout = async () => {
+    withdrawPresence();
+    await signOut(auth);
+};
+
+export const deleteOwnAccount = async () => {
+    await deleteAccount({});
+    await signOut(auth);
+};
+
+/** Only works with the emulators, which accept made-up Google accounts. */
+export const loginAsTestUser = usesEmulators
+    ? (id: string) =>
+          switchAccount(() =>
+              signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: id, email: `${id}@example.com`, email_verified: true }))),
+          )
+    : null;

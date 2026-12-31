@@ -24,3 +24,15 @@ defaultData
 database-debug.log
 ui-debug.log
 firebase-debug.log
+
+# live database exports (visitor messages)
+backup/
+
+functions/lib
+functions/.secret.local
+.astro
+test-results
+*-debug.log
+functions/.env.demo-aniapps
+
+.fuse_hidden*

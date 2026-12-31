@@ -1,0 +1,33 @@
+---
+import '../styles/global.css';
+
+interface Props {
+    title: string;
+    description?: string;
+    isPrivate?: boolean;
+}
+
+const {
+    title,
+    description = 'The messenger from the anime Yuuki Yuuna is a Hero, made real. Read along, or log in and write.',
+    isPrivate = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content" />
+        <meta name="theme-color" content="#3ed667" />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {isPrivate && <meta name="robots" content="noindex" />}
+        <link rel="icon" href="/assets/favicon.png" />
+        <title>{title}</title>
+    </head>
+    <body>
+        <slot />
+    </body>
+</html>

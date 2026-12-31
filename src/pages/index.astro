@@ -1,63 +1,21 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Link from '../components/common/Link.astro';
+import { Messenger } from '@presentation/components/messenger/Messenger';
+import Base from '@presentation/layouts/Base.astro';
 ---
 
-<BaseLayout title="AniApps" description="AniApps features proofs of concept for various apps, websites and other technologies seen in anime, manga or japanese pop culture.">	
-    <div slot="content" class="relative pt-20 xs:pt-32 h-full">
-        <div class="mx-auto px-5 max-w-7xl min-h-full flex flex-col justify-between items-center">
-            <div class="flex flex-col items-center">
-                <span class="font-bold text-3xl sm:text-4xl lg:text-5xl text-black dark:text-slate-100 text-center leading-tight">
-                    Ever wondered what Apps and Technology from Anime would look like in the real world?           
-                </span>
-                <span class="text-lg xs:text-xl text-center pt-8 max-w-3xl">
-                    AniApps features proofs of concept for various apps, websites, and other technologies seen in anime, manga, or Japanese pop culture.
-                </span>
-            </div>
-            <div class="mt-10 px-0 md:px-32 lg:p-0 grid gap-20 grid-cols-1 lg:grid-cols-2 w-full">
-                <div class="bg-slate-100/50 dark:bg-slate-900/60 rounded-lg grid grid-cols-[35%_auto] xs:grid-cols-[25%_auto] md:grid-cols-[35%_auto] lg:grid-cols-[50%_auto]">         
-                    <a href="/yuuki-yuuna-messenger">
-                        <img class="self-center rounded-lg" src="/assets/yuukiYuunaMessenger/messenger.webp" alt="Yuuki Yuuna Mesenger" height="100%" width="100%"> 
-                    </a>                
-                    <div class="px-2 xs:px-4 py-2 flex flex-col justify-between items-start">
-                        <div class="flex flex-col">
-                            <Link className="font-semibold text-lg md:text-2xl" href="https://anilist.co/anime/20800/" target="_blank" rel="noopener noreferrer">
-                                Yuuki Yuuna is a Hero
-                            </Link>
-                            <span class="text-sm xs:text-base md:text-lg font-medium">Text Messenger App</span>
-                        </div>
-                        <span class="hidden xs:block text-sm sm:text-base">
-                            A fully interactive mobile app based on the app Yuuna and her friends use to communicate with each other.<br/>            
-                        </span>
-                        <div class="w-full">     
-                            <div class="flex items-center">                 
-                                <Link className="font-semibold text-xl md:text-2xl" href="/yuuki-yuuna-messenger">
-                                    Check it out 
-                                </Link>
-                                <i class="arrow transition-transform pl-1 xs:mr-6 font-semibold text-xl dark:text-violet-500 text-blue-500 fas fa-arrow-right"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <span class="bg-slate-100/50 dark:bg-slate-900/50 flex justify-center items-center text-lg rounded-lg min-h-[100px]">
-                    Coming soon
-                </span>
-            </div>
-            <div class="flex flex-col">
-                <span class="text-lg xs:text-xl text-center mt-10 mb-1">
-                    Want to see something from your favorite anime made real?             
-                </span>
-                <span class="text-lg xs:text-xl text-center mb-5">
-                    Send me a message on 
-                    <a class="underline underline-offset-2" href="https://anilist.co/user/Alzariel/" target="_blank" rel="noopener noreferrer">
-                        AniList
-                    </a> 
-                    or via 
-                    <a class="underline underline-offset-2" href="mailto:animeappsmadereal@gmail.com">
-                        e-mail
-                    </a>
-                </span>
-            </div>
-        </div>
-    </div>
-</BaseLayout>
+<Base title="Yuuki Yuuna Messenger · AniApps">
+    <nav class="site-links" aria-label="About this site">
+        <a href="/about">About</a>
+        <a href="/privacy">Privacy</a>
+        <a href="https://github.com/lgrones/AnimeAppsMadeReal">Source code</a>
+    </nav>
+    <Messenger client:only="react" />
+    <noscript>The messenger needs JavaScript.</noscript>
+</Base>
+
+<style>
+    /* Only where there is room beside the messenger. The account dialog has the same links. */
+    nav { display: none; }
+    @media (min-width: 1100px) { nav { display: flex; position: fixed; left: 1.5rem; bottom: 1rem; } }
+    nav a { color: #d9fff0; }
+</style>

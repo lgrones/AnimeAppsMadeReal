@@ -1,0 +1,22 @@
+import { getAuth } from 'firebase-admin/auth';
+import type { Caller } from '../../domain/caller.js';
+import { Database } from '../../services/database/index.js';
+import { requireUnbanned } from '../access.js';
+import { removalOfAllMessages } from '../messages/removalOfAllMessages.js';
+
+/** Banned users can't delete their account: registering again would undo the ban. */
+export const deleteAccount = async (caller: Caller | null) => {
+    const uid = await requireUnbanned(caller);
+    const anilistId = await Database.read<number>(`anilist/byUid/${uid}`);
+
+    await Database.write({
+        ...(await removalOfAllMessages(uid)),
+        [`profiles/${uid}`]: null,
+        [`limits/${uid}`]: null,
+        [`presence/${uid}`]: null,
+        [`anilist/byUid/${uid}`]: null,
+        ...(anilistId ? { [`anilist/byId/${anilistId}`]: null } : {}),
+    });
+
+    await getAuth().deleteUser(uid);
+};

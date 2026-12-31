@@ -1,0 +1,48 @@
+.bubble {
+    position: absolute;
+    left: calc(var(--left) * var(--unit));
+    bottom: calc(var(--bottom) * var(--unit));
+    width: calc(var(--width) * var(--unit));
+    padding: calc(6 * var(--unit)) calc(9 * var(--unit));
+    border: calc(1.5 * var(--unit)) solid #fff;
+    border-radius: calc(5 * var(--unit));
+    background: linear-gradient(100deg, var(--from), var(--to));
+    box-shadow: calc(3 * var(--unit)) calc(3 * var(--unit)) 0 #0003;
+    font-size: calc(13 * var(--unit));
+    line-height: 1.35;
+    pointer-events: none;
+    transform-origin: calc(var(--tail) * var(--unit)) 100%;
+    animation: pop 6s ease-out forwards;
+}
+
+.bubble strong { font-size: 0.8em; }
+
+.bubble p {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.bubble::after {
+    content: '';
+    position: absolute;
+    left: calc((var(--tail) - 6) * var(--unit));
+    top: 100%;
+    border: calc(6 * var(--unit)) solid transparent;
+    border-top-color: #fff;
+}
+
+@keyframes pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    6%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @keyframes pop {
+        0%, 99% { opacity: 1; }
+        100% { opacity: 0; visibility: hidden; }
+    }
+}

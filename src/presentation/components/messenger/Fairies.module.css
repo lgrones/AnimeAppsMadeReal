@@ -1,0 +1,52 @@
+.fairy {
+    position: absolute;
+    left: calc(var(--x) * var(--unit));
+    top: calc(var(--y) * var(--unit));
+    width: calc(var(--size) * var(--unit));
+    height: calc(var(--size) * var(--unit));
+    margin: calc(var(--size) * var(--unit) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    animation: float 1.2s ease-in-out var(--delay) infinite alternate;
+}
+
+.badge {
+    display: block;
+    height: 100%;
+    padding: 5%;
+    border: calc(1.5 * var(--unit)) solid #fff;
+    border-radius: 50%;
+    background: var(--badge);
+    box-shadow: calc(3 * var(--unit)) calc(3 * var(--unit)) 0 #0003;
+    transition: scale 0.2s;
+}
+
+.badge img { width: 100%; height: 100%; object-fit: contain; }
+
+.fairy:hover .badge { scale: 1.06; }
+.fairy[aria-pressed='true'] .badge { border-width: calc(3 * var(--unit)); box-shadow: 0 0 0 calc(2.5 * var(--unit)) var(--badge), calc(4 * var(--unit)) calc(5 * var(--unit)) 0 calc(1.5 * var(--unit)) #0003; }
+.badge[data-sending='true'] { animation: deliver 6s ease-out; }
+
+.hero {
+    position: absolute;
+    left: 50%;
+    top: 104%;
+    z-index: 1;
+    translate: -50%;
+    color: var(--label);
+    font-size: calc(var(--size) * 0.24 * var(--unit));
+    line-height: 1.3;
+    white-space: nowrap;
+    -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560;
+    paint-order: stroke fill;
+}
+
+@keyframes float { to { transform: translateY(calc(4 * var(--unit))); } }
+
+@keyframes deliver { 6%, 88% { scale: 1.25; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .fairy, .badge[data-sending='true'] { animation: none; }
+}

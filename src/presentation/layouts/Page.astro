@@ -1,0 +1,37 @@
+---
+import '@fontsource/kiwi-maru/500.css';
+import Base from './Base.astro';
+
+interface Props {
+    title: string;
+    isPrivate?: boolean;
+}
+
+const { title, isPrivate } = Astro.props;
+---
+
+<Base title={`${title} · AniApps`} isPrivate={isPrivate}>
+    <main>
+        <a href="/">← Messenger</a>
+        <h1>{title}</h1>
+        <slot />
+    </main>
+</Base>
+
+<style>
+    main {
+        display: grid;
+        gap: 1rem;
+        max-width: 44rem;
+        min-height: 100dvh;
+        align-content: start;
+        margin: auto;
+        padding: 1.5rem 1.25rem 4rem;
+        background: var(--paper);
+    }
+
+    h1 { font-size: 1.75rem; font-weight: 500; line-height: 1.25; }
+    main :global(h2) { margin-top: 1rem; font-size: 1.2rem; font-weight: 500; }
+    main :global(video) { width: 100%; border-radius: 1rem; }
+    main :global(ul) { margin: 0; padding-left: 1.25rem; }
+</style>

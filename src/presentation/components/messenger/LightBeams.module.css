@@ -1,0 +1,30 @@
+.beam {
+    position: absolute;
+    left: var(--left);
+    top: 0;
+    width: 1px;
+    height: 100%;
+    background: linear-gradient(#fff0, #fff9 30%, #fff9 70%, #fff0);
+    animation: drift var(--duration) linear var(--delay) infinite;
+}
+
+.beam::after {
+    content: '';
+    position: absolute;
+    left: -3px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 5px #ffffffb0, 0 0 26px 12px #ffffff40;
+}
+
+@keyframes drift {
+    from { transform: translateY(60%); }
+    to { transform: translateY(-60%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .beam { animation: none; }
+}
