@@ -8,8 +8,9 @@ const MAX_LINES = 5;
 
 export type TextProblem = 'empty' | 'too-long' | 'link' | 'blocked-word' | 'garbled';
 
-const TLDS = 'com|net|org|io|gg|tv|me|co|xyz|ru|cn|jp|de|at|ch|uk|eu|info|biz|dev|app|link|site|online|shop|top|club|live|ly';
-const linkPattern = new RegExp(`https?:|www\\.|[\\p{L}\\d-](?:\\.|\\s?[([]dot[)\\]]\\s?)(?:${TLDS})(?![\\p{L}\\d])`, 'iu');
+const TLDS = 'com|net|org|io|gg|tv|me|co|xyz|ru|cn|jp|de|at|ch|uk|eu|info|biz|dev|app|link|site|online|shop|top|club|live|ly|ai';
+/** With a path behind it, any ending counts. Without one, only the known endings do, because people forget the space after a period. */
+const linkPattern = new RegExp(`https?:|www\\.|[\\p{L}\\d-](?:\\.|\\s?[([]dot[)\\]]\\s?)(?:${TLDS})(?![\\p{L}\\d])|[\\p{L}\\d-]\\.\\p{L}{2,}/\\S`, 'iu');
 
 /** Removes invisible characters and collapses whitespace. This is the text that gets stored. */
 const clean = (raw: string) =>
