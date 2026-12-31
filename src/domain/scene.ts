@@ -8,18 +8,15 @@ const FAIRY_RADIUS = 39;
 /** The speaking fairy is this much larger. */
 const SPEAKER_SCALE = 1.2;
 /** Space between the outermost arc and the fairies. */
-const FAIRY_GAP = 10;
+const FAIRY_GAP = 16;
 /** How much further out the places in the back are. */
-const BACK_ROW = 80;
+const BACK_ROW = 94;
 /** A fairy on its way to the back dips down this far, to let the other one pass. */
 const DIP = 45;
 const FAIRY_MARGIN = 51;
 const FAIRY_MAX_ANGLE = (65 * Math.PI) / 180;
-/**
- * Distance from the bottom of the scene to the outermost arc, before scaling. The fairies in front fit in
- * completely, those in the back may be cut off a little.
- */
-const ARC_CLEARANCE = 144;
+/** Distance from the bottom of the scene to the outermost arc, before scaling. Both rows of fairies fit in, with their names. */
+const ARC_CLEARANCE = 192;
 /** Text is never smaller than this many pixels, however narrow the screen is. */
 const MIN_TEXT_PIXELS = 15;
 const MAX_TEXT_WIDTH = 280;

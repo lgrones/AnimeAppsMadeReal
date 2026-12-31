@@ -92,14 +92,14 @@ test.each([[360, 580], [375, 740], [430, 860], [375, 350], [560, 850], [320, 250
     const centers = Fairy.ALL.map((_, place) => Scene.placeCenter(place, layout));
     const radius = Scene.FAIRY_RADIUS * layout.fairyScale;
 
-    centers.forEach(({ x, y }, place) => {
+    for (const { x, y } of centers) {
         expect(x - radius).toBeGreaterThan(0);
         expect(x + radius).toBeLessThan(Scene.WIDTH);
         expect(Math.hypot(x, y) - radius).toBeGreaterThan(layout.maxRadius);
 
-        // In front there is space for the name too. In the back, more than half of the fairy is in sight.
-        expect(Formation.isInFront(place) ? y + radius * 1.4 : y).toBeLessThan(layout.height);
-    });
+        // The name stands below the fairy.
+        expect(y + radius * 1.4).toBeLessThan(layout.height);
+    }
 
     centers.slice(1).forEach((center, i) => {
         const previous = centers[i] ?? center;
