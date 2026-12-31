@@ -1,6 +1,6 @@
 import '@fontsource/kiwi-maru/500.css';
 import '@fontsource/m-plus-rounded-1c/800.css';
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
 import { AccountDialog } from '@presentation/components/dialogs/AccountDialog';
@@ -33,7 +33,6 @@ export const Messenger = () => {
     const [fairy, setFairy] = useState(rememberedFairy);
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const [sceneRef, size] = useElementSize();
-    const inputRef = useRef<HTMLInputElement>(null);
     const keyboardInset = useKeyboardInset();
 
     const close = () => setDialog(null);
@@ -43,7 +42,6 @@ export const Messenger = () => {
     const selectFairy = (selected: Fairy) => {
         setFairy(selected);
         localStorage.setItem(FAIRY_KEY, selected);
-        inputRef.current?.focus();
     };
 
     return (
@@ -56,8 +54,6 @@ export const Messenger = () => {
                         <Scene
                             size={size}
                             messages={messages ?? []}
-                            selected={fairy}
-                            onSelectFairy={selectFairy}
                             onSelectMessage={message => setDialog({ kind: 'message', message })}
                             onOpenHistory={() => setDialog({ kind: 'history' })}
                             onReachOldest={Chat.loadOlder}
@@ -65,7 +61,7 @@ export const Messenger = () => {
                     </Suspense>
                 )}
             </div>
-            <Composer session={session} fairy={fairy} inputRef={inputRef} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
+            <Composer session={session} fairy={fairy} onSelectFairy={selectFairy} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
             {dialog?.kind === 'account' &&

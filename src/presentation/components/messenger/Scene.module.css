@@ -13,9 +13,7 @@
 .line { fill: #1f2426; stroke: #fff; stroke-width: 2px; paint-order: stroke; stroke-linejoin: round; }
 
 /* The anime has no names, because there every fairy has only one owner. */
-.name { fill: #1d3b46; stroke: none; font-size: 8.5px; }
-
-.thread { stroke: #f2fbf8; stroke-width: 2; }
+.name { fill: #1d3b46; stroke: none; font-size: 0.78em; }
 
 /* Only the last message has a shadow. */
 .shadow { position: absolute; inset: 0; translate: calc(3 * var(--unit)) calc(4 * var(--unit)); stroke: #0004; pointer-events: none; }

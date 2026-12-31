@@ -1,4 +1,4 @@
-/** Returns the width of a text in scene units. */
+/** Returns the width of a text in scene units, at scale 1. */
 export type Measure = (text: string) => number;
 
 const words = new Intl.Segmenter(undefined, { granularity: 'word' });

@@ -6,7 +6,7 @@ const unique = (text: string) => `${text} ${Math.random().toString(36).slice(2, 
 const expectNothingCutOff = async (page: Page) => {
     const width = page.viewportSize()?.width ?? 0;
 
-    for (const element of [page.getByRole('button', { name: /online/ }), page.getByRole('textbox', { name: 'Message' }), page.getByRole('button', { name: 'Send' })]) {
+    for (const element of [page.getByRole('button', { name: /^Account/ }), page.getByRole('textbox', { name: 'Message' }), page.getByText(/ online$/)]) {
         const box = await element.boundingBox();
 
         expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
@@ -60,7 +60,7 @@ test('a guest reads along and everything fits the screen', async ({ page }) => {
 
     const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
 
-    for (const fairy of await page.getByRole('button', { name: /fairy/ }).all()) {
+    for (const fairy of await page.locator('[data-sender]').all()) {
         const box = await fairy.boundingBox();
 
         expect(box && box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height).toBe(true);
@@ -77,15 +77,24 @@ test('sending shows the message to others', async ({ page, browser }) => {
     await expect(reader.locator('svg textPath').first()).toBeVisible();
     await logIn(page, 'Fuu');
 
+    await page.getByRole('button', { name: 'Choose a fairy' }).click();
+
     const fairy = page.getByRole('button', { name: "Write with Yuna's fairy" });
 
-    await fairy.click({ force: true }); // It never stops floating, which Playwright would wait for.
-    await expect(fairy).toHaveAttribute('aria-pressed', 'true');
+    await fairy.click();
+    await expect(fairy).toHaveCount(0);
 
     const text = unique('hello');
 
-    await send(page, text);
+    await page.getByRole('textbox', { name: 'Message' }).fill(text);
+    await page.getByRole('button', { name: 'Send' }).click();
     await expect(arc(reader, text)).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
+
+    // The choice also closes without choosing.
+    await page.getByRole('button', { name: 'Choose a fairy' }).click();
+    await page.mouse.click(5, 5);
+    await expect(fairy).toHaveCount(0);
 });
 
 test('three people writing at once do not cut off each other', async ({ page: reader, browser }) => {
@@ -170,6 +179,10 @@ test('history opens by keyboard, loads older messages and deletes own ones', asy
     await page.getByRole('button', { name: 'Open history' }).press('Enter');
 
     const dialog = page.getByRole('dialog');
+    const [phone, box] = [await page.getByRole('main').boundingBox(), await dialog.boundingBox()];
+
+    expect(phone && box && box.x > phone.x && box.x + box.width < phone.x + phone.width).toBe(true);
+
     const own = dialog.getByRole('article').filter({ hasText: text });
 
     await own.getByRole('button', { name: 'Delete' }).click();
@@ -243,7 +256,7 @@ test('logging out and deleting the account', async ({ page }) => {
     const text = unique('bye');
 
     await send(page, text);
-    await page.getByRole('button', { name: /online/ }).click();
+    await page.getByRole('button', { name: /^Account/ }).click();
     await page.getByRole('button', { name: 'Delete account' }).click();
     await page.getByRole('button', { name: 'Delete account and all your messages?' }).click();
     await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();

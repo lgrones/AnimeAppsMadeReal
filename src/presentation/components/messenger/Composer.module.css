@@ -22,8 +22,12 @@
     font-size: 1rem;
 }
 
-.field { box-shadow: inset 0 -3px 0 var(--badge); }
-.field:focus-visible { outline: 3px solid var(--badge); outline-offset: 0; box-shadow: none; }
+/* The white box holds the text, the counter and the send button. */
+.row { display: flex; align-items: center; gap: 0.8rem; margin: 0 0.7rem 0.5rem; }
+.input { display: flex; flex: 1; align-items: center; min-width: 0; border-radius: 0.4rem; background: #f9f9f9; box-shadow: inset 0 -3px 0 var(--badge); }
+.input:has(.field:focus-visible) { outline: 3px solid var(--badge); box-shadow: none; }
+.input .field { flex: 1; width: auto; min-width: 0; min-height: 2.75rem; margin: 0; background: none; }
+.field:focus-visible { outline: none; box-shadow: none; }
 .field::placeholder { color: #5f6669; opacity: 1; }
 
 .notice { display: grid; place-items: center; }
@@ -38,15 +42,15 @@
 
 .bar button { min-height: 2.4rem; border: 0; border-radius: 0.4rem; background: none; }
 
-.account { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; padding: 0 0.3rem; font-size: 0.85rem; white-space: nowrap; }
+.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0 0.3rem; font-size: 0.85rem; white-space: nowrap; }
 .name { overflow: hidden; text-overflow: ellipsis; }
-.online { color: #a9e8d3; }
 
-.send { display: grid; place-items: center; padding: 0 0.4rem; }
-.send svg { width: 2.2rem; fill: #fff; transition: fill 0.2s; }
-.send:hover:not(:disabled) svg { fill: var(--badge); }
+.online { display: flex; align-items: center; gap: 0.45rem; margin-left: auto; padding-right: 0.3rem; color: #a9e8d3; font-size: 0.85rem; white-space: nowrap; }
+.online::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #5fe08a; }
 
-.counter { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.counter[data-over='true'] { color: #ff9d9d; }
+.send { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent); }
+
+.counter { color: #5f6669; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.counter[data-over='true'] { color: var(--danger); }
 
 .error { width: fit-content; margin: 0 auto 0.6rem; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); font-size: 0.95rem; }

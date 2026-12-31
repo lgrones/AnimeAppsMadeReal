@@ -1,15 +1,14 @@
 .fairy {
     position: absolute;
-    left: calc(var(--x) * var(--unit));
-    top: calc(var(--y) * var(--unit));
+    left: 0;
+    top: 0;
+    translate: calc(var(--x) * var(--unit)) calc(var(--y) * var(--unit));
     width: calc(var(--size) * var(--unit));
     height: calc(var(--size) * var(--unit));
     margin: calc(var(--size) * var(--unit) / -2);
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    animation: float 1.2s ease-in-out var(--delay) infinite alternate;
+    text-align: center;
+    pointer-events: none;
+    animation: float 0.75s ease-in-out var(--delay) infinite alternate;
     will-change: transform;
 }
 
@@ -40,25 +39,31 @@
 
 .badge::after { --ring: 3.5; background: #ffffffa6; opacity: 0; transition: opacity 0.2s; }
 
-.fairy[aria-pressed='true'] .badge::after { opacity: 1; }
-
-.fairy:hover .badge { scale: 1.06; }
-.badge[data-sender='true'] { scale: 1.12; }
+/* The speaking fairy passes in front of the one it swaps places with. */
+.fairy[data-sender='true'] { z-index: 1; }
+.fairy[data-sender='true'] .badge { scale: var(--speaker-scale); }
+.fairy[data-sender='true'] .badge::after { opacity: 1; }
+.fairy[data-sender='true'] .hero { top: 111%; }
 
 .hero {
     position: absolute;
     left: 50%;
     top: 101%;
+    transition: top 0.3s ease-out;
     z-index: 1;
     translate: -50%;
     color: var(--label);
-    font: 800 calc(var(--size) * 0.2 * var(--unit)) / 1.2 'M PLUS Rounded 1c';
+    font: 800 calc(var(--size) * 0.16 * var(--unit)) / 1.2 'M PLUS Rounded 1c';
     white-space: nowrap;
     -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560;
     paint-order: stroke fill;
 }
 
-@keyframes float { to { transform: translateY(calc(4 * var(--unit))); } }
+/* The tilt is too small to see. Without it, Firefox moves the fairies in steps of whole pixels. */
+@keyframes float {
+    from { transform: perspective(1000px) rotateX(0.1deg); }
+    to { transform: perspective(1000px) translateY(calc(var(--float) * var(--unit))) rotateX(0.1deg); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .fairy { animation: none; }

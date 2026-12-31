@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { Arc } from '@domain/arc';
 import { ArcText } from '@domain/arcText';
-import type { Message } from '@domain/message';
+import { Message } from '@domain/message';
 import { Refusal } from '@domain/refusal';
 import { Fairy } from '@domain/fairy';
+import { Formation } from '@domain/formation';
 import { Scene } from '@domain/scene';
 
 /** Latin letters are 8 wide, everything else 15, roughly like the real font. */
@@ -11,7 +12,7 @@ const measure = (text: string) => [...text].reduce((width, c) => width + (c.char
 
 const message = (id: string, text: string): Message => ({ id, text, uid: 'u', name: 'Fuu', fairy: 'inugami', ts: 0 });
 
-const arcs = Array.from({ length: 12 }, (_, i) => Arc.create(message(`m${i}`, 'hello '.repeat(i + 1).trim()), measure));
+const arcs = Array.from({ length: 12 }, (_, i) => Arc.create(message(`m${i}`, 'hello '.repeat(i + 1).trim()), { scale: 1, maxWidth: 280, maxRadius: 480 }, measure));
 
 describe('wrapping', () => {
     test.each([
@@ -83,27 +84,79 @@ test('sweeping turns a point from outside the screen into place', () => {
     expect(Arc.sweep({ x: 3, y: 100 }, 0)).toEqual({ x: 3, y: 100 });
 });
 
-test.each([[360, 580], [375, 740], [430, 860], [375, 350], [560, 850], [320, 250]])('scene %d x %d keeps fairies inside and arcs above them', (width, height) => {
+test.each([[360, 580], [375, 740], [430, 860], [375, 350], [560, 850], [320, 250]])('scene %d x %d keeps fairies in sight and arcs above them', (width, height) => {
     const layout = Scene.layout(width, height);
 
     expect(layout.maxRadius).toBeGreaterThan(layout.hubRadius);
 
-    for (const fairy of Fairy.ALL) {
-        const { x, y } = Scene.fairyCenter(fairy, layout);
-        const radius = Scene.FAIRY_RADIUS * layout.fairyScale;
+    const centers = Fairy.ALL.map((_, place) => Scene.placeCenter(place, layout));
+    const radius = Scene.FAIRY_RADIUS * layout.fairyScale;
 
+    centers.forEach(({ x, y }, place) => {
         expect(x - radius).toBeGreaterThan(0);
         expect(x + radius).toBeLessThan(Scene.WIDTH);
-        expect(y + radius * 1.6).toBeLessThan(layout.height);
         expect(Math.hypot(x, y) - radius).toBeGreaterThan(layout.maxRadius);
-    }
 
-    const centers = Fairy.ALL.map(fairy => Scene.fairyCenter(fairy, layout));
+        // In front there is space for the name too. In the back, more than half of the fairy is in sight.
+        expect(Formation.isInFront(place) ? y + radius * 1.4 : y).toBeLessThan(layout.height);
+    });
 
     centers.slice(1).forEach((center, i) => {
         const previous = centers[i] ?? center;
 
-        expect(Math.hypot(center.x - previous.x, center.y - previous.y)).toBeGreaterThan(2 * Scene.FAIRY_RADIUS * layout.fairyScale);
+        expect(Math.hypot(center.x - previous.x, center.y - previous.y)).toBeGreaterThan((1 + Scene.SPEAKER_SCALE) * radius);
+    });
+
+    for (const { x, y } of Scene.contrailStars(layout)) {
+        expect(Math.hypot(x, y)).toBeGreaterThan(layout.maxRadius);
+        expect(x).toBeLessThan(Scene.WIDTH);
+    }
+});
+
+test.each([[320, 470], [360, 640], [390, 744], [390, 400], [421, 810], [578, 1150]])('text in a scene of %d x %d pixels is readable and not cut off', (width, height) => {
+    const layout = Scene.layout(width, height);
+    const pixels = (Arc.TEXT_SIZE * layout.text.scale * width) / Scene.WIDTH;
+
+    expect(pixels).toBeGreaterThanOrEqual(15);
+    expect(pixels).toBeLessThan(18);
+
+    const wide = (text: string) => [...text].length * Arc.TEXT_SIZE;
+    const short = Arc.create(message('short', 'あ'.repeat(60)), layout.text, wide);
+    const longest = Arc.create(message('longest', 'あ'.repeat(Message.MAX_LENGTH)), layout.text, wide);
+
+    expect(short.scale).toBe(layout.text.scale);
+
+    for (const arc of [short, longest]) {
+        const placed = { ...arc, outerRadius: layout.maxRadius };
+
+        arc.lines.forEach((line, index) => expect(wide(line) * arc.scale).toBeLessThanOrEqual(Arc.lineSpace(placed, index)));
+    }
+});
+
+describe('formation', () => {
+    test('a speaker from the back swaps places with a neighbor in front', () => {
+        expect(Formation.bringToFront(Formation.START, 'aobozu', null)).toEqual(['inugami', 'kodama', 'aobozu', 'gyuki', 'yoshiteru']);
+        expect(Formation.bringToFront(Formation.START, 'kodama', null)).toBe(Formation.START);
+    });
+
+    test('two who talk to each other both stay in front', () => {
+        const first = Formation.bringToFront(Formation.START, 'aobozu', null);
+        const second = Formation.bringToFront(first, 'kodama', 'aobozu');
+
+        expect(Formation.isInFront(second.indexOf('aobozu'))).toBe(true);
+        expect(Formation.isInFront(second.indexOf('kodama'))).toBe(true);
+    });
+
+    test('swapping fairies start and end in their places and do not run into each other', () => {
+        const layout = Scene.layout(390, 720);
+        const after = Formation.bringToFront(Formation.START, 'aobozu', null);
+        const at = (fairy: Fairy, progress: number) => Scene.fairyCenter(fairy, Formation.START, after, progress, layout);
+
+        expect(at('aobozu', 0)).toEqual(Scene.placeCenter(1, layout));
+        expect(at('aobozu', 1)).toEqual(Scene.placeCenter(2, layout));
+        expect(at('kodama', 1).y).toBeCloseTo(Scene.placeCenter(1, layout).y);
+        expect(at('gyuki', 0.5)).toEqual(Scene.placeCenter(3, layout));
+        expect(Math.hypot(at('aobozu', 0.5).x - at('kodama', 0.5).x, at('aobozu', 0.5).y - at('kodama', 0.5).y)).toBeGreaterThan(30);
     });
 });
 

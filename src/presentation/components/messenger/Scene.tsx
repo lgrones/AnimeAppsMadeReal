@@ -1,24 +1,24 @@
 import { type CSSProperties, use, useMemo } from 'react';
-import { Arc, type PlacedArc } from '@domain/arc';
+import { Arc, type PlacedArc, type TextLayout } from '@domain/arc';
 import { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
 import { Scene as SceneModel } from '@domain/scene';
+import { Contrails } from './Contrails';
 import { Fairies } from './Fairies';
 import { Hub } from './Hub';
 import { Layer } from './Layer';
-import { LightBeams } from './LightBeams';
 import { fontReady, measureText } from './measureText';
 import { MessageArc } from './MessageArc';
 import styles from './Scene.module.css';
+import { Thread } from './Thread';
 import { useArrivals } from './useArrivals';
+import { useFormation } from './useFormation';
 import type { Size } from './useElementSize';
 import { useScroll } from './useScroll';
 
 interface Props {
     size: Size;
     messages: Message[];
-    selected: Fairy;
-    onSelectFairy: (fairy: Fairy) => void;
     onSelectMessage: (message: Message) => void;
     onOpenHistory: () => void;
     onReachOldest: () => void;
@@ -26,22 +26,23 @@ interface Props {
 
 const arcCache = new Map<string, Arc>();
 
-/** Breaking text into lines is slow, so it happens only once per message. */
-const arcOf = (message: Message): Arc => {
-    const arc = arcCache.get(message.id) ?? Arc.create(message, measureText);
+/** Breaking text into lines is slow, so it happens only once per message and text size. */
+const arcOf = (message: Message, text: TextLayout): Arc => {
+    const key = `${message.id} ${text.scale} ${text.maxRadius}`;
+    const arc = arcCache.get(key) ?? Arc.create(message, text, measureText);
 
-    arcCache.set(message.id, arc);
+    arcCache.set(key, arc);
 
     return arc;
 };
 
-export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage, onOpenHistory, onReachOldest }: Props) => {
+export const Scene = ({ size, messages, onSelectMessage, onOpenHistory, onReachOldest }: Props) => {
     use(fontReady);
 
     const layout = useMemo(() => SceneModel.layout(size.width, size.height), [size.width, size.height]);
-    const { height, hubRadius, maxRadius } = layout;
+    const { height, hubRadius, maxRadius, text } = layout;
     const { arrived, arrivingId, remaining } = useArrivals(messages);
-    const arcs = useMemo(() => arrived.map(arcOf), [arrived]);
+    const arcs = useMemo(() => arrived.map(message => arcOf(message, text)), [arrived, text]);
     const maxScroll = Arc.maxScroll(arcs, hubRadius, maxRadius);
     const { scroll, handlers } = useScroll(maxScroll, SceneModel.WIDTH / size.width);
     const placed = useMemo(() => Arc.stack(arcs, hubRadius, maxRadius, scroll), [arcs, hubRadius, maxRadius, scroll]);
@@ -63,7 +64,9 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
 
     const newestArc = placed.at(-1);
     const lineStart = newestArc && Arc.sweep(Arc.capCenter(newestArc), sweepOf(newestArc.message));
-    const lineEnd = newest && SceneModel.fairyCenter(newest.fairy, layout);
+    const { before, after } = useFormation(newest?.fairy ?? null, `${newest?.id} ${arrivingId}`);
+    const fairyCenter = (fairy: Fairy) => SceneModel.fairyCenter(fairy, before, after, 1 - remaining, layout);
+    const lineEnd = newest && fairyCenter(newest.fairy);
 
     const loadOlderWhenNear = () => {
         if (scroll > maxScroll - 200) onReachOldest();
@@ -71,7 +74,7 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
 
     return (
         <div className={styles['scene']} style={{ '--unit': `${size.width / SceneModel.WIDTH}px` } as CSSProperties}>
-            <LightBeams />
+            <Contrails layout={layout} />
             <div
                 className={styles['arcs']}
                 style={scroll > 0 ? { clipPath: `circle(calc(${maxRadius} * var(--unit)) at 0 0)` } : undefined}
@@ -95,10 +98,10 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
                             );
                         })}
                     </defs>
-                    {scroll === 0 && lineStart && lineEnd && (
-                        <line className={styles['thread']} x1={lineStart.x} y1={lineStart.y} x2={lineEnd.x} y2={lineEnd.y} />
-                    )}
                 </Layer>
+                {scroll === 0 && newest && lineStart && lineEnd && (
+                    <Thread key={newest.fairy} height={height} from={lineStart} to={lineEnd} fairy={newest.fairy} />
+                )}
                 {scroll === 0 && newestArc && (
                     <div className={styles['shadow']}>
                         <Layer height={height} transform={movement(newestArc)}>
@@ -117,12 +120,7 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
                     <Hub radius={hubRadius} onOpenHistory={onOpenHistory} />
                 </Layer>
             </div>
-            <Fairies
-                layout={layout}
-                selected={selected}
-                sender={newest?.fairy ?? null}
-                onSelect={onSelectFairy}
-            />
+            <Fairies scale={layout.fairyScale} centerOf={fairyCenter} sender={newest?.fairy ?? null} />
         </div>
     );
 };

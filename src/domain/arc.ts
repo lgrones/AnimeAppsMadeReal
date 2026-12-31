@@ -6,15 +6,25 @@ import { Message } from './message';
  * vertical: 0 is straight down at the left edge, 90 degrees is the top edge on the right.
  */
 const QUARTER = Math.PI / 2;
-const TEXT_WIDTH = 280;
 const TEXT_SIZE = 12;
 const LINE_HEIGHT = 14;
 const PADDING = 5;
 const LEFT_MARGIN = 2;
+const SMALLEST_SCALE = 0.8;
+
+/** How text is set on the arcs. Everything around it grows with `scale`. */
+export interface TextLayout {
+    scale: number;
+    /** The longest line, in scene units. */
+    maxWidth: number;
+    /** Where the newest message ends up. */
+    maxRadius: number;
+}
 
 export interface Arc {
     message: Message;
     lines: string[];
+    scale: number;
     thickness: number;
 }
 
@@ -27,10 +37,17 @@ export interface Point {
     y: number;
 }
 
-const create = (message: Message, measure: Measure): Arc => {
-    const lines = ArcText.wrapEvenly(message.text, TEXT_WIDTH, measure);
+/** Very long messages get smaller text on small screens, so that they fit when they are the newest one. */
+const create = (message: Message, text: TextLayout, measure: Measure): Arc => {
+    const { scale, maxWidth, maxRadius } = text;
+    const lines = ArcText.wrapEvenly(message.text, maxWidth / scale, measure);
+    const arc = { message, lines, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
 
-    return { message, lines, thickness: lines.length * LINE_HEIGHT + 2 * PADDING };
+    const placed = { ...arc, outerRadius: maxRadius };
+    const fits = lines.every((line, index) => measure(line) * scale <= lineSpace(placed, index));
+    if (fits || scale <= SMALLEST_SCALE) return arc;
+
+    return create(message, { ...text, scale: Math.max(SMALLEST_SCALE, scale - 0.1) }, measure);
 };
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
@@ -89,12 +106,20 @@ const capCenter = (arc: PlacedArc): Point => pointAt(middleRadius(arc), angleAt(
 
 const bandPath = (arc: PlacedArc): string => pathFrom(angleAt(arc, capX(arc)), middleRadius(arc));
 
+const textAngle = (arc: PlacedArc): number => angleAt(arc, arc.thickness + 6);
+
+const lineRadius = (arc: PlacedArc, line: number): number =>
+    arc.outerRadius - arc.thickness + (PADDING + (line + 0.8) * LINE_HEIGHT) * arc.scale;
+
+/** How long a line can be before it reaches the top edge. */
+const lineSpace = (arc: PlacedArc, line: number): number => (QUARTER - textAngle(arc)) * lineRadius(arc, line);
+
 /**
  * Every line of text gets its own ring to sit on, because browsers disagree about shifting lines on a
  * shared path. All lines start at the same angle, so together they form a straight, tilted edge.
  */
 const linePath = (arc: PlacedArc, line: number): string =>
-    pathFrom(angleAt(arc, arc.thickness + 6), arc.outerRadius - arc.thickness + PADDING + (line + 0.8) * LINE_HEIGHT);
+    pathFrom(textAngle(arc), lineRadius(arc, line));
 
 /** Where a point is while its arc still has `remaining` (1 to 0) of its quarter turn to go. */
 const sweep = ({ x, y }: Point, remaining: number): Point => {
@@ -104,5 +129,5 @@ const sweep = ({ x, y }: Point, remaining: number): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, create, stack, maxScroll, shifts, isVisible, capX, capCenter, middleRadius, bandPath, linePath, sweep,
+    TEXT_SIZE, create, stack, maxScroll, shifts, isVisible, capX, capCenter, middleRadius, bandPath, linePath, lineSpace, sweep,
 };

@@ -1,0 +1,59 @@
+.current, .option { border: 0; background: none; padding: 0; }
+
+.current { position: relative; display: block; width: 2.75rem; height: 2.75rem; }
+
+.current img, .option img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 7%;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--badge);
+    object-fit: contain;
+}
+
+.chevron {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.1rem;
+    padding: 1px;
+    border-radius: 50%;
+    background: #fff;
+    color: #14241f;
+    transition: rotate 0.2s;
+}
+
+.current[aria-expanded='true'] .chevron { rotate: 180deg; }
+
+/* Catches clicks next to the choice, which close it. */
+.outside { position: fixed; inset: 0; }
+
+/* A second sheet of glass, right on top of the composer. */
+.choice {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 4rem));
+    justify-content: space-around;
+    gap: 0.5rem;
+    padding: 0.75rem 0.7rem 0.5rem;
+    border-block: 2px solid #f2fbf8;
+    background: #14241ff0;
+    animation: rise 0.15s ease-out;
+}
+
+.option { color: var(--label); font-size: 0.9rem; }
+.option img { transition: scale 0.15s; }
+.option:hover img { scale: 1.06; }
+.option[aria-pressed='true'] img { outline: 3px solid #ffffffa6; }
+
+@keyframes rise {
+    from { opacity: 0; translate: 0 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .choice { animation: none; }
+}

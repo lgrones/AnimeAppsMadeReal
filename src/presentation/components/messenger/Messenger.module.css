@@ -1,4 +1,7 @@
 .messenger {
+    /* The dialogs use these too, to stay inside the phone. */
+    --width: 100vw;
+    --height: 100dvh;
     position: fixed;
     inset: 0;
     display: grid;
@@ -11,15 +14,18 @@
 /* Beyond phone size the messenger is a phone in a dark room, scaled to the height of the window. */
 @media (min-width: 600px) {
     .messenger {
-        --height: min(100dvh - 5rem, 1100px);
+        --height: min(100dvh - 3rem, 1300px);
+        /* The shape of current phones. In low windows it gets wider than that, to stay as wide as the smallest phones. */
+        --width: max(20rem, var(--height) * 9 / 19.5);
         inset: 0;
         margin: auto;
+        width: var(--width);
         height: var(--height);
-        width: min(100vw - 5rem, var(--height) * 0.62);
         border-radius: 1.4rem;
         /* From the lit edge of the screen to the metal frame. */
         box-shadow: 0 0 0 2px #9fd6cf, 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
     }
 }
 
-.scene { position: relative; min-height: 0; }
+/* isolate: nothing in the scene can cover the composer and what opens above it. */
+.scene { position: relative; min-height: 0; isolation: isolate; }

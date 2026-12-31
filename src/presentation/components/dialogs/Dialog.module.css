@@ -1,6 +1,6 @@
 .dialog {
-    width: min(100vw - 2rem, 30rem);
-    max-height: min(100dvh - 2rem, 48rem);
+    width: min(var(--width) - 2rem, 30rem);
+    max-height: min(var(--height) - 2rem, 48rem);
     padding: 0;
     border: 3px solid var(--line);
     border-radius: 1.25rem;

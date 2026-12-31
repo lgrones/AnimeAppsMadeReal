@@ -1,16 +1,28 @@
+import { Arc, type Point, type TextLayout } from './arc';
 import { Fairy } from './fairy';
+import { Formation } from './formation';
 
 /** The scene is always 400 units wide. Its height in units follows the shape of the screen. */
 const WIDTH = 400;
-const FAIRY_RADIUS = 31;
+const FAIRY_RADIUS = 39;
+/** The speaking fairy is this much larger. */
+const SPEAKER_SCALE = 1.2;
 /** Space between the outermost arc and the fairies. */
 const FAIRY_GAP = 10;
-/** Every second fairy stands this much further out. */
-const FAIRY_ZIGZAG = 38;
-const FAIRY_MARGIN = 40;
+/** How much further out the places in the back are. */
+const BACK_ROW = 80;
+/** A fairy on its way to the back dips down this far, to let the other one pass. */
+const DIP = 45;
+const FAIRY_MARGIN = 51;
 const FAIRY_MAX_ANGLE = (65 * Math.PI) / 180;
-/** Distance from the bottom of the scene to the outermost arc, before scaling. */
-const ARC_CLEARANCE = 138;
+/**
+ * Distance from the bottom of the scene to the outermost arc, before scaling. The fairies in front fit in
+ * completely, those in the back may be cut off a little.
+ */
+const ARC_CLEARANCE = 144;
+/** Text is never smaller than this many pixels, however narrow the screen is. */
+const MIN_TEXT_PIXELS = 15;
+const MAX_TEXT_WIDTH = 280;
 
 export interface SceneLayout {
     height: number;
@@ -19,9 +31,23 @@ export interface SceneLayout {
     /** Arcs never grow beyond this, so they stay clear of the fairies. */
     maxRadius: number;
     fairyScale: number;
+    text: TextLayout;
 }
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
+/**
+ * Narrow screens get larger text in relation to the rest. Very low scenes don't, because there would be
+ * no space left for messages. Rounded, so that lines don't break anew with every pixel of a resize.
+ */
+const textLayout = (pixelWidth: number, height: number, maxRadius: number): TextLayout => {
+    const readable = (MIN_TEXT_PIXELS / Arc.TEXT_SIZE) * (WIDTH / pixelWidth);
+    const scale = clamp(readable, 1, Math.max(1, height / 280));
+
+    const roundedRadius = Math.floor(maxRadius / 20) * 20;
+
+    return { scale: Math.ceil(scale * 20) / 20, maxWidth: Math.min(MAX_TEXT_WIDTH, roundedRadius * 0.75), maxRadius: roundedRadius };
+};
 
 /** A short scene (phone with open keyboard) gets smaller fairies and a smaller hub, so messages stay visible. */
 const layout = (pixelWidth: number, pixelHeight: number): SceneLayout => {
@@ -29,21 +55,56 @@ const layout = (pixelWidth: number, pixelHeight: number): SceneLayout => {
     const fairyScale = clamp((height - 200) / 350, 0.45, 1);
     const hubRadius = clamp(height * 0.28, 80, 177);
 
-    return { height, hubRadius, fairyScale, maxRadius: Math.max(hubRadius + 60, height - ARC_CLEARANCE * fairyScale) };
+    const maxRadius = Math.max(hubRadius + 60, height - ARC_CLEARANCE * fairyScale);
+
+    return { height, hubRadius, fairyScale, maxRadius, text: textLayout(pixelWidth, height, maxRadius) };
 };
 
-/** The fairies stand on a ring around the arcs, evenly spaced from the left edge to the right one. */
-const fairyCenter = (fairy: Fairy, { maxRadius, fairyScale }: SceneLayout) => {
-    const index = Fairy.ALL.indexOf(fairy);
+/** The places lie on a ring around the arcs, evenly spaced from the left edge to the right one. */
+const placeCenter = (place: number, { maxRadius, fairyScale }: SceneLayout) => {
     const ring = maxRadius + (FAIRY_GAP + FAIRY_RADIUS) * fairyScale;
 
     const first = Math.asin(FAIRY_MARGIN / ring);
     const last = Math.min(FAIRY_MAX_ANGLE, Math.asin(Math.min(1, (WIDTH - FAIRY_MARGIN) / ring)));
-    const angle = first + ((last - first) * index) / (Fairy.ALL.length - 1);
+    const angle = first + ((last - first) * place) / (Fairy.ALL.length - 1);
 
-    const radius = ring + (index % 2) * FAIRY_ZIGZAG * fairyScale;
+    const radius = Formation.isInFront(place) ? ring : ring + BACK_ROW * fairyScale;
 
     return { x: radius * Math.sin(angle), y: radius * Math.cos(angle) };
 };
 
-export const Scene = { WIDTH, FAIRY_RADIUS, layout, fairyCenter, clamp };
+/** Where a fairy is while the formation changes. `progress` runs from 0 to 1. */
+const fairyCenter = (fairy: Fairy, before: Formation, after: Formation, progress: number, layout: SceneLayout) => {
+    const place = after.indexOf(fairy);
+    const from = placeCenter(before.indexOf(fairy), layout);
+    const to = placeCenter(place, layout);
+
+    const isMoving = before[place] !== fairy;
+    const dip = isMoving && !Formation.isInFront(place) ? DIP * layout.fairyScale * Math.sin(Math.PI * progress) : 0;
+
+    return { x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress + dip };
+};
+
+/** How far down the arcs reach at `x`. */
+const arcsEnd = (x: number, maxRadius: number): number => Math.sqrt(Math.max(0, maxRadius ** 2 - x ** 2));
+
+/**
+ * The stars that leave a trail. One stands in the gap between the first two fairies, the other one in the
+ * corner between the arcs, the right edge and the last fairy, which its trail passes behind.
+ */
+const contrailStars = (layout: SceneLayout): Point[] => {
+    const radius = FAIRY_RADIUS * layout.fairyScale;
+    const first = placeCenter(0, layout);
+    const second = placeCenter(1, layout);
+    const last = placeCenter(Fairy.ALL.length - 1, layout);
+
+    const left = (first.x + radius * SPEAKER_SCALE + second.x - radius) / 2;
+    const right = last.x + radius * 0.75;
+
+    return [
+        { x: left, y: arcsEnd(left, layout.maxRadius + 24) },
+        { x: right, y: (arcsEnd(right, layout.maxRadius) + last.y - radius) / 2 },
+    ];
+};
+
+export const Scene = { WIDTH, FAIRY_RADIUS, SPEAKER_SCALE, layout, placeCenter, fairyCenter, contrailStars, clamp };
