@@ -5,7 +5,7 @@ const LONGEST_STEP_MS = 50;
 
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 
-const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Runs from 0 to 1 every time `key` changes. */
 export const useProgress = (key: string | null, duration: number): number => {

@@ -1,8 +1,10 @@
-import { type CSSProperties, use, useMemo } from 'react';
-import { Arc, type MovingArc, type TextLayout } from '@domain/arc';
+import { type CSSProperties, use, useMemo, useState } from 'react';
+import { Arc, type TextLayout } from '@domain/arc';
 import { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
+import { Playback } from '@domain/playback';
 import { Scene as SceneModel } from '@domain/scene';
+import { type Position, Scroll, type Track } from '@domain/scroll';
 import { Contrails } from './Contrails';
 import { Fairies } from './Fairies';
 import { Hub } from './Hub';
@@ -48,7 +50,18 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
 
     const layout = useMemo(() => SceneModel.layout(size.width, size.height), [size.width, size.height]);
     const { height, hubRadius, maxRadius, text } = layout;
-    const { from, to, isScrolling, number, progress, seen } = usePlayback(messages, endId);
+
+    /** Only while someone scrolls by hand. */
+    const [position, setPosition] = useState<Position | null>(null);
+    const playback = usePlayback(messages, endId, position !== null);
+    const { seen } = playback;
+
+    const track: Track = { messages, thicknessOf: message => arcOf(message, text).thickness, space: maxRadius - hubRadius };
+
+    const heldId = position?.endId ?? null;
+    const held = useMemo(() => (heldId === null ? null : Playback.stepBack(messages, heldId)), [messages, heldId]);
+    const { from, to, isScrolling } = held ?? playback.step;
+    const progress = position ? Scroll.shareOf(track, position) : playback.progress;
 
     const arcs = useMemo(() => {
         const arcsOf = (list: Message[]) => list.map(message => arcOf(message, text));
@@ -56,38 +69,59 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
         return Arc.transition(arcsOf(from), arcsOf(to), hubRadius, maxRadius, isScrolling);
     }, [from, to, isScrolling, text, hubRadius, maxRadius]);
 
-    const visible = progress < 1 ? arcs : arcs.filter(arc => !arc.isLeaving);
+    // After scrolling by hand nothing moves any more but the fairies.
+    const isSliding = isScrolling && from !== to;
 
-    const layerOf = (moving: MovingArc) => {
-        const { turn, scale, opacity } = Arc.poseAt(moving, progress);
+    const visible = arcs
+        .filter(moving => progress < 1 || !moving.isLeaving)
+        .map(moving => ({ ...Arc.drawAt(moving, progress, isSliding), isOverflowing: !isSliding && moving.start.scale < 1 }))
+        .filter(({ arc }) => !isSliding || Arc.isVisible(arc, hubRadius));
+
+    const layerOf = ({ pose: { turn, scale, opacity }, isOverflowing }: (typeof visible)[number]) => {
         const scaling = scale !== 1 ? `scale(${scale})` : undefined;
 
-        return { transform: turn > 0 ? `rotate(${-90 * turn}deg)` : scaling, opacity, isOverflowing: moving.start.scale < 1 };
+        return { transform: turn > 0 ? `rotate(${-90 * turn}deg)` : scaling, opacity, isOverflowing };
     };
 
-    const last = to.at(-1);
+    // Halfway through, the line to the fairy moves on to the next message.
+    const last = (held && progress < 0.5 ? from : to).at(-1);
     const lastArc = visible.find(({ arc }) => arc.message.id === last?.id);
-    const lineStart = lastArc && Arc.move(Arc.capCenter(lastArc.arc), Arc.poseAt(lastArc, progress));
+    const lineStart = lastArc && Arc.move(Arc.capCenter(lastArc.arc), lastArc.pose);
 
     // The previous last message counts too, until the new one covers it.
-    const isOutermost = ({ arc }: MovingArc) => arc.message.id === last?.id || arc.message.id === from.at(-1)?.id;
+    const isOutermost = ({ arc }: { arc: Arc }) => arc.message.id === to.at(-1)?.id || arc.message.id === from.at(-1)?.id;
 
-    const { before, after } = useFormation(last?.fairy ?? null, number);
-    const fairyCenter = (fairy: Fairy) => SceneModel.fairyCenter(fairy, before, after, progress, layout);
+    // The fairies swap places once the chat stands still. Otherwise they would run around while scrolling.
+    const { before, after } = useFormation(playback.step.to.at(-1)?.fairy ?? null, playback.number);
+    const fairyCenter = (fairy: Fairy) => SceneModel.fairyCenter(fairy, before, after, playback.progress, layout);
 
-    const scrollHandlers = useScroll(count => {
-        const current = endId === null ? messages.length - 1 : messages.findLastIndex(message => message.id <= endId);
-        const isFilled = (end: number) => Arc.totalThickness(messages.slice(0, end + 1).map(message => arcOf(message, text))) > maxRadius - hubRadius;
+    const loadAhead = (id: string) => {
+        if (Scroll.indexOf(track, id) < LOAD_AHEAD) onReachOldest();
+    };
 
-        let end = Math.min(messages.length - 1, current - Math.min(count, 0));
+    /** Whoever is back at the newest message they know gets new ones as they arrive. */
+    const isAtEnd = (id: string) => messages.every(message => message.id <= id || !seen.has(message.id));
 
-        // Back until the oldest message is in sight.
-        for (let step = 0; step < count && isFilled(end); step += 1) end -= 1;
+    const { handlers, stop } = useScroll({
+        track,
+        unitsPerPixel: SceneModel.WIDTH / size.width,
+        restingId: playback.step.to.at(-1)?.id ?? null,
+        onMove: moved => {
+            setPosition(moved);
 
-        onScrollTo(end === messages.length - 1 ? null : (messages[end]?.id ?? null));
-
-        if (end < LOAD_AHEAD) onReachOldest();
+            if (moved.endId !== heldId) loadAhead(moved.endId);
+        },
+        onStop: id => {
+            setPosition(null);
+            playback.restAt(id);
+            onScrollTo(isAtEnd(id) ? null : id);
+        },
     });
+
+    const backToNewest = () => {
+        stop();
+        onScrollTo(null);
+    };
 
     const unseen = endId === null ? 0 : messages.filter(message => message.id > endId && !seen.has(message.id)).length;
 
@@ -96,7 +130,7 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
             <Contrails layout={layout} />
             <div
                 className={styles['arcs']}
-                {...scrollHandlers}
+                {...handlers}
             >
                 <Layer height={height}>
                     <defs>
@@ -116,15 +150,15 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
                     <Thread key={last.fairy} height={height} from={lineStart} to={fairyCenter(last.fairy)} fairy={last.fairy} />
                 )}
                 <div className={styles['shadow']}>
-                    {visible.filter(isOutermost).map(moving => (
-                        <Layer key={moving.arc.message.id} height={height} {...layerOf(moving)}>
-                            <path d={Arc.bandPath(moving.arc)} strokeWidth={moving.arc.thickness} strokeLinecap="round" />
+                    {visible.filter(isOutermost).map(drawn => (
+                        <Layer key={drawn.arc.message.id} height={height} {...layerOf(drawn)}>
+                            <path d={Arc.bandPath(drawn.arc)} strokeWidth={drawn.arc.thickness} strokeLinecap="round" />
                         </Layer>
                     ))}
                 </div>
-                {visible.map(moving => (
-                    <Layer key={moving.arc.message.id} height={height} {...layerOf(moving)}>
-                        <MessageArc arc={moving.arc} isOutermost={isOutermost(moving)} onSelect={onSelectMessage} />
+                {visible.map(drawn => (
+                    <Layer key={drawn.arc.message.id} height={height} {...layerOf(drawn)}>
+                        <MessageArc arc={drawn.arc} isOutermost={isOutermost(drawn)} onSelect={onSelectMessage} />
                     </Layer>
                 ))}
                 <Layer height={height}>
@@ -132,7 +166,7 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
                 </Layer>
             </div>
             <Fairies scale={layout.fairyScale} centerOf={fairyCenter} sender={last?.fairy ?? null} />
-            {endId !== null && <ToNewest unseen={unseen} onClick={() => onScrollTo(null)} />}
+            {(position ? !isAtEnd(position.endId) : endId !== null) && <ToNewest unseen={unseen} onClick={backToNewest} />}
         </div>
     );
 };

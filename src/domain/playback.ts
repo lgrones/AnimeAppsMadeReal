@@ -62,6 +62,20 @@ const next = (shown: Message[], messages: Message[], endId: string | null, seen:
     return { from, to: merge(target, from, []), duration: isDeletion ? DELETION_MS : SCROLL_MS, isScrolling: !isDeletion };
 };
 
+/** After scrolling by hand everything is in place already. Only the fairies still move. */
+const rest = (messages: Message[], endId: string): Step => {
+    const shown = messages.filter(message => message.id <= endId);
+
+    return { from: shown, to: shown, duration: SCROLL_MS, isScrolling: true };
+};
+
+/** The way from `endId` as the last message to the one before it. Whoever scrolls by hand is somewhere on it. */
+const stepBack = (messages: Message[], endId: string): Step => {
+    const from = messages.filter(message => message.id <= endId);
+
+    return { from, to: from.slice(0, -1), duration: 0, isScrolling: true };
+};
+
 /** The part of `target` that is there already or comes now. */
 const merge = (target: Message[], present: Message[], coming: Message[]): Message[] => {
     const ids = idsOf([...present, ...coming]);
@@ -69,4 +83,4 @@ const merge = (target: Message[], present: Message[], coming: Message[]): Messag
     return target.filter(message => ids.has(message.id));
 };
 
-export const Playback = { next };
+export const Playback = { next, rest, stepBack };

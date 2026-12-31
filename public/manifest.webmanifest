@@ -1,0 +1,17 @@
+{
+    "id": "/",
+    "name": "Yuuki Yuuna Messenger",
+    "short_name": "AniApps",
+    "description": "The messenger from the anime Yuuki Yuuna is a Hero, made real.",
+    "lang": "en",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#3ed667",
+    "background_color": "#36ad77",
+    "icons": [
+        { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

@@ -182,6 +182,19 @@ const poseAt = ({ start, end }: MovingArc, progress: number): Pose => {
     return { turn: between(start.turn, end.turn), scale: between(start.scale, end.scale), opacity: between(start.opacity, end.opacity) };
 };
 
+/**
+ * An arc in the middle of a step, as it has to be drawn. Growing and shrinking also changes thickness and text,
+ * which is too quick to notice when a message arrives. While scrolling everything keeps its size and stays
+ * together, so there the arc is laid out anew at the radius it has reached.
+ */
+const drawAt = (moving: MovingArc, progress: number, isScrolling: boolean): { arc: PlacedArc; pose: Pose } => {
+    const { arc } = moving;
+    const pose = poseAt(moving, progress);
+    if (!isScrolling) return { arc, pose };
+
+    return { arc: { ...arc, outerRadius: arc.outerRadius + (pose.scale - 1) * middleRadius(arc) }, pose: { ...pose, scale: 1 } };
+};
+
 /** Where a point of an arc is in a certain pose. */
 const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
     const angle = QUARTER * turn;
@@ -190,5 +203,5 @@ const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, create, stack, totalThickness, transition, poseAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
+    TEXT_SIZE, create, stack, totalThickness, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
 };

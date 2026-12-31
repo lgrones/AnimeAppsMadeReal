@@ -12,15 +12,22 @@ interface State {
 
 const NOTHING: State = { step: { from: [], to: [], duration: 0, isScrolling: false }, number: 0, seen: new Set() };
 
-/** Plays all changes of the chat one after another, up to the message `endId`. */
-export const usePlayback = (messages: Message[], endId: string | null) => {
+const follow = ({ number, seen }: State, step: Step): State => ({
+    step, number: number + 1, seen: new Set([...seen, ...step.to.map(message => message.id)]),
+});
+
+/** Plays all changes of the chat one after another, up to the message `endId`. Waits while someone scrolls by hand. */
+export const usePlayback = (messages: Message[], endId: string | null, isHeld: boolean) => {
     const [state, setState] = useState(NOTHING);
     const { step, number, seen } = state;
     const progress = useProgress(String(number), step.duration);
 
-    const next = progress === 1 || number === 0 ? Playback.next(step.to, messages, endId, seen) : null;
+    const next = !isHeld && (progress === 1 || number === 0) ? Playback.next(step.to, messages, endId, seen) : null;
 
-    if (next) setState({ step: next, number: number + 1, seen: new Set([...seen, ...next.to.map(message => message.id)]) });
+    if (next) setState(follow(state, next));
 
-    return { ...step, number, progress, seen };
+    /** Goes on from where someone has scrolled to by hand. */
+    const restAt = (id: string) => setState(current => follow(current, Playback.rest(messages, id)));
+
+    return { step, number, progress, seen, restAt };
 };

@@ -246,6 +246,60 @@ test('scrolling back in time brings up older arcs without opening one', async ({
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('the chat follows the finger and snaps to a message when it lets go', async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== 'chromium' || !isMobile, 'Only Chromium can play real touches');
+
+    await page.goto('/');
+    await expect(page.locator('svg textPath').last()).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const client = await page.context().newCDPSession(page);
+
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+        client.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 60, y }] });
+
+    // The message that is being pushed out is half faded.
+    const between = page.locator('svg[class*="layer"]:not([opacity="1"])');
+
+    await touch('touchStart', 250);
+
+    for (let y = 255; y <= 275; y += 5) await touch('touchMove', y);
+
+    // Held between two messages, for as long as the finger stays.
+    await expect(between).not.toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(between).not.toHaveCount(0);
+
+    await touch('touchEnd');
+    await expect(between).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the chat follows a trackpad and snaps to a message once it rests', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Phones have no trackpad');
+
+    await page.goto('/');
+    await expect(page.locator('svg textPath').last()).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const box = await page.getByRole('main').boundingBox();
+
+    await page.mouse.move((box?.x ?? 0) + 100, 300);
+
+    const between = page.locator('svg[class*="layer"]:not([opacity="1"])');
+    let wasBetween = false;
+
+    for (let step = 0; step < 30; step += 1) {
+        await page.mouse.wheel(0, -5);
+
+        wasBetween ||= (await between.count()) > 0;
+    }
+
+    expect(wasBetween).toBe(true);
+    await expect(between).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Back to the newest message|new message/ })).toBeVisible();
+});
+
 test('new messages wait behind a button while someone reads older ones', async ({ page, browser }) => {
     const writer = await logInAs(browser, 'Karin');
 

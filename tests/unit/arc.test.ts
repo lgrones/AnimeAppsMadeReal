@@ -100,6 +100,22 @@ describe('moving from one state of the chat to the next', () => {
         expect(movingArc('m11', forward)?.start).toEqual(gone?.end);
     });
 
+    test('while scrolling arcs keep their size and stay together', () => {
+        const back = Arc.transition(arcs, arcs.slice(0, 11), 190, 480, true);
+
+        for (const progress of [0, 0.3, 0.7, 1]) {
+            const drawn = back.map(moving => Arc.drawAt(moving, progress, true)).toSorted((a, b) => a.arc.outerRadius - b.arc.outerRadius);
+
+            for (const [index, { arc, pose }] of drawn.entries()) {
+                const inner = drawn[index - 1]?.arc;
+
+                expect(pose.scale).toBe(1);
+
+                if (inner) expect(arc.outerRadius - arc.thickness).toBeCloseTo(inner.outerRadius);
+            }
+        }
+    });
+
     test('an arc that slides under the hub stays visible until the end', () => {
         const before = Arc.stack(arcs.slice(0, 11), 190, 480).find(arc => arc.outerRadius > 190);
         const moving = Arc.transition(arcs.slice(0, 11), arcs, 190, 480, false);
