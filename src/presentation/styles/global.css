@@ -49,6 +49,32 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); }
 .error { color: var(--danger); }
 .hint { font-size: 0.85rem; color: var(--ink-soft); }
 
+/* The top of a screen of the app, made of the same dark glass as the composer. */
+.glass-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: max(0.3rem, env(safe-area-inset-top)) 0.4rem 0.3rem;
+    border-bottom: 2px solid #f2fbf8;
+    background: #14241fcc;
+    color: #fff;
+}
+
+.glass-header button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-color: transparent; background: none; }
+.glass-header h2 { flex: 1; min-width: 0; overflow: hidden; font-size: 1.05rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+
+.badge {
+    min-width: 1.4rem;
+    padding: 0 0.4rem;
+    border-radius: 99px;
+    background: #ef7abb;
+    color: #1d1420;
+    font-size: 0.8rem;
+    line-height: 1.4rem;
+    text-align: center;
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;

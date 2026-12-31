@@ -175,6 +175,7 @@ test('refusals are explained and the text is kept', async ({ page }) => {
     await input.fill('look at evil.com');
     await input.press('Enter');
     await expect(page.getByRole('alert')).toHaveText('Links are not allowed here.');
+    await expect(page.getByRole('alert')).toHaveCSS('color', 'rgb(179, 40, 45)');
     await expect(input).toHaveValue('look at evil.com');
 });
 
@@ -228,8 +229,12 @@ test('scrolling back in time brings up older arcs without opening one', async ({
         await page.mouse.move(100, 700, { steps: 12 });
         await page.mouse.up();
     } else {
-        await page.mouse.move(640, 300);
-        await page.mouse.wheel(0, -900);
+        const box = await page.getByRole('main').boundingBox();
+
+        await page.mouse.move((box?.x ?? 0) + 100, 300);
+
+        // More than one message, because one that arrives right now would make up for the first step.
+        for (let step = 0; step < 4; step += 1) await page.mouse.wheel(0, -100);
     }
 
     await expect.poll(() => page.locator('svg g > text').allTextContents()).not.toEqual(before);
@@ -268,6 +273,119 @@ test('new messages wait behind a button while someone reads older ones', async (
     await button.click();
     await expect(arc(page, text)).toBeAttached({ timeout: 15_000 });
     await expect(button).toHaveCount(0);
+});
+
+test('messages from before there were accounts offer no private chat', async ({ page }) => {
+    await logIn(page, 'Karin');
+    await page.getByRole('button', { name: 'Open history' }).click();
+
+    const old = page.getByRole('article').filter({ hasText: 'Roger that.' }).first();
+
+    await expect(old.getByRole('button', { name: 'Report' })).toBeVisible();
+    await expect(old.getByRole('button', { name: 'Write privately' })).toHaveCount(0);
+});
+
+const openChat = async (page: Page, name: RegExp) => {
+    await page.getByRole('button', { name: /^Chats/ }).click();
+    await page.getByRole('listitem').getByRole('button', { name }).click();
+};
+
+test('two people write to each other privately', async ({ page: fuu, browser }) => {
+    const [togo] = await Promise.all([logInAs(browser, 'Togo'), logIn(fuu, 'Fuu')]);
+    const [hello, first, answer] = [unique('hello all'), unique('just for you'), unique('thanks')];
+
+    await send(togo, hello);
+    await fuu.getByRole('button', { name: 'Open history' }).click();
+    await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
+    await expect(fuu.getByRole('heading', { name: 'Togo' })).toBeVisible();
+    await fuu.getByRole('textbox', { name: 'Message' }).fill(first);
+    await fuu.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(arc(fuu, first)).toBeAttached();
+    await expect(fuu.getByText('Waiting for Togo to answer…')).toBeVisible();
+
+    // Togo sees that something is waiting, but nothing of it in the public chat.
+    await expect(togo.getByRole('button', { name: 'Chats, 1 unread' })).toBeVisible();
+    await expect(arc(togo, first)).toHaveCount(0);
+    await openChat(togo, /Fuu.*1 unread/);
+    await expect(arc(togo, first)).toBeAttached();
+    await send(togo, answer);
+    await expect(arc(fuu, answer)).toBeAttached();
+    await send(fuu, unique('you are welcome'));
+
+    // The chat survives a reload, and the back button leads to the public chat instead of leaving the site.
+    await togo.reload();
+    await expect(togo.getByRole('heading', { name: 'Fuu' })).toBeVisible();
+    await expect(arc(togo, answer)).toBeAttached();
+    await togo.goBack();
+    await expect(togo.getByRole('heading', { name: 'Fuu' })).toHaveCount(0);
+    await expect(arc(togo, hello)).toBeAttached();
+    await togo.goForward();
+    await expect(arc(togo, answer)).toBeAttached();
+
+    await togo.getByRole('button', { name: 'Block Fuu' }).click();
+    await togo.getByRole('dialog').getByRole('button', { name: 'Block' }).click();
+    await expect(togo.getByText('You blocked Fuu.')).toBeVisible();
+    await fuu.getByRole('textbox', { name: 'Message' }).fill('hey?');
+    await fuu.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(fuu.getByRole('alert')).toHaveText(/blocked/);
+
+    // Back in public, nothing of the private chat is left on screen, not even the unsent text.
+    await openChat(fuu, /^Public chat/);
+    await expect(fuu.getByRole('textbox', { name: 'Message' })).toHaveValue('');
+    await expect(arc(fuu, first)).toHaveCount(0);
+    await expect(fuu.getByRole('button', { name: /unread/ })).toHaveCount(0);
+});
+
+test('an invitation link leads through the login into a private chat', async ({ page: fuu, browser }) => {
+    const togo = await (await browser.newContext()).newPage();
+
+    await logIn(fuu, 'Fuu');
+    await fuu.getByRole('button', { name: /^Chats/ }).click();
+    await fuu.getByRole('button', { name: 'Invite someone' }).click();
+
+    const field = fuu.getByLabel('Your link');
+
+    await expect(field).toHaveValue(/#invite=/);
+
+    const link = await field.inputValue();
+
+    await fuu.getByRole('button', { name: 'Close' }).click();
+
+    await togo.goto(link);
+    await expect(togo.getByText('Fuu would like to write to you privately.')).toBeVisible();
+    expect(togo.url()).not.toContain('invite');
+    await togo.getByRole('button', { name: 'Log in to accept' }).click();
+    await togo.getByRole('button', { name: 'Continue as test user' }).click();
+    await togo.getByLabel('Display name').fill('Togo');
+    await togo.getByRole('button', { name: 'Save name' }).click();
+    await togo.getByRole('button', { name: 'Accept' }).click();
+    await expect(togo.getByRole('heading', { name: 'Fuu' })).toBeVisible();
+    await expect(togo.getByRole('dialog')).toHaveCount(0);
+
+    // Both can write as much as they like, nobody has to wait.
+    const texts = [unique('first'), unique('second')];
+
+    for (const text of texts) {
+        await send(togo, text);
+        await expect(arc(togo, text)).toBeAttached();
+        await togo.waitForTimeout(600);
+    }
+
+    await fuu.getByRole('listitem').getByRole('button', { name: /Togo.*unread/ }).click();
+
+    for (const text of texts) await expect(arc(fuu, text)).toBeAttached();
+
+    // The same as a typed code, and only once per person.
+    await openChat(togo, /^Public chat/);
+    await togo.getByRole('button', { name: /^Chats/ }).click();
+    await togo.getByRole('button', { name: 'Enter a code' }).click();
+    await togo.getByLabel('Code or link').fill('abcd');
+    await togo.getByRole('button', { name: 'Continue' }).click();
+    await expect(togo.getByRole('alert')).toBeVisible();
+    await togo.getByLabel('Code or link').fill(link.split('=')[1]?.toLowerCase() ?? '');
+    await togo.getByRole('button', { name: 'Continue' }).click();
+    await togo.getByRole('button', { name: 'Accept' }).click();
+    await expect(arc(togo, texts[1] ?? '')).toBeAttached();
 });
 
 test('the admin bans a reported user', async ({ page, browser }) => {

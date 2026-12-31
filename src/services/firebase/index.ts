@@ -1,14 +1,17 @@
 import './emulatorSocket';
-import { deleteMessage, moderate, reportMessage, saveProfile, sendMessage } from './calls';
+import { acceptInvite, blockUser, createInvite, moderate, readInvite, saveProfile } from './calls';
+import { inbox, markRead } from './inbox';
 import {
     deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
 } from './login';
-import { loadOlderMessages, messageFeed } from './messages';
 import { bans, isPaused, reportedMessages } from './moderation';
-import { onlineCount } from './presence';
+import { onlineUsers } from './presence';
+import { privateRoom, publicRoom } from './rooms';
 import { session } from './session';
 
-export const Chat = { feed: messageFeed, loadOlder: loadOlderMessages, onlineCount, sendMessage, deleteMessage, reportMessage };
+export const Chat = { publicRoom, privateRoom, inbox, markRead, blockUser, onlineUsers };
+
+export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 
 export const Account = {
     session, hasAnilistLogin, loginWithGoogle, startAnilistLogin, finishAnilistLogin, loginAsTestUser, suggestedName, logout,
@@ -20,3 +23,4 @@ export const Moderation = { reportedMessages, bans, isPaused, run: moderate };
 export type { ModerationAction } from './calls';
 export type { Live } from './live';
 export type { ReportedMessage } from './moderation';
+export type { Room } from './rooms';

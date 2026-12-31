@@ -2,8 +2,10 @@ import { onDisconnect, onValue, ref, remove, set as write } from 'firebase/datab
 import { auth, db } from './client';
 import { live } from './live';
 
-/** How many people have the messenger open. */
-export const onlineCount = live(0, set => onValue(ref(db, 'presence'), snapshot => set(snapshot.size)));
+/** The uids of everyone who has the messenger open. */
+export const onlineUsers = live<ReadonlySet<string>>(new Set(), set =>
+    onValue(ref(db, 'presence'), snapshot => set(new Set(Object.keys(snapshot.val() ?? {})))),
+);
 
 let stopAnnouncing = () => {};
 

@@ -2,7 +2,9 @@ import { getAuth } from 'firebase-admin/auth';
 import type { Caller } from '../../domain/caller.js';
 import { Database } from '../../services/database/index.js';
 import { requireUnbanned } from '../access.js';
+import { removalOfInvite } from '../invites/removalOfInvite.js';
 import { removalOfAllMessages } from '../messages/removalOfAllMessages.js';
+import { removalOfAllPrivateChats } from '../privateChats/removalOfAllPrivateChats.js';
 
 /** Banned users can't delete their account: registering again would undo the ban. */
 export const deleteAccount = async (caller: Caller | null) => {
@@ -11,6 +13,8 @@ export const deleteAccount = async (caller: Caller | null) => {
 
     await Database.write({
         ...(await removalOfAllMessages(uid)),
+        ...(await removalOfAllPrivateChats(uid)),
+        ...(await removalOfInvite(uid)),
         [`profiles/${uid}`]: null,
         [`limits/${uid}`]: null,
         [`presence/${uid}`]: null,

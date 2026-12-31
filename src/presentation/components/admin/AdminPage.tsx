@@ -3,10 +3,16 @@ import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
 import { MessageCard } from '@presentation/components/dialogs/MessageCard';
 import { useAction } from '@presentation/components/dialogs/useAction';
 import { useLive } from '@presentation/useLive';
-import { Account, Moderation, type ModerationAction } from '@services/firebase';
+import { Account, Chat, Moderation, type ModerationAction, type ReportedMessage } from '@services/firebase';
 import styles from './AdminPage.module.css';
 
 const GUEST: Session = { kind: 'guest' };
+
+const PLACES: Record<ReportedMessage['place'], string> = {
+    public: 'still visible',
+    hidden: 'hidden from the chat',
+    private: 'from a private chat',
+};
 
 const Queue = () => {
     const reported = useLive(Moderation.reportedMessages);
@@ -29,11 +35,11 @@ const Queue = () => {
             <section>
                 <h2>Reported messages</h2>
                 {reported.length === 0 && <p>Nothing to review.</p>}
-                {reported.map(({ message, reports, isHidden }) => (
+                {reported.map(({ message, reports, place }) => (
                     <div key={message.id} className={styles['entry']}>
                         {/* The card's own buttons are for the chat. Here the buttons below apply. */}
-                        <MessageCard message={message} session={GUEST} />
-                        <p>{reports} {reports === 1 ? 'report' : 'reports'}, {isHidden ? 'hidden from the chat' : 'still visible'}</p>
+                        <MessageCard message={message} room={Chat.publicRoom} session={GUEST} />
+                        <p>{reports} {reports === 1 ? 'report' : 'reports'}, {PLACES[place]}</p>
                         <div className={styles['actions']}>
                             <button type="button" disabled={isBusy} onClick={() => act({ action: 'keep', id: message.id })}>Keep</button>
                             <ConfirmButton label="Remove" question="Really remove?" disabled={isBusy} onConfirm={() => act({ action: 'remove', id: message.id })} />

@@ -5,10 +5,17 @@ import { type CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/
 import { deleteAccount as deleteAccountUseCase } from './business/accounts/deleteAccount.js';
 import { loginWithAnilist } from './business/accounts/loginWithAnilist.js';
 import { saveProfile as saveProfileUseCase } from './business/accounts/saveProfile.js';
+import { acceptInvite as acceptInviteUseCase } from './business/invites/acceptInvite.js';
+import { createInvite as createInviteUseCase } from './business/invites/createInvite.js';
+import { readInvite as readInviteUseCase } from './business/invites/readInvite.js';
 import { deleteMessage as deleteMessageUseCase } from './business/messages/deleteMessage.js';
 import { reportMessage as reportMessageUseCase } from './business/messages/reportMessage.js';
 import { sendMessage as sendMessageUseCase } from './business/messages/sendMessage.js';
 import { moderate as moderateUseCase } from './business/moderation/moderate.js';
+import { blockUser as blockUserUseCase } from './business/privateChats/blockUser.js';
+import { deletePrivateMessage as deletePrivateMessageUseCase } from './business/privateChats/deletePrivateMessage.js';
+import { reportPrivateMessage as reportPrivateMessageUseCase } from './business/privateChats/reportPrivateMessage.js';
+import { sendPrivateMessage as sendPrivateMessageUseCase } from './business/privateChats/sendPrivateMessage.js';
 import type { Caller } from './domain/caller.js';
 import { Refusal } from './domain/refusal.js';
 
@@ -41,6 +48,20 @@ export const sendMessage = endpoint(sendMessageUseCase);
 export const deleteMessage = endpoint(deleteMessageUseCase);
 
 export const reportMessage = endpoint(reportMessageUseCase);
+
+export const sendPrivateMessage = endpoint(sendPrivateMessageUseCase);
+
+export const deletePrivateMessage = endpoint(deletePrivateMessageUseCase);
+
+export const reportPrivateMessage = endpoint(reportPrivateMessageUseCase);
+
+export const blockUser = endpoint(blockUserUseCase);
+
+export const createInvite = endpoint(createInviteUseCase);
+
+export const readInvite = endpoint(readInviteUseCase);
+
+export const acceptInvite = endpoint(acceptInviteUseCase);
 
 export const moderate = endpoint(moderateUseCase);
 

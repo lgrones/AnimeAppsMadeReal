@@ -1,7 +1,7 @@
 import { type DataSnapshot, limitToLast, onValue, orderByKey, query, ref } from 'firebase/database';
 import type { Message } from '@domain/message';
 import { db } from './client';
-import { live } from './live';
+import { type Live, live } from './live';
 
 const PAGE = 40;
 
@@ -22,35 +22,45 @@ export const toMessages = (snapshot: DataSnapshot): Message[] => {
     return messages;
 };
 
-let limit = PAGE;
+export interface PagedFeed {
+    feed: Live<MessageFeed>;
+    loadOlder: () => void;
+}
 
-let restart = () => {};
+/** Follows the newest messages stored under `path`, and more of them on request. */
+export const followMessages = (path: string): PagedFeed => {
+    let limit = PAGE;
 
-export const messageFeed = live<MessageFeed>({ messages: null, hasOlder: false }, set => {
-    const listen = () =>
-        onValue(query(ref(db, 'messages'), orderByKey(), limitToLast(limit)), snapshot => {
-            const messages = toMessages(snapshot);
+    let restart = () => {};
 
-            set({ messages, hasOlder: messages.length === limit });
-        });
+    const feed = live<MessageFeed>({ messages: null, hasOlder: false }, set => {
+        const listen = () =>
+            onValue(query(ref(db, path), orderByKey(), limitToLast(limit)), snapshot => {
+                const messages = toMessages(snapshot);
 
-    let stop = listen();
+                set({ messages, hasOlder: messages.length === limit });
+            });
 
-    restart = () => {
-        const stopPrevious = stop;
+        let stop = listen();
 
-        stop = listen();
-        stopPrevious();
+        restart = () => {
+            const stopPrevious = stop;
+
+            stop = listen();
+            stopPrevious();
+        };
+
+        return () => stop();
+    });
+
+    const loadOlder = () => {
+        const { messages, hasOlder } = feed.get();
+        const isLoading = (messages?.length ?? 0) < limit;
+        if (!hasOlder || isLoading) return;
+
+        limit += PAGE;
+        restart();
     };
 
-    return () => stop();
-});
-
-export const loadOlderMessages = () => {
-    const { messages, hasOlder } = messageFeed.get();
-    const isLoading = (messages?.length ?? 0) < limit;
-    if (!hasOlder || isLoading) return;
-
-    limit += PAGE;
-    restart();
+    return { feed, loadOlder };
 };

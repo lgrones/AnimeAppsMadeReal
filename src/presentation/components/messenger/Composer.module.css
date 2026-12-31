@@ -45,6 +45,8 @@
 .account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0 0.3rem; font-size: 0.85rem; white-space: nowrap; }
 .name { overflow: hidden; text-overflow: ellipsis; }
 
+.chats { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.6rem; }
+
 .online { display: flex; align-items: center; gap: 0.45rem; margin-left: auto; padding-right: 0.3rem; color: #a9e8d3; font-size: 0.85rem; white-space: nowrap; }
 .online::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #5fe08a; }
 
@@ -53,4 +55,4 @@
 .counter { color: #5f6669; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .counter[data-over='true'] { color: var(--danger); }
 
-.error { width: fit-content; margin: 0 auto 0.6rem; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); font-size: 0.95rem; }
+.error { width: fit-content; margin: 0 auto 0.6rem; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); color: var(--danger); font-size: 0.95rem; }

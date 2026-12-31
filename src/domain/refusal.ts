@@ -4,18 +4,23 @@ const SENTENCES = {
     'anilist-failed': 'AniList did not confirm the login. Please try again.',
     'bad-request': 'Something about that request was wrong. Please reload the page.',
     banned: 'This account can no longer write here.',
+    blocked: 'You can not write to each other, because one of you blocked the other.',
     'blocked-word': 'That contains a word that is not allowed here.',
     empty: 'Please write something first.',
     garbled: 'That has too many stacked accents to be readable.',
+    'invite-gone': 'This invitation does not exist anymore. Please ask for a new one.',
     link: 'Links are not allowed here.',
     'login-required': 'Please log in first.',
     'name-required': 'Please choose a name first.',
+    'not-answered': 'Please wait until they have answered your first message.',
     'not-yours': 'You can only delete your own messages.',
     'own-account': 'You can not ban yourself.',
     'own-message': 'You can not report your own message.',
     paused: 'The chat is paused right now. Please come back later.',
     'too-fast': 'That was a bit fast. Please wait a moment.',
     'too-long': 'That is too long.',
+    'too-many-chats': 'You started a lot of new chats. Please wait an hour before the next one.',
+    'unknown-user': 'This person has no account here anymore.',
 } as const;
 
 type RefusalReason = keyof typeof SENTENCES;

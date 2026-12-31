@@ -10,13 +10,13 @@
 
 .dialog::backdrop { background: #0d2f38a6; }
 
-.content { display: grid; gap: 0.9rem; padding: 1rem 1.25rem 1.25rem; }
+.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 1rem 1.25rem 1.25rem; }
 
 .content > header { display: flex; align-items: center; justify-content: space-between; }
 .content h2 { font-size: 1.25rem; font-weight: 500; }
 
 .close { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-right: -0.5rem; padding: 0; border-color: transparent; background: none; }
 
-.content form { display: grid; gap: 0.6rem; }
+.content form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .content label { display: grid; gap: 0.25rem; }
-.content input { padding: 0.55rem 0.9rem; border: 2px solid var(--line); border-radius: 0.75rem; background: #fff; font-size: 1rem; }
+.content input { width: 100%; padding: 0.55rem 0.9rem; border: 2px solid var(--line); border-radius: 0.75rem; background: #fff; font-size: 1rem; }

@@ -1,22 +1,19 @@
 import '@fontsource/kiwi-maru/500.css';
 import '@fontsource/m-plus-rounded-1c/800.css';
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Fairy } from '@domain/fairy';
-import type { Message } from '@domain/message';
-import { AccountDialog } from '@presentation/components/dialogs/AccountDialog';
-import { HistoryDialog } from '@presentation/components/dialogs/HistoryDialog';
-import { LoginDialog } from '@presentation/components/dialogs/LoginDialog';
-import { MessageDialog } from '@presentation/components/dialogs/MessageDialog';
+import { type Partner, PrivateChat } from '@domain/privateChat';
+import { ChatsScreen } from '@presentation/components/chats/ChatsScreen';
+import { AcceptInviteDialog } from '@presentation/components/dialogs/AcceptInviteDialog';
 import { useLive } from '@presentation/useLive';
 import { Account, Chat } from '@services/firebase';
-import { Composer } from './Composer';
+import { Conversation } from './Conversation';
 import styles from './Messenger.module.css';
-import { Scene } from './Scene';
 import { Stars } from './Stars';
-import { useElementSize } from './useElementSize';
 import { useKeyboardInset } from './useKeyboardInset';
-
-type OpenDialog = { kind: 'account' } | { kind: 'history' } | { kind: 'message'; message: Message };
+import { useMarkRead } from './useMarkRead';
+import { usePendingInvite } from './usePendingInvite';
+import { usePlace } from './usePlace';
 
 const FAIRY_KEY = 'fairy';
 
@@ -28,53 +25,69 @@ const rememberedFairy = (): Fairy => {
 
 export const Messenger = () => {
     const session = useLive(Account.session);
-    const { messages, hasOlder } = useLive(Chat.feed);
-    const online = useLive(Chat.onlineCount);
+    const ownUid = session.kind === 'member' ? session.uid : null;
+    const chats = useLive(Chat.inbox(ownUid));
+    const onlineUsers = useLive(Chat.onlineUsers);
     const [fairy, setFairy] = useState(rememberedFairy);
-    const [dialog, setDialog] = useState<OpenDialog | null>(null);
-    const [endId, setEndId] = useState<string | null>(null);
-    const [sceneRef, size] = useElementSize();
     const keyboardInset = useKeyboardInset();
+    const [place, goTo] = usePlace();
+    const [invite, setInvite] = usePendingInvite();
 
-    const close = () => setDialog(null);
+    // While the login is still loading, the private chat stays open instead of showing the public one for a moment.
+    const opened = place.kind === 'private' && (session.kind === 'loading' || place.by === ownUid) ? place : null;
+    const partner = opened?.partner ?? null;
+    const chat = chats.find(({ partner: { uid } }) => uid === partner?.uid) ?? null;
+    const room = opened ? Chat.privateRoom(opened.by, opened.partner.uid, chat !== null) : Chat.publicRoom;
 
-    const newest = messages?.at(-1);
+    useMarkRead(ownUid, chat);
+
+    const openPublic = () => goTo({ kind: 'public' });
+
+    const writeTo = (selected: Partner) => {
+        if (ownUid) goTo({ kind: 'private', by: ownUid, partner: selected });
+    };
 
     const selectFairy = (selected: Fairy) => {
         setFairy(selected);
         localStorage.setItem(FAIRY_KEY, selected);
     };
 
+    const isListOpen = place.kind === 'chats' && session.kind !== 'guest';
+    const partnerOnline = partner && onlineUsers.has(partner.uid) ? 'online' : null;
+
     return (
         <main className={styles['messenger']} style={keyboardInset}>
             <h1 className="visually-hidden">Yuuki Yuuna Messenger</h1>
             <Stars />
-            <div className={styles['scene']} ref={sceneRef}>
-                {size && (
-                    <Suspense>
-                        <Scene
-                            size={size}
-                            messages={messages ?? []}
-                            endId={endId}
-                            onScrollTo={setEndId}
-                            onSelectMessage={message => setDialog({ kind: 'message', message })}
-                            onOpenHistory={() => setDialog({ kind: 'history' })}
-                            onReachOldest={Chat.loadOlder}
-                        />
-                    </Suspense>
-                )}
+            <div className={styles['chat']} inert={isListOpen}>
+                <Conversation
+                    key={room.id}
+                    session={session}
+                    room={room}
+                    partner={partner}
+                    chat={chat}
+                    unread={PrivateChat.countUnread(chats)}
+                    online={partner ? partnerOnline : `${onlineUsers.size} online`}
+                    fairy={fairy}
+                    onSelectFairy={selectFairy}
+                    onOpenChats={() => goTo({ kind: 'chats' })}
+                    onOpenPublic={openPublic}
+                    onWriteTo={writeTo}
+                />
             </div>
-            <Composer session={session} fairy={fairy} onSelectFairy={selectFairy} onSent={() => setEndId(null)} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
-            <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
-
-            {dialog?.kind === 'account' &&
-                (session.kind === 'member' && session.name !== null ? (
-                    <AccountDialog session={session} onClose={close} />
-                ) : (
-                    <LoginDialog session={session} onClose={close} />
-                ))}
-            {dialog?.kind === 'history' && <HistoryDialog messages={messages ?? []} hasOlder={hasOlder} session={session} onClose={close} />}
-            {dialog?.kind === 'message' && <MessageDialog message={dialog.message} session={session} onClose={close} />}
+            {isListOpen && <ChatsScreen chats={chats} onOpen={writeTo} onOpenPublic={openPublic} onEnterCode={setInvite} />}
+            {invite && (
+                <AcceptInviteDialog
+                    key={invite}
+                    code={invite}
+                    session={session}
+                    onAccepted={inviter => {
+                        setInvite(null);
+                        writeTo(inviter);
+                    }}
+                    onClose={() => setInvite(null)}
+                />
+            )}
         </main>
     );
 };

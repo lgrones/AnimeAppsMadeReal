@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { type FirebaseApp, deleteApp, initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, connectAuthEmulator, getAuth, signInAnonymously, signInWithCredential } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, goOffline, ref, set } from 'firebase/database';
@@ -45,7 +46,7 @@ const connect = async (kind: 'guest' | 'member') => {
 
     const call = async (name: string, data: object = {}) => {
         try {
-            return { ok: (await httpsCallable(functions, name)(data)).data as { id: string } };
+            return { ok: (await httpsCallable(functions, name)(data)).data as { id: string; code: string } };
         } catch (error) {
             return { refused: (error as { details?: { reason?: string } }).details?.reason ?? String(error) };
         }
@@ -69,6 +70,17 @@ const namedMember = async (name = 'Fuu') => {
 const send = async (member: Awaited<ReturnType<typeof namedMember>>, text = 'hello') => {
     const { ok } = await member.call('sendMessage', { text, fairy: 'kodama' });
     if (!ok) throw new Error('sending failed');
+
+    return ok.id;
+};
+
+type Member = Awaited<ReturnType<typeof namedMember>>;
+
+const chatOf = (a: Member, b: Member) => [a.uid, b.uid].toSorted().join('_');
+
+const sendPrivately = async (from: Member, to: Member, text = 'psst') => {
+    const { ok, refused } = await from.call('sendPrivateMessage', { to: to.uid, text, fairy: 'gyuki' });
+    if (!ok) throw new Error(`sending failed: ${refused}`);
 
     return ok.id;
 };
@@ -210,4 +222,228 @@ test('deleting the account removes everything stored about the user', async () =
     await send(member);
     expect(await member.call('deleteAccount')).not.toHaveProperty('refused');
     expect(JSON.stringify(await asOwner(''))).not.toContain(member.uid);
+});
+
+test('only the two people in a private chat can read it, and nobody can write it directly', async () => {
+    const [fuu, togo, stranger, admin] = await Promise.all([namedMember('Fuu'), namedMember('Togo'), namedMember(), namedMember()]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    const id = await sendPrivately(fuu, togo);
+    const chat = chatOf(fuu, togo);
+
+    for (const member of [fuu, togo]) {
+        expect(await member.canRead(`chats/${chat}/messages`)).toBe(true);
+        expect(await member.canRead(`inbox/${member.uid}`)).toBe(true);
+    }
+
+    for (const other of [stranger, admin, await connect('guest')]) {
+        for (const path of ['chats', `chats/${chat}`, `chats/${chat}/messages`, `chats/${chat}/messages/${id}`, 'inbox', `inbox/${fuu.uid}`, `inbox/${fuu.uid}/${chat}/last`, 'blocks']) {
+            expect(await other.canRead(path), path).toBe(false);
+        }
+
+        expect(await other.canWrite(`chats/${chat}/members/${other.uid}`, true)).toBe(false);
+        expect(await other.canWrite(`inbox/${togo.uid}/${chat}/unread`, 0)).toBe(false);
+    }
+
+    expect(await stranger.canRead('privateReports')).toBe(false);
+    expect(await togo.canWrite(`chats/${chat}/messages/${id}/text`, 'hacked')).toBe(false);
+    expect(await togo.canWrite(`chats/${chat}/isAnswered`, true)).toBe(false);
+    expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/unread`, 5)).toBe(false);
+    expect(await togo.canWrite(`inbox/${togo.uid}/made-up/unread`, 0)).toBe(false);
+    expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/unread`, 0)).toBe(true);
+});
+
+test('a stranger gets one message until the other one answers', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const chat = chatOf(fuu, togo);
+
+    await sendPrivately(fuu, togo, 'hello?');
+    expect(await fuu.call('sendPrivateMessage', { to: togo.uid, text: 'HELLO??', fairy: 'gyuki' })).toEqual({ refused: 'not-answered' });
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}`)).toMatchObject({ uid: togo.uid, name: 'Togo', isWaiting: true, unread: 0, last: { text: 'hello?', isOwn: true } });
+    expect(await asOwner(`inbox/${togo.uid}/${chat}`)).toMatchObject({ uid: fuu.uid, name: 'Fuu', fairy: 'gyuki', unread: 1, last: { text: 'hello?', isOwn: false } });
+
+    await sendPrivately(togo, fuu, 'hi!');
+    await sleep(600);
+    await sendPrivately(fuu, togo, 'how are you?');
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}/isWaiting`)).toBeNull();
+    expect(Object.values(await asOwner(`chats/${chat}/messages`)).map(message => (message as { text: string }).text)).toEqual(['hello?', 'hi!', 'how are you?']);
+});
+
+test('private messages need a login, a real recipient and clean text', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const guest = await connect('guest');
+    const message = { to: togo.uid, text: 'hi', fairy: 'gyuki' };
+
+    expect(await guest.call('sendPrivateMessage', message)).toEqual({ refused: 'login-required' });
+    expect(await fuu.call('sendPrivateMessage', { ...message, to: fuu.uid })).toEqual({ refused: 'bad-request' });
+    expect(await fuu.call('sendPrivateMessage', { ...message, to: '../messages' })).toEqual({ refused: 'bad-request' });
+    expect(await fuu.call('sendPrivateMessage', { ...message, text: 'look at evil.com' })).toEqual({ refused: 'link' });
+    expect(await fuu.call('sendPrivateMessage', { ...message, to: 'nobody' })).toEqual({ refused: 'unknown-user' });
+    expect(await asOwner('chats')).toBeNull();
+});
+
+test('nobody can open many chats at once', async () => {
+    const sender = await namedMember();
+    const others = await Promise.all(Array.from({ length: 6 }, () => namedMember()));
+    const results = [];
+
+    for (const other of others) {
+        results.push(await sender.call('sendPrivateMessage', { to: other.uid, text: 'hi', fairy: 'gyuki' }));
+        await sleep(600);
+    }
+
+    expect(results.slice(0, 5).every(result => 'ok' in result)).toBe(true);
+    expect(results[5]).toEqual({ refused: 'too-many-chats' });
+});
+
+test('blocking stops messages in both directions until it is undone', async () => {
+    const [fuu, togo, stranger] = await Promise.all([namedMember('Fuu'), namedMember('Togo'), namedMember()]);
+    const chat = chatOf(fuu, togo);
+
+    await sendPrivately(fuu, togo);
+    await sendPrivately(togo, fuu);
+    await togo.call('blockUser', { uid: fuu.uid, isBlocked: true });
+    expect(await asOwner(`inbox/${togo.uid}/${chat}/isBlocked`)).toBe(true);
+    expect(await fuu.call('sendPrivateMessage', { to: togo.uid, text: 'hey', fairy: 'gyuki' })).toEqual({ refused: 'blocked' });
+    expect(await togo.call('sendPrivateMessage', { to: fuu.uid, text: 'hey', fairy: 'gyuki' })).toEqual({ refused: 'blocked' });
+    expect(await stranger.call('blockUser', { uid: fuu.uid, isBlocked: true })).toEqual({ refused: 'bad-request' });
+
+    await togo.call('blockUser', { uid: fuu.uid, isBlocked: false });
+    await sendPrivately(fuu, togo);
+});
+
+test('a deleted private message is gone from the chat and from both lists', async () => {
+    const [fuu, togo, stranger] = await Promise.all([namedMember('Fuu'), namedMember('Togo'), namedMember()]);
+    const chat = chatOf(fuu, togo);
+
+    await sendPrivately(fuu, togo, 'first');
+
+    const id = await sendPrivately(togo, fuu, 'a secret');
+
+    expect(await fuu.call('deletePrivateMessage', { chat, id })).toEqual({ refused: 'not-yours' });
+    expect(await stranger.call('deletePrivateMessage', { chat, id })).toEqual({ refused: 'bad-request' });
+    expect(await stranger.call('reportPrivateMessage', { chat, id })).toEqual({ refused: 'bad-request' });
+    await togo.call('deletePrivateMessage', { chat, id });
+
+    expect(JSON.stringify(await asOwner(''))).not.toContain('a secret');
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}/last`)).toMatchObject({ text: 'first', isOwn: true });
+    expect(await asOwner(`inbox/${togo.uid}/${chat}/last`)).toMatchObject({ text: 'first', isOwn: false });
+});
+
+test('the admin sees only reported private messages and can keep, remove or ban', async () => {
+    const [troll, victim, admin] = await Promise.all([namedMember('Troll'), namedMember('Togo'), namedMember()]);
+    const chat = chatOf(troll, victim);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    const first = await sendPrivately(troll, victim, 'rude');
+
+    await sendPrivately(victim, troll, 'stop it');
+    expect(await troll.call('reportPrivateMessage', { chat, id: first })).toEqual({ refused: 'own-message' });
+
+    await victim.call('reportPrivateMessage', { chat, id: first });
+    expect(await admin.canRead('privateReports')).toBe(true);
+    expect(await asOwner('privateReports')).toEqual({ [first]: { chat, message: expect.objectContaining({ text: 'rude', uid: troll.uid }) } });
+
+    await admin.call('moderate', { action: 'keep', id: first });
+    expect(await asOwner('privateReports')).toBeNull();
+    expect(await asOwner(`chats/${chat}/messages/${first}`)).not.toBeNull();
+
+    await victim.call('reportPrivateMessage', { chat, id: first });
+    await admin.call('moderate', { action: 'remove', id: first });
+    expect(await asOwner(`chats/${chat}/messages/${first}`)).toBeNull();
+    expect(await asOwner('privateReports')).toBeNull();
+
+    await admin.call('moderate', { action: 'ban', id: troll.uid });
+    expect(await asOwner('chats')).toBeNull();
+    expect(await asOwner('inbox')).toBeNull();
+    expect(await victim.call('sendPrivateMessage', { to: troll.uid, text: 'hi', fairy: 'gyuki' })).toEqual({ refused: 'unknown-user' });
+});
+
+test('deleting the account also removes private chats, reports and blocks', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const id = await sendPrivately(fuu, togo);
+
+    await sendPrivately(togo, fuu);
+    await togo.call('reportPrivateMessage', { chat: chatOf(fuu, togo), id });
+    await togo.call('blockUser', { uid: fuu.uid, isBlocked: true });
+    expect(await fuu.call('deleteAccount')).not.toHaveProperty('refused');
+    expect(JSON.stringify(await asOwner(''))).not.toContain(fuu.uid);
+});
+
+const inviteOf = async (member: Member, renew = false) => {
+    const { ok, refused } = await member.call('createInvite', { renew });
+    if (!ok) throw new Error(`no invitation: ${refused}`);
+
+    return ok.code;
+};
+
+test('an accepted invitation lets both write right away', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const guest = await connect('guest');
+    const code = await inviteOf(fuu);
+    const chat = chatOf(fuu, togo);
+
+    expect(await inviteOf(fuu)).toBe(code);
+    expect(await guest.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: false } });
+    expect(await fuu.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: true } });
+    expect(await guest.call('acceptInvite', { code })).toEqual({ refused: 'login-required' });
+    expect(await fuu.call('acceptInvite', { code })).toEqual({ refused: 'bad-request' });
+    expect(await asOwner('chats')).toBeNull();
+
+    expect(await togo.call('acceptInvite', { code })).toEqual({ ok: { uid: fuu.uid, name: 'Fuu' } });
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}`)).toMatchObject({ uid: togo.uid, name: 'Togo', unread: 1 });
+
+    await sendPrivately(togo, fuu, 'one');
+    await sleep(600);
+    await sendPrivately(togo, fuu, 'two');
+    await sendPrivately(fuu, togo, 'three');
+
+    // Accepting again changes nothing in the chat.
+    await togo.call('acceptInvite', { code });
+    expect(Object.keys(await asOwner(`chats/${chat}/messages`))).toHaveLength(3);
+});
+
+test('an invitation also ends the wait for an answer', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+
+    await sendPrivately(togo, fuu);
+    await togo.call('acceptInvite', { code: await inviteOf(fuu) });
+    expect(await asOwner(`inbox/${togo.uid}/${chatOf(fuu, togo)}/isWaiting`)).toBeNull();
+    await sleep(600);
+    await sendPrivately(togo, fuu);
+});
+
+test('replaced, wrong and blocked invitations are refused, and nobody can read codes', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const old = await inviteOf(fuu);
+    const code = await inviteOf(fuu, true);
+
+    expect(code).not.toBe(old);
+
+    for (const wrong of [old, 'ABCD2345', '../admins', '', null, { code }]) {
+        expect(await togo.call('readInvite', { code: wrong }), String(wrong)).toEqual({ refused: 'invite-gone' });
+        expect(await togo.call('acceptInvite', { code: wrong }), String(wrong)).toEqual({ refused: 'invite-gone' });
+    }
+
+    for (const path of ['invites', `invites/byUid/${fuu.uid}`, `invites/byCode/${code}`]) expect(await togo.canRead(path), path).toBe(false);
+
+    await togo.call('acceptInvite', { code });
+    await fuu.call('blockUser', { uid: togo.uid, isBlocked: true });
+    expect(await togo.call('acceptInvite', { code })).toEqual({ refused: 'blocked' });
+});
+
+test('invitations of banned and deleted accounts stop working', async () => {
+    const [troll, leaver, admin] = await Promise.all([namedMember('Troll'), namedMember('Leaver'), namedMember()]);
+    const codes = [await inviteOf(troll), await inviteOf(leaver)];
+
+    await asOwner(`admins/${admin.uid}`, true);
+    await admin.call('moderate', { action: 'ban', id: troll.uid });
+    await leaver.call('deleteAccount');
+
+    for (const code of codes) expect(await admin.call('readInvite', { code })).toEqual({ refused: 'invite-gone' });
+
+    expect(await asOwner('invites')).toBeNull();
+    expect(await troll.call('createInvite')).toEqual({ refused: 'banned' });
 });

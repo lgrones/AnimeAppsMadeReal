@@ -1,6 +1,8 @@
 import { Refusal } from '../../domain/refusal.js';
 import { Database } from '../../services/database/index.js';
+import { removalOfInvite } from '../invites/removalOfInvite.js';
 import { removalOfAllMessages } from '../messages/removalOfAllMessages.js';
+import { removalOfAllPrivateChats } from '../privateChats/removalOfAllPrivateChats.js';
 
 export const banUser = async (admin: string, uid: string) => {
     if (uid === admin) throw new Refusal('own-account');
@@ -9,5 +11,9 @@ export const banUser = async (admin: string, uid: string) => {
 
     // Ban first, so nothing new arrives while the old messages are being removed.
     await Database.write({ [`bans/${uid}`]: { name, ts: Database.now } });
-    await Database.write(await removalOfAllMessages(uid));
+    await Database.write({
+        ...(await removalOfAllMessages(uid)),
+        ...(await removalOfAllPrivateChats(uid)),
+        ...(await removalOfInvite(uid)),
+    });
 };

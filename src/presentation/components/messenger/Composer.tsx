@@ -1,25 +1,32 @@
-import { SendHorizontal, UserRound } from 'lucide-react';
+import { MessagesSquare, SendHorizontal, UserRound } from 'lucide-react';
 import { type CSSProperties, type SubmitEvent, useRef, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import { Message } from '@domain/message';
 import { Refusal } from '@domain/refusal';
 import { Session } from '@domain/session';
-import { Chat } from '@services/firebase';
+import type { Room } from '@services/firebase';
 import styles from './Composer.module.css';
 import { FairyPicker } from './FairyPicker';
 
 interface Props {
     session: Session;
+    room: Room;
+    placeholder: string;
+    /** Shown instead of the input while nothing can be written. */
+    lockReason: string | null;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
     onSent: () => void;
-    online: number;
+    /** Who is here right now, null if nobody is. */
+    online: string | null;
+    unread: number;
     onOpenAccount: () => void;
+    onOpenChats: () => void;
 }
 
 const COUNTER_FROM = Message.MAX_LENGTH - 40;
 
-export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpenAccount }: Props) => {
+export const Composer = ({ session, room, placeholder, lockReason, fairy, onSelectFairy, onSent, online, unread, onOpenAccount, onOpenChats }: Props) => {
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
@@ -41,7 +48,7 @@ export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpen
         setError(null);
 
         try {
-            await Chat.sendMessage({ text, fairy });
+            await room.send({ text, fairy });
             setText('');
             onSent();
         } catch (reason) {
@@ -62,7 +69,13 @@ export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpen
                 <UserRound size={16} aria-hidden="true" />
                 <span className={styles['name']}>{accountName}</span>
             </button>
-            <span className={styles['online']}>{online} online</span>
+            {session.kind === 'member' && (
+                <button type="button" className={styles['chats']} aria-label={unread > 0 ? `Chats, ${unread} unread` : 'Chats'} onClick={onOpenChats}>
+                    <MessagesSquare size={18} aria-hidden="true" />
+                    {unread > 0 && <span className="badge">{unread}</span>}
+                </button>
+            )}
+            {online && <span className={styles['online']}>{online}</span>}
         </div>
     );
 
@@ -85,6 +98,15 @@ export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpen
         );
     }
 
+    if (lockReason) {
+        return (
+            <div className={styles['composer']}>
+                <p className={styles['notice']}>{lockReason}</p>
+                {bar}
+            </div>
+        );
+    }
+
     return (
         <form className={styles['composer']} onSubmit={send} style={{ '--badge': badge } as CSSProperties}>
             {error && <p className={styles['error']} role="alert">{error}</p>}
@@ -96,7 +118,7 @@ export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpen
                         ref={inputRef}
                         value={text}
                         onChange={event => setText(event.target.value)}
-                        placeholder="Write a message"
+                        placeholder={placeholder}
                         aria-label="Message"
                         autoComplete="off"
                         enterKeyHint="send"

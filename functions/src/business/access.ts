@@ -1,4 +1,5 @@
 import type { Caller } from '../domain/caller.js';
+import { RateLimit, type RateLimitKind } from '../domain/rateLimit.js';
 import { Refusal } from '../domain/refusal.js';
 import { Database } from '../services/database/index.js';
 
@@ -22,4 +23,17 @@ export const requireAdmin = async (caller: Caller | null): Promise<string> => {
     if (!(await isAdmin(uid))) throw new Refusal('admin-only');
 
     return uid;
+};
+
+export const requireName = async (uid: string): Promise<string> => {
+    const name = await Database.read<string>(`profiles/${uid}/name`);
+    if (!name) throw new Refusal('name-required');
+
+    return name;
+};
+
+/** Counts one more action towards a limit. Comes after all other checks, so refused actions don't count. */
+export const requireRate = async (uid: string, kind: RateLimitKind) => {
+    const allowed = await Database.change<RateLimit>(`limits/${uid}/${kind}`, limit => RateLimit.take(kind, limit, Date.now()));
+    if (!allowed) throw new Refusal(kind === 'newChat' ? 'too-many-chats' : 'too-fast');
 };

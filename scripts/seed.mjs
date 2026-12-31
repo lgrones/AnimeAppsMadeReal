@@ -14,7 +14,7 @@ const messages = Object.fromEntries(
     Array.from({ length: count }, (_, i) => {
         const [fairy, name, text] = TEXTS[i % TEXTS.length];
 
-        return [`-A${String(i).padStart(6, '0')}`, { uid: 'seed', fairy, name, text, ts: Date.now() - (count - i) * 3_600_000 }];
+        return [`-A${String(i).padStart(6, '0')}`, { uid: 'before-2027', fairy, name, text, ts: Date.now() - (count - i) * 3_600_000 }];
     }),
 );
 

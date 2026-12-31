@@ -22,10 +22,27 @@ const change = async <T>(path: string, next: (current: T | null) => T | null): P
     return result.committed ? result.snapshot.val() : null;
 };
 
-const idsByUid = async (path: string, uid: string): Promise<string[]> => {
-    const found = await getDatabase().ref(path).orderByChild('uid').equalTo(uid).get();
+/** The ids of all entries under `path` whose `field` has this value. */
+const idsWhere = async (path: string, field: string, value: string): Promise<string[]> => {
+    const found = await getDatabase().ref(path).orderByChild(field).equalTo(value).get();
 
     return Object.keys(found.val() ?? {});
 };
 
-export const Database = { read, write, add, change, idsByUid, now: ServerValue.TIMESTAMP };
+/** The newest entry of a list, with its id. */
+const readLast = async <T>(path: string): Promise<(T & { id: string }) | null> => {
+    const found = await getDatabase().ref(path).orderByKey().limitToLast(1).get();
+    const [entry] = Object.entries<T>(found.val() ?? {});
+
+    return entry ? { ...entry[1], id: entry[0] } : null;
+};
+
+/** An id for a new entry, so that it can be written together with other changes. */
+const newId = (): string => {
+    const { key } = getDatabase().ref().push();
+    if (!key) throw new Error('Database returned no key for a new entry');
+
+    return key;
+};
+
+export const Database = { read, readLast, write, add, change, idsWhere, newId, now: ServerValue.TIMESTAMP, oneMore: ServerValue.increment(1) };

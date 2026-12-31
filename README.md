@@ -1,6 +1,6 @@
 # <img src="public/assets/logo.webp" width="30" height="30" /> [AniApps](https://www.aniapps.dev)
 
-The messenger from the anime *Yuuki Yuuna is a Hero*, made real. Everyone can read along, and people who log in can write.
+The messenger from the anime *Yuuki Yuuna is a Hero*, made real. Everyone can read along, and people who log in can write, in public or privately to each other.
 
 ## Run it
 
