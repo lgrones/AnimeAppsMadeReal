@@ -1,8 +1,17 @@
 :root {
+    /* Everything lies on dark glass with a pale edge, like the bars in the anime. */
+    --glass: #14241fcc;
+    /* For glass above busy things, like the arcs. */
+    --glass-dense: #14241ff0;
+    /* For bars that text scrolls under. */
+    --glass-solid: #14241f;
+    --edge: #f2fbf8;
+    --mint: #bdfbd4;
+    --soft: #c3dcd5;
+    --alert: #ffb4ae;
+    /* On white fields and on the colors of the fairies. */
+    --field: #f9f9f9;
     --ink: #1d3b46;
-    --ink-soft: #48666f;
-    --paper: #f6fffa;
-    --line: #a0dcee;
     --accent: #14708c;
     --danger: #b3282d;
     /* The height of the bars at the top and bottom of the app, without the space for notches. */
@@ -11,7 +20,8 @@
     color-scheme: light;
     font-family: 'Kiwi Maru', system-ui, sans-serif;
     font-weight: 500;
-    color: var(--ink);
+    color: #fff;
+    scrollbar-color: #ffffff66 transparent;
 }
 
 * { box-sizing: border-box; }
@@ -28,9 +38,9 @@ body {
     body { background: #1a3635 radial-gradient(70rem 45rem at 50% 55%, #315273, #1c3049 60%, #101c28) fixed; }
 }
 
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 
-a { color: var(--accent); }
+a { color: var(--mint); }
 
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--accent); }
 
@@ -39,22 +49,51 @@ button, .button, input { font: inherit; color: inherit; }
 button, .button {
     display: inline-block;
     padding: 0.55rem 1.1rem;
-    border: 2px solid var(--line);
+    border: 2px solid var(--edge);
     border-radius: 99px;
-    background: #fff;
+    background: var(--glass);
     text-align: center;
     text-decoration: none;
     cursor: pointer;
 }
 
-button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
+button:hover:not(:disabled), .button:hover { border-color: var(--mint); }
 button:disabled { opacity: 0.55; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-button.danger { border-color: transparent; background: transparent; color: var(--danger); }
-button.danger:hover:not(:disabled) { border-color: var(--danger); }
+button.primary { background: var(--mint); color: var(--ink); }
+button.danger { border-color: transparent; background: transparent; color: var(--alert); }
+button.danger:hover:not(:disabled) { border-color: var(--alert); }
 
-.error { color: var(--danger); }
-.hint { font-size: 0.85rem; color: var(--ink-soft); }
+/* On touch screens it would stay like this after a tap. */
+@media (hover: hover) {
+    button.primary:hover:not(:disabled) { border-color: #fff; background: #dcffe8; }
+}
+
+/* White with a stripe below, like the field for messages. 16px or more keeps iOS from zooming in. */
+input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.8rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--field);
+    box-shadow: inset 0 -3px 0 var(--mint);
+    color: #37393b;
+    font-size: 1rem;
+}
+
+input:focus-visible { outline: 3px solid var(--mint); outline-offset: 0; box-shadow: none; }
+input::placeholder { color: #5f6669; opacity: 1; }
+
+.error { color: var(--alert); }
+.hint { font-size: 0.85rem; color: var(--soft); }
+
+/* A sheet of glass for text and forms, which would be hard to read on the sky. */
+.panel { padding: 1rem 1.1rem; border: 2px solid var(--edge); border-radius: 1.25rem; background: var(--glass); box-shadow: 3px 4px 0 #0003; }
+
+/* Text, forms and buttons below each other. */
+.stack, .stack form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.stack label { display: grid; gap: 0.25rem; }
+.stack h3 { font-size: 1.05rem; font-weight: 500; }
 
 /* The top of a screen of the app, made of the same dark glass as the composer. */
 .glass-header {
@@ -65,13 +104,12 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); }
     flex: none;
     height: calc(var(--bar) + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) 0.4rem 0;
-    border-bottom: 2px solid #f2fbf8;
-    background: #14241fcc;
-    color: #fff;
+    border-bottom: 2px solid var(--edge);
+    background: var(--glass);
 }
 
-.glass-header button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-color: transparent; background: none; }
-.glass-header h2 { flex: 1; min-width: 0; overflow: hidden; font-size: 1.05rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.glass-header :is(button, a) { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-color: transparent; background: none; color: inherit; }
+.glass-header :is(h1, h2) { flex: 1; min-width: 0; overflow: hidden; font-size: 1.05rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
 .badge {
     min-width: 1.4rem;
@@ -93,5 +131,5 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); }
     white-space: nowrap;
 }
 
-.site-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.9rem; }
+.site-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; font-size: 0.9rem; }
 .site-links a { padding: 0.4rem 0; }

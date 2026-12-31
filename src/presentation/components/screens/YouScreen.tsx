@@ -42,7 +42,7 @@ export const YouScreen = ({ session, fairy }: { session: Session; fairy: Fairy }
                     </Card>
                 </>
             )}
-            <div className={styles['links']}><SiteLinks /></div>
+            <Card><SiteLinks /></Card>
         </Screen>
     );
 };

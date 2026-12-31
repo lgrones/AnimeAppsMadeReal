@@ -1,2 +1,5 @@
-.entry { display: grid; gap: 0.4rem; margin: 0.75rem 0 1.5rem; }
+.section { display: grid; gap: 0.6rem; }
+.section > button { justify-self: start; }
+
+.entry { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

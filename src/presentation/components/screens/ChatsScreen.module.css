@@ -10,6 +10,7 @@
     border: 2px solid #fff;
     background: linear-gradient(90deg, var(--from, #d6e9ec) 40%, var(--to, #8fb6bf));
     box-shadow: 3px 4px 0 #0003;
+    color: var(--ink);
     text-align: left;
 }
 
@@ -19,6 +20,5 @@
 .about > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .about > :last-child { font-size: 0.85rem; }
 
-.unread { min-width: 1.6rem; padding: 0 0.4rem; border-radius: 99px; background: #fff; font-size: 0.85rem; line-height: 1.6rem; text-align: center; }
-
-.hint { margin: 0 0.8rem; color: #fff; text-align: center; }
+/* The edge keeps it visible on a band that is just as pink. */
+.unread { flex: none; box-shadow: 0 0 0 2px #fff; }

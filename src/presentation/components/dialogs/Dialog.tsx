@@ -19,16 +19,14 @@ export const Dialog = ({ title, onClose, children }: Props) => {
             className={styles['dialog']}
             aria-label={title}
             onClose={onClose}
-            // The dialog fills its box with .content, so a click on the element itself hit the backdrop.
+            // The dialog is filled by what is in it, so a click on the element itself hit the backdrop.
             onClick={event => event.target === event.currentTarget && onClose()}
         >
-            <div className={styles['content']}>
-                <header>
-                    <h2>{title}</h2>
-                    <button type="button" className={styles['close']} aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button>
-                </header>
-                {children}
-            </div>
+            <header className={styles['header']}>
+                <h2>{title}</h2>
+                <button type="button" className={styles['close']} aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button>
+            </header>
+            <div className={`stack ${styles['content']}`}>{children}</div>
         </dialog>
     );
 };

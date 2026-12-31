@@ -216,7 +216,7 @@ test('refusals are explained and the text is kept', async ({ page }) => {
     await input.fill('look at evil.com');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByRole('alert')).toHaveText('Links are not allowed here.');
-    await expect(page.getByRole('alert')).toHaveCSS('color', 'rgb(179, 40, 45)');
+    await expect(page.getByRole('alert')).toHaveCSS('color', 'rgb(255, 180, 174)');
     await expect(input).toHaveValue('look at evil.com');
     // Without the focus, phones close the keyboard.
     await expect(input).toBeFocused();

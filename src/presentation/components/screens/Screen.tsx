@@ -9,5 +9,5 @@ export const Screen = ({ title, children }: { title: string; children: ReactNode
     </section>
 );
 
-/** A sheet of paper for text and forms, which would be hard to read on the sky. */
-export const Card = ({ children }: { children: ReactNode }) => <div className={styles['card']}>{children}</div>;
+/** A sheet of glass for text and forms, which would be hard to read on the sky. */
+export const Card = ({ children }: { children: ReactNode }) => <div className="panel stack">{children}</div>;

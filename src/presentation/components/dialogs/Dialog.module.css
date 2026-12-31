@@ -1,22 +1,33 @@
+/* A screen in small: a bar with the title, and glass below it. */
 .dialog {
     width: min(var(--width) - 2rem, 30rem);
     max-height: min(var(--height) - 2rem, 48rem);
     padding: 0;
-    border: 3px solid var(--line);
+    border: 2px solid var(--edge);
     border-radius: 1.25rem;
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--glass-dense);
+    color: #fff;
+    /* Keeps focused buttons out from under the bar. */
+    scroll-padding: 4rem 1rem;
 }
 
-.dialog::backdrop { background: #0d2f38a6; }
+.dialog::backdrop { background: #14241f99; }
 
-.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 1rem 1.25rem 1.25rem; }
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3.25rem;
+    padding: 0 0.4rem 0 1.1rem;
+    border-bottom: 2px solid var(--edge);
+    background: var(--glass-solid);
+}
 
-.content > header { display: flex; align-items: center; justify-content: space-between; }
-.content h2 { font-size: 1.25rem; font-weight: 500; }
+.header h2 { min-width: 0; overflow: hidden; font-size: 1.15rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
-.close { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-right: -0.5rem; padding: 0; border-color: transparent; background: none; }
+.close { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border-color: transparent; background: none; }
 
-.content form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-.content label { display: grid; gap: 0.25rem; }
-.content input { width: 100%; padding: 0.55rem 0.9rem; border: 2px solid var(--line); border-radius: 0.75rem; background: #fff; font-size: 1rem; }
+.content { padding: 1rem 1.1rem 1.25rem; }

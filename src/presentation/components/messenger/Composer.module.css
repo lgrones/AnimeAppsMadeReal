@@ -54,11 +54,15 @@
 .field:focus-visible { outline: none; box-shadow: none; }
 .field::placeholder { color: #5f6669; opacity: 1; }
 
-.notice { display: grid; place-items: center; }
+/* Only text, so it doesn't look like something to tap or type into. */
+.notice { display: grid; place-items: center; background: none; color: inherit; }
+
+/* The one thing to do here, so it looks like the main button everywhere else. */
+.join { border: 2px solid var(--edge); border-radius: 99px; background: var(--mint); color: var(--ink); }
 
 .send { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent); }
 
 .counter { color: #5f6669; font-size: 0.9rem; line-height: 2.75rem; font-variant-numeric: tabular-nums; }
 .counter[data-over='true'] { color: var(--danger); }
 
-.error { width: fit-content; margin: 0.5rem auto; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); color: var(--danger); font-size: 0.95rem; }
+.error { width: fit-content; margin: 0.5rem auto; padding: 0 1rem; color: var(--alert); font-size: 0.95rem; }

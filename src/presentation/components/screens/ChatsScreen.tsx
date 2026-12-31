@@ -4,7 +4,7 @@ import { type Partner, PrivateChat } from '@domain/privateChat';
 import { Session } from '@domain/session';
 import { Avatar } from './Avatar';
 import styles from './ChatsScreen.module.css';
-import { Screen } from './Screen';
+import { Card, Screen } from './Screen';
 
 interface Props {
     session: Session;
@@ -42,17 +42,19 @@ export const ChatsScreen = ({ session, chats, onOpen, onOpenPublic }: Props) => 
                             <span>{chat.partner.name}</span>
                             <span>{PrivateChat.preview(chat)}</span>
                         </span>
-                        {chat.unread > 0 && <span className={styles['unread']}>{chat.unread}<span className="visually-hidden"> unread</span></span>}
+                        {chat.unread > 0 && <span className={`badge ${styles['unread']}`}>{chat.unread}<span className="visually-hidden"> unread</span></span>}
                     </button>
                 </li>
             ))}
         </ul>
         {chats.length === 0 && (
-            <p className={styles['hint']}>
-                {Session.canWrite(session)
-                    ? 'Invite a friend, or tap a message in the public chat to write to its author.'
-                    : 'Log in to write to someone privately.'}
-            </p>
+            <Card>
+                <p>
+                    {Session.canWrite(session)
+                        ? 'Invite a friend, or tap a message in the public chat to write to its author.'
+                        : 'Log in to write to someone privately.'}
+                </p>
+            </Card>
         )}
     </Screen>
 );

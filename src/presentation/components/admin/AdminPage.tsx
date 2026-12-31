@@ -25,14 +25,14 @@ const Queue = () => {
     return (
         <>
             {error && <p className="error" role="alert">{error}</p>}
-            <section>
+            <section className={styles['section']}>
                 <h2>Chat</h2>
                 <p>{isPaused ? 'Paused. Only you can write.' : 'Open. Everyone who is logged in can write.'}</p>
                 <button type="button" disabled={isBusy} onClick={() => act({ action: isPaused ? 'resume' : 'pause' })}>
                     {isPaused ? 'Open the chat again' : 'Pause the chat'}
                 </button>
             </section>
-            <section>
+            <section className={styles['section']}>
                 <h2>Reported messages</h2>
                 {reported.length === 0 && <p>Nothing to review.</p>}
                 {reported.map(({ message, reports, place }) => (
@@ -48,7 +48,7 @@ const Queue = () => {
                     </div>
                 ))}
             </section>
-            <section>
+            <section className={styles['section']}>
                 <h2>Banned</h2>
                 {bans.length === 0 && <p>Nobody.</p>}
                 {bans.map(({ uid, name }) => (

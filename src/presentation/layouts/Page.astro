@@ -1,5 +1,6 @@
 ---
 import '@fontsource/kiwi-maru/500.css';
+import { ArrowLeft } from 'lucide-react';
 import Base from './Base.astro';
 
 interface Props {
@@ -12,26 +13,25 @@ const { title, isPrivate } = Astro.props;
 
 <Base title={`${title} · AniApps`} isPrivate={isPrivate}>
     <main>
-        <a href="/">← Messenger</a>
-        <h1>{title}</h1>
-        <slot />
+        <header class="glass-header">
+            <a href="/" aria-label="Back to the messenger"><ArrowLeft size={22} aria-hidden="true" /></a>
+            <h1>{title}</h1>
+        </header>
+        <article class="panel stack"><slot /></article>
     </main>
 </Base>
 
 <style>
-    main {
-        display: grid;
-        gap: 1rem;
-        max-width: 44rem;
-        min-height: 100dvh;
-        align-content: start;
-        margin: auto;
-        padding: 1.5rem 1.25rem 4rem;
-        background: var(--paper);
-    }
+    /* A screen of the app, only wider. */
+    main { max-width: 44rem; min-height: 100dvh; margin: auto; background: var(--sky); }
 
-    h1 { font-size: 1.75rem; font-weight: 500; line-height: 1.25; }
-    main :global(h2) { margin-top: 1rem; font-size: 1.2rem; font-weight: 500; }
-    main :global(video) { width: 100%; border-radius: 1rem; }
+    .glass-header { position: sticky; top: 0; z-index: 1; background: var(--glass-solid); }
+
+    .glass-header h1 { font-size: 1.25rem; }
+
+    article { margin: 1rem 0.7rem; }
+
+    main :global(h2) { margin-top: 0.8rem; font-size: 1.2rem; font-weight: 500; }
+    main :global(video) { width: 100%; border-radius: 0.75rem; }
     main :global(ul) { margin: 0; padding-left: 1.25rem; }
 </style>
