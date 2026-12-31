@@ -5,7 +5,7 @@
     width: 2.75rem;
     height: 2.75rem;
     padding: 0.2rem;
-    border: 2px solid #fff;
+    border: 2px solid var(--edge);
     border-radius: 50%;
     background: var(--badge, #a9c9cf);
     color: var(--ink);

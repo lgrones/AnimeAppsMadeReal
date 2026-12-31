@@ -22,7 +22,7 @@
         height: var(--height);
         border-radius: 1.4rem;
         /* From the lit edge of the screen to the metal frame. */
-        box-shadow: 0 0 0 2px #9fd6cf, 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
+        box-shadow: 0 0 0 2px var(--edge), 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
     }
 }
 

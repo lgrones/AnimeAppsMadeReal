@@ -1,11 +1,11 @@
 :root {
-    /* Everything lies on dark glass with a pale edge, like the bars in the anime. */
+    /* Everything lies on dark glass with a pale edge, like the bars in the anime. The edge is the lit one of the phone around it. */
     --glass: #14241fcc;
     /* For glass above busy things, like the arcs. */
     --glass-dense: #14241ff0;
     /* For bars that text scrolls under. */
     --glass-solid: #14241f;
-    --edge: #f2fbf8;
+    --edge: #9fd6cf;
     --mint: #bdfbd4;
     --soft: #c3dcd5;
     --alert: #ffb4ae;

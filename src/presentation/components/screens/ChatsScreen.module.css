@@ -7,7 +7,7 @@
     gap: 0.7rem;
     width: 100%;
     padding: 0.3rem 1rem 0.3rem 0.3rem;
-    border: 2px solid #fff;
+    border: 2px solid var(--edge);
     background: linear-gradient(90deg, var(--from, #d6e9ec) 40%, var(--to, #8fb6bf));
     box-shadow: 3px 4px 0 #0003;
     color: var(--ink);
@@ -21,4 +21,4 @@
 .about > :last-child { font-size: 0.85rem; }
 
 /* The edge keeps it visible on a band that is just as pink. */
-.unread { flex: none; box-shadow: 0 0 0 2px #fff; }
+.unread { flex: none; box-shadow: 0 0 0 2px var(--edge); }

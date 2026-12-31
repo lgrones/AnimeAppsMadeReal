@@ -8,7 +8,7 @@
     /* Grows with an error above the input. */
     min-height: calc(var(--bar) + var(--safe-bottom));
     padding: 0.4rem 0 calc(0.4rem + var(--safe-bottom));
-    border-top: 2px solid #f2fbf8;
+    border-top: 2px solid var(--edge);
     background: #14241fcc;
     color: #fff;
     text-align: center;
