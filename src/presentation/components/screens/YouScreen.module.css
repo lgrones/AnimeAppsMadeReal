@@ -1,0 +1,4 @@
+.person { display: flex; align-items: center; gap: 0.8rem; min-width: 0; overflow-wrap: anywhere; }
+
+.links nav { justify-content: center; }
+.links a { color: #fff; }

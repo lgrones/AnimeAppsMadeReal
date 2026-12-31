@@ -1,5 +1,6 @@
 import { type MouseEvent, type PointerEvent, type WheelEvent, useEffect, useRef } from 'react';
 import { type Position, Scroll, type Track } from '@domain/scroll';
+import { keepFinger } from './keepFinger';
 import { prefersReducedMotion } from './useProgress';
 
 const DRAG_THRESHOLD = 6;
@@ -53,20 +54,6 @@ interface Options {
     /** The chat stands still again, with this message at the end. */
     onStop: (endId: string) => void;
 }
-
-/**
- * Safari on the iPhone can miss `touch-action: none` where animated layers lie on top. It then takes the finger
- * for its own scrolling and stops reporting it. React can't prevent that, because its touch listeners are passive.
- */
-const keepFinger = (element: HTMLElement | null) => {
-    const onTouchMove = (event: TouchEvent) => {
-        if (event.cancelable) event.preventDefault();
-    };
-
-    element?.addEventListener('touchmove', onTouchMove, { passive: false });
-
-    return () => element?.removeEventListener('touchmove', onTouchMove);
-};
 
 /** Pixels per millisecond, positive when moving down. */
 const speedOf = ({ samples }: Drag, now: number): number => {

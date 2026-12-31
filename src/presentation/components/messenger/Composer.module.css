@@ -1,19 +1,28 @@
 /* A sheet of dark glass with a white field, like the keyboard in the anime. */
 .composer {
     position: relative;
-    padding-top: 0.5rem;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    /* Grows with an error above the input. */
+    min-height: calc(var(--bar) + var(--safe-bottom));
+    padding: 0.4rem 0 calc(0.4rem + var(--safe-bottom));
     border-top: 2px solid #f2fbf8;
     background: #14241fcc;
     color: #fff;
     text-align: center;
 }
 
+/* More of the glass below. It shows while the keyboard moves, and around its corners. */
+.composer::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100lvh; background: inherit; pointer-events: none; }
+
 /* 16px or more keeps iOS from zooming into the field. */
 .field, .join, .notice {
     display: block;
     width: calc(100% - 1.4rem);
     min-height: 2.5rem;
-    margin: 0 auto 0.5rem;
+    margin: 0 auto;
     padding: 0.35rem 0.8rem;
     border: 0;
     border-radius: 0.4rem;
@@ -23,36 +32,33 @@
 }
 
 /* The white box holds the text, the counter and the send button. */
-.row { display: flex; align-items: center; gap: 0.8rem; margin: 0 0.7rem 0.5rem; }
-.input { display: flex; flex: 1; align-items: center; min-width: 0; border-radius: 0.4rem; background: #f9f9f9; box-shadow: inset 0 -3px 0 var(--badge); }
+.row { display: flex; align-items: flex-end; gap: 0.8rem; margin: 0 0.7rem; }
+.input { display: flex; flex: 1; align-items: flex-end; min-width: 0; border-radius: 0.4rem; background: #f9f9f9; box-shadow: inset 0 -3px 0 var(--badge); }
 .input:has(.field:focus-visible) { outline: 3px solid var(--badge); box-shadow: none; }
-.input .field { flex: 1; width: auto; min-width: 0; min-height: 2.75rem; margin: 0; background: none; }
+/* Grows with its lines, up to six of them. */
+.input .field {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+    max-height: 10.25rem;
+    margin: 0;
+    padding-block: 0.625rem;
+    background: none;
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: 1.5;
+    resize: none;
+    field-sizing: content;
+}
 .field:focus-visible { outline: none; box-shadow: none; }
 .field::placeholder { color: #5f6669; opacity: 1; }
 
 .notice { display: grid; place-items: center; }
 
-.bar {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0 0.7rem max(0rem, env(safe-area-inset-bottom));
-    border-top: 2px solid #f2fbf8;
-}
-
-.bar button { min-height: 2.4rem; border: 0; border-radius: 0.4rem; background: none; }
-
-.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0 0.3rem; font-size: 0.85rem; white-space: nowrap; }
-.name { overflow: hidden; text-overflow: ellipsis; }
-
-.chats { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.6rem; }
-
-.online { display: flex; align-items: center; gap: 0.45rem; margin-left: auto; padding-right: 0.3rem; color: #a9e8d3; font-size: 0.85rem; white-space: nowrap; }
-.online::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #5fe08a; }
-
 .send { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent); }
 
-.counter { color: #5f6669; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.counter { color: #5f6669; font-size: 0.9rem; line-height: 2.75rem; font-variant-numeric: tabular-nums; }
 .counter[data-over='true'] { color: var(--danger); }
 
-.error { width: fit-content; margin: 0 auto 0.6rem; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); color: var(--danger); font-size: 0.95rem; }
+.error { width: fit-content; margin: 0.5rem auto; padding: 0.35rem 1rem; border-radius: 0.4rem; background: var(--paper); color: var(--danger); font-size: 0.95rem; }

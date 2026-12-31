@@ -3,20 +3,19 @@ import type { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
 import { type Partner, PrivateChat } from '@domain/privateChat';
 import type { Session } from '@domain/session';
-import { AccountDialog } from '@presentation/components/dialogs/AccountDialog';
 import { BlockDialog } from '@presentation/components/dialogs/BlockDialog';
 import { HistoryDialog } from '@presentation/components/dialogs/HistoryDialog';
 import { LoginDialog } from '@presentation/components/dialogs/LoginDialog';
 import { MessageDialog } from '@presentation/components/dialogs/MessageDialog';
 import { useLive } from '@presentation/useLive';
 import type { Room } from '@services/firebase';
+import { ChatHeader } from './ChatHeader';
 import { Composer } from './Composer';
 import styles from './Messenger.module.css';
-import { PrivateHeader } from './PrivateHeader';
 import { Scene } from './Scene';
 import { useElementSize } from './useElementSize';
 
-type OpenDialog = { kind: 'account' } | { kind: 'block' } | { kind: 'history' } | { kind: 'message'; message: Message };
+type OpenDialog = { kind: 'login' } | { kind: 'block' } | { kind: 'history' } | { kind: 'message'; message: Message };
 
 interface Props {
     session: Session;
@@ -31,13 +30,12 @@ interface Props {
     online: string | null;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
-    onOpenChats: () => void;
-    onOpenPublic: () => void;
+    onBack: () => void;
     onWriteTo: (partner: Partner) => void;
 }
 
 /** One chat with everything that belongs to it. Has to be keyed by room, so that nothing moves on to another chat. */
-export const Conversation = ({ session, room, partner, chat, unread, online, fairy, onSelectFairy, onOpenChats, onOpenPublic, onWriteTo }: Props) => {
+export const Conversation = ({ session, room, partner, chat, unread, online, fairy, onSelectFairy, onBack, onWriteTo }: Props) => {
     const { messages, hasOlder } = useLive(room.feed);
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const [endId, setEndId] = useState<string | null>(null);
@@ -49,13 +47,14 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
 
     return (
         <>
-            {partner && (
-                <PrivateHeader
-                    partner={chat?.partner.fairy ? chat.partner : partner}
-                    onBack={onOpenPublic}
-                    onBlock={chat ? () => setDialog({ kind: 'block' }) : undefined}
-                />
-            )}
+            <ChatHeader
+                title={partner?.name ?? 'Public chat'}
+                avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : 'everyone'}
+                online={online}
+                unread={unread}
+                onBack={onBack}
+                onBlock={chat ? () => setDialog({ kind: 'block' }) : undefined}
+            />
             <div className={styles['scene']} ref={sceneRef}>
                 {size && (
                     <Suspense>
@@ -79,19 +78,11 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
                 fairy={fairy}
                 onSelectFairy={onSelectFairy}
                 onSent={() => setEndId(null)}
-                online={online}
-                unread={unread}
-                onOpenAccount={() => setDialog({ kind: 'account' })}
-                onOpenChats={onOpenChats}
+                onLogin={() => setDialog({ kind: 'login' })}
             />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
-            {dialog?.kind === 'account' &&
-                (session.kind === 'member' && session.name !== null ? (
-                    <AccountDialog session={session} onClose={close} />
-                ) : (
-                    <LoginDialog session={session} onClose={close} />
-                ))}
+            {dialog?.kind === 'login' && <LoginDialog session={session} onClose={close} />}
             {dialog?.kind === 'block' && chat && <BlockDialog chat={chat} onClose={close} />}
             {dialog?.kind === 'history' && (
                 <HistoryDialog messages={messages ?? []} hasOlder={hasOlder} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />

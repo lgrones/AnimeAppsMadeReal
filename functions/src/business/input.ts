@@ -8,11 +8,16 @@ export const requireId = (value: unknown): string => {
     return value;
 };
 
-export const requireText = (value: unknown): string => {
+const requireString = (value: unknown): string => {
     if (typeof value !== 'string') throw new Refusal('bad-request');
 
     // Bounds the work for huge inputs. The real limits are in Text.
     if (value.length > 2_000) throw new Refusal('too-long');
 
-    return Text.clean(value);
+    return value;
 };
+
+export const requireText = (value: unknown): string => Text.clean(requireString(value));
+
+/** For text that may have several lines. */
+export const requireLines = (value: unknown): string => Text.cleanLines(requireString(value));

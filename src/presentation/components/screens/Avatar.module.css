@@ -1,4 +1,4 @@
-.icon {
+.avatar {
     display: grid;
     flex: none;
     place-items: center;
@@ -11,4 +11,5 @@
     color: var(--ink);
 }
 
-.icon img { width: 100%; height: 100%; object-fit: contain; }
+.avatar[data-everyone='true'] { background: #a0dcee; }
+.avatar img { width: 100%; height: 100%; object-fit: contain; }

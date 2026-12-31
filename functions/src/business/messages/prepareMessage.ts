@@ -4,7 +4,7 @@ import { Refusal } from '../../domain/refusal.js';
 import { Text } from '../../domain/text.js';
 import { Database } from '../../services/database/index.js';
 import { isAdmin, requireName, requireUnbanned } from '../access.js';
-import { requireText } from '../input.js';
+import { requireLines } from '../input.js';
 
 export interface MessageInput {
     text?: unknown;
@@ -16,7 +16,7 @@ export const prepareMessage = async (caller: Caller | null, input: MessageInput)
     const uid = await requireUnbanned(caller);
     if (!Fairy.isFairy(input.fairy)) throw new Refusal('bad-request');
 
-    const text = requireText(input.text);
+    const text = requireLines(input.text);
     const problem = Text.checkMessage(text);
     if (problem) throw new Refusal(problem);
 

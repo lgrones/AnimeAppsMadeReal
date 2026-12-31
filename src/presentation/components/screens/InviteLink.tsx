@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Invite } from '@domain/invite';
+import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
+import { useAction } from '@presentation/components/dialogs/useAction';
 import { Invites } from '@services/firebase';
-import { ConfirmButton } from './ConfirmButton';
-import { Dialog } from './Dialog';
-import { useAction } from './useAction';
 
 const TITLE = 'Write to me in the Yuuki Yuuna Messenger';
 
-/** Shows the own invitation, to be sent to anybody. */
-export const InviteDialog = ({ onClose }: { onClose: () => void }) => {
+/** The own invitation, to be sent to anybody. */
+export const InviteLink = () => {
     const [code, setCode] = useState<string | null>(null);
     const [isCopied, setIsCopied] = useState(false);
     const { run, isBusy, error } = useAction();
@@ -30,7 +29,8 @@ export const InviteDialog = ({ onClose }: { onClose: () => void }) => {
     const share = () => navigator.share({ title: TITLE, url: link }).catch(() => {});
 
     return (
-        <Dialog title="Invite someone" onClose={onClose}>
+        <>
+            <h3>Invite someone</h3>
             <p>Send this link to a friend. You can then write to each other privately.</p>
             <label>
                 Your link
@@ -43,6 +43,6 @@ export const InviteDialog = ({ onClose }: { onClose: () => void }) => {
                 <ConfirmButton label="Replace link" question="The old link will stop working. Replace it?" disabled={isBusy} onConfirm={() => load(true)} />
             )}
             {error && <p className="error" role="alert">{error}</p>}
-        </Dialog>
+        </>
     );
 };

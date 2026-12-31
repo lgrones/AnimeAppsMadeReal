@@ -40,8 +40,7 @@ const wrap = (text: string, maxWidth: number, measure: Measure): string[] => {
     return line.trim() ? [...lines, line.trimEnd()] : lines;
 };
 
-/** Breaks text into as few lines as possible, all about the same length, so no word is left alone at the end. */
-const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] => {
+const wrapParagraph = (text: string, maxWidth: number, measure: Measure): string[] => {
     let lines = wrap(text, maxWidth, measure);
     let tooNarrow = maxWidth / 2;
     let wideEnough = maxWidth;
@@ -60,5 +59,12 @@ const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] 
 
     return lines;
 };
+
+/**
+ * Breaks text into as few lines as possible, all about the same length, so no word is left alone at the end.
+ * Line breaks of the author stay.
+ */
+const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] =>
+    text.split('\n').flatMap(paragraph => wrapParagraph(paragraph, maxWidth, measure));
 
 export const ArcText = { wrap, wrapEvenly };

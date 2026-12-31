@@ -4,7 +4,7 @@ import { useAction } from './useAction';
 
 interface Props {
     initialName: string;
-    onSaved: () => void;
+    onSaved?: () => void;
 }
 
 export const NameForm = ({ initialName, onSaved }: Props) => {

@@ -3,8 +3,11 @@ import '@fontsource/m-plus-rounded-1c/800.css';
 import { useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import { type Partner, PrivateChat } from '@domain/privateChat';
-import { ChatsScreen } from '@presentation/components/chats/ChatsScreen';
 import { AcceptInviteDialog } from '@presentation/components/dialogs/AcceptInviteDialog';
+import { ChatsScreen } from '@presentation/components/screens/ChatsScreen';
+import { InviteScreen } from '@presentation/components/screens/InviteScreen';
+import { TabBar } from '@presentation/components/screens/TabBar';
+import { YouScreen } from '@presentation/components/screens/YouScreen';
 import { useLive } from '@presentation/useLive';
 import { Account, Chat } from '@services/firebase';
 import { Conversation } from './Conversation';
@@ -30,7 +33,7 @@ export const Messenger = () => {
     const onlineUsers = useLive(Chat.onlineUsers);
     const [fairy, setFairy] = useState(rememberedFairy);
     const keyboardInset = useKeyboardInset();
-    const [place, goTo] = usePlace();
+    const { place, open, switchTab, back } = usePlace();
     const [invite, setInvite] = usePendingInvite();
 
     // While the login is still loading, the private chat stays open instead of showing the public one for a moment.
@@ -41,10 +44,8 @@ export const Messenger = () => {
 
     useMarkRead(ownUid, chat);
 
-    const openPublic = () => goTo({ kind: 'public' });
-
     const writeTo = (selected: Partner) => {
-        if (ownUid) goTo({ kind: 'private', by: ownUid, partner: selected });
+        if (ownUid) open({ kind: 'private', by: ownUid, partner: selected });
     };
 
     const selectFairy = (selected: Fairy) => {
@@ -52,30 +53,36 @@ export const Messenger = () => {
         localStorage.setItem(FAIRY_KEY, selected);
     };
 
-    const isListOpen = place.kind === 'chats' && session.kind !== 'guest';
     const partnerOnline = partner && onlineUsers.has(partner.uid) ? 'online' : null;
+    const unread = PrivateChat.countUnread(chats);
 
     return (
         <main className={styles['messenger']} style={keyboardInset}>
             <h1 className="visually-hidden">Yuuki Yuuna Messenger</h1>
             <Stars />
-            <div className={styles['chat']} inert={isListOpen}>
-                <Conversation
-                    key={room.id}
-                    session={session}
-                    room={room}
-                    partner={partner}
-                    chat={chat}
-                    unread={PrivateChat.countUnread(chats)}
-                    online={partner ? partnerOnline : `${onlineUsers.size} online`}
-                    fairy={fairy}
-                    onSelectFairy={selectFairy}
-                    onOpenChats={() => goTo({ kind: 'chats' })}
-                    onOpenPublic={openPublic}
-                    onWriteTo={writeTo}
-                />
-            </div>
-            {isListOpen && <ChatsScreen chats={chats} onOpen={writeTo} onOpenPublic={openPublic} onEnterCode={setInvite} />}
+            {place.kind === 'tab' ? (
+                <div className={styles['page']}>
+                    {place.tab === 'chats' && <ChatsScreen session={session} chats={chats} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} />}
+                    {place.tab === 'invite' && <InviteScreen session={session} onEnterCode={setInvite} />}
+                    {place.tab === 'you' && <YouScreen session={session} fairy={fairy} />}
+                    <TabBar current={place.tab} unread={unread} onSwitch={switchTab} />
+                </div>
+            ) : (
+                <div key={room.id} className={`${styles['page']} ${styles['chat']}`}>
+                    <Conversation
+                        session={session}
+                        room={room}
+                        partner={partner}
+                        chat={chat}
+                        unread={unread}
+                        online={partner ? partnerOnline : `${onlineUsers.size} online`}
+                        fairy={fairy}
+                        onSelectFairy={selectFairy}
+                        onBack={back}
+                        onWriteTo={writeTo}
+                    />
+                </div>
+            )}
             {invite && (
                 <AcceptInviteDialog
                     key={invite}

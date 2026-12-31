@@ -3,7 +3,7 @@ import { type FirebaseApp, deleteApp, initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, connectAuthEmulator, getAuth, signInAnonymously, signInWithCredential } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, goOffline, ref, set } from 'firebase/database';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const PROJECT = 'demo-aniapps';
 const NAMESPACE = `${PROJECT}-default-rtdb`;
@@ -131,7 +131,7 @@ test('stores the cleaned text with name, fairy and server time', async () => {
     const id = await send(member, '  Looking \n forward  to it. ');
 
     expect(await asOwner(`messages/${id}`)).toEqual({
-        uid: member.uid, name: 'Itsuki', fairy: 'kodama', text: 'Looking forward to it.', ts: expect.any(Number),
+        uid: member.uid, name: 'Itsuki', fairy: 'kodama', text: 'Looking\nforward to it.', ts: expect.any(Number),
     });
 });
 
@@ -310,7 +310,8 @@ test('blocking stops messages in both directions until it is undone', async () =
     expect(await stranger.call('blockUser', { uid: fuu.uid, isBlocked: true })).toEqual({ refused: 'bad-request' });
 
     await togo.call('blockUser', { uid: fuu.uid, isBlocked: false });
-    await sendPrivately(fuu, togo);
+    // The first message may be so recent that the next one is still too fast.
+    await vi.waitFor(() => sendPrivately(fuu, togo), { timeout: 2_000, interval: 200 });
 });
 
 test('a deleted private message is gone from the chat and from both lists', async () => {

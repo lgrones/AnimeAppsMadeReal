@@ -37,7 +37,7 @@ const arcCache = new Map<string, Arc>();
 
 /** Breaking text into lines is slow, so it happens only once per message and text size. */
 const arcOf = (message: Message, text: TextLayout): Arc => {
-    const key = `${message.id} ${text.scale} ${text.maxRadius}`;
+    const key = `${message.id} ${text.scale} ${text.maxRadius} ${text.hubRadius}`;
     const arc = arcCache.get(key) ?? Arc.create(message, text, measureText);
 
     arcCache.set(key, arc);
@@ -48,7 +48,7 @@ const arcOf = (message: Message, text: TextLayout): Arc => {
 export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOpenHistory, onReachOldest }: Props) => {
     use(fontReady);
 
-    const layout = useMemo(() => SceneModel.layout(size.width, size.height), [size.width, size.height]);
+    const layout = useMemo(() => SceneModel.layout(size.width, size.fullHeight), [size.width, size.fullHeight]);
     const { height, hubRadius, maxRadius, text } = layout;
 
     /** Only while someone scrolls by hand. */
@@ -56,18 +56,28 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
     const playback = usePlayback(messages, endId, position !== null);
     const { seen } = playback;
 
-    const track: Track = { messages, thicknessOf: message => arcOf(message, text).thickness, space: maxRadius - hubRadius };
+    const visibleHeight = (size.height / size.width) * SceneModel.WIDTH;
+    const isCovered = size.height < size.fullHeight;
+    // Above the keyboard there is less space, so scrolling goes on until the oldest message is in sight there.
+    const space = Math.min(maxRadius - hubRadius, isCovered ? visibleHeight - SceneModel.KEYBOARD_GAP : Infinity);
+    const track: Track = { messages, thicknessOf: message => arcOf(message, text).thickness, space };
 
     const heldId = position?.endId ?? null;
     const held = useMemo(() => (heldId === null ? null : Playback.stepBack(messages, heldId)), [messages, heldId]);
     const { from, to, isScrolling } = held ?? playback.step;
     const progress = position ? Scroll.shareOf(track, position) : playback.progress;
 
-    const arcs = useMemo(() => {
-        const arcsOf = (list: Message[]) => list.map(message => arcOf(message, text));
+    const { arcs, start, end } = useMemo(() => {
+        const [before, after] = [from, to].map(list => list.map(message => arcOf(message, text))) as [Arc[], Arc[]];
 
-        return Arc.transition(arcsOf(from), arcsOf(to), hubRadius, maxRadius, isScrolling);
+        return {
+            arcs: Arc.transition(before, after, hubRadius, maxRadius, isScrolling),
+            start: Arc.outerRadiusOf(before, hubRadius, maxRadius),
+            end: Arc.outerRadiusOf(after, hubRadius, maxRadius),
+        };
     }, [from, to, isScrolling, text, hubRadius, maxRadius]);
+
+    const lift = isCovered ? SceneModel.lift(start + (end - start) * progress, visibleHeight) : 0;
 
     // After scrolling by hand nothing moves any more but the fairies.
     const isSliding = isScrolling && from !== to;
@@ -126,46 +136,45 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
     const unseen = endId === null ? 0 : messages.filter(message => message.id > endId && !seen.has(message.id)).length;
 
     return (
-        <div className={styles['scene']} style={{ '--unit': `${size.width / SceneModel.WIDTH}px` } as CSSProperties}>
-            <Contrails layout={layout} />
-            <div
-                className={styles['arcs']}
-                {...handlers}
-            >
-                <Layer height={height}>
-                    <defs>
-                        {Fairy.ALL.map(fairy => {
-                            const [from, to] = Fairy.look(fairy).arc;
+        <div className={styles['scene']} data-glide="window" style={{ '--unit': `${size.width / SceneModel.WIDTH}px` } as CSSProperties}>
+            <div className={styles['stage']} data-glide="stage" style={{ height: size.fullHeight, translate: `0 calc(${-lift} * var(--unit))` }}>
+                <Contrails layout={layout} />
+                <div className={styles['arcs']} {...handlers}>
+                    <Layer height={height}>
+                        <defs>
+                            {Fairy.ALL.map(fairy => {
+                                const [from, to] = Fairy.look(fairy).arc;
 
-                            return (
-                                <linearGradient key={fairy} id={`arc-${fairy}`}>
-                                    <stop offset="0" stopColor={from} />
-                                    <stop offset="1" stopColor={to} />
-                                </linearGradient>
-                            );
-                        })}
-                    </defs>
-                </Layer>
-                {last && lineStart && (
-                    <Thread key={last.fairy} height={height} from={lineStart} to={fairyCenter(last.fairy)} fairy={last.fairy} />
-                )}
-                <div className={styles['shadow']}>
-                    {visible.filter(isOutermost).map(drawn => (
+                                return (
+                                    <linearGradient key={fairy} id={`arc-${fairy}`}>
+                                        <stop offset="0" stopColor={from} />
+                                        <stop offset="1" stopColor={to} />
+                                    </linearGradient>
+                                );
+                            })}
+                        </defs>
+                    </Layer>
+                    {last && lineStart && (
+                        <Thread key={last.fairy} height={height} from={lineStart} to={fairyCenter(last.fairy)} fairy={last.fairy} />
+                    )}
+                    <div className={styles['shadow']}>
+                        {visible.filter(isOutermost).map(drawn => (
+                            <Layer key={drawn.arc.message.id} height={height} {...layerOf(drawn)}>
+                                <path d={Arc.bandPath(drawn.arc)} strokeWidth={drawn.arc.thickness} strokeLinecap="round" />
+                            </Layer>
+                        ))}
+                    </div>
+                    {visible.map(drawn => (
                         <Layer key={drawn.arc.message.id} height={height} {...layerOf(drawn)}>
-                            <path d={Arc.bandPath(drawn.arc)} strokeWidth={drawn.arc.thickness} strokeLinecap="round" />
+                            <MessageArc arc={drawn.arc} isOutermost={isOutermost(drawn)} onSelect={onSelectMessage} />
                         </Layer>
                     ))}
-                </div>
-                {visible.map(drawn => (
-                    <Layer key={drawn.arc.message.id} height={height} {...layerOf(drawn)}>
-                        <MessageArc arc={drawn.arc} isOutermost={isOutermost(drawn)} onSelect={onSelectMessage} />
+                    <Layer height={height}>
+                        <Hub radius={hubRadius} onOpenHistory={onOpenHistory} />
                     </Layer>
-                ))}
-                <Layer height={height}>
-                    <Hub radius={hubRadius} onOpenHistory={onOpenHistory} />
-                </Layer>
+                </div>
+                <Fairies scale={layout.fairyScale} centerOf={fairyCenter} sender={last?.fairy ?? null} />
             </div>
-            <Fairies scale={layout.fairyScale} centerOf={fairyCenter} sender={last?.fairy ?? null} />
             {(position ? !isAtEnd(position.endId) : endId !== null) && <ToNewest unseen={unseen} onClick={backToNewest} />}
         </div>
     );

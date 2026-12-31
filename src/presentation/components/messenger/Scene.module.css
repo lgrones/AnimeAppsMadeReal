@@ -1,5 +1,12 @@
 /* One --unit is one step of the 400 unit wide scene, in pixels. */
-.scene { position: absolute; inset: 0; overflow: hidden; }
+/* clip: the stage is higher than the scene while the keyboard is open, and browsers would scroll "hidden" by themselves. */
+.scene { position: absolute; inset: 0; overflow: clip; }
+
+/* While the keyboard comes up, the stage is still further down than the scene reaches. It must not cover the header. */
+.scene[data-gliding] { overflow: visible; clip-path: inset(0 0 -100lvh); }
+
+/* As high as the scene without a keyboard. */
+.stage { position: absolute; inset: 0 0 auto; }
 
 .arcs { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 

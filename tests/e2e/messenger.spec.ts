@@ -6,7 +6,7 @@ const unique = (text: string) => `${text} ${Math.random().toString(36).slice(2, 
 const expectNothingCutOff = async (page: Page) => {
     const width = page.viewportSize()?.width ?? 0;
 
-    for (const element of [page.getByRole('button', { name: /^Account/ }), page.getByRole('textbox', { name: 'Message' }), page.getByText(/ online$/)]) {
+    for (const element of [page.getByRole('button', { name: /^Back/ }), page.getByRole('textbox', { name: 'Message' }), page.getByText(/ online$/)]) {
         const box = await element.boundingBox();
 
         expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
@@ -36,12 +36,26 @@ const send = async (page: Page, text: string) => {
     const input = page.getByRole('textbox', { name: 'Message' });
 
     await input.fill(text);
-    await input.press('Enter');
+    await page.getByRole('button', { name: 'Send' }).click();
     await expect(input).toHaveValue('');
 };
 
-/** One line of text on an arc. */
-const arc = (page: Page, text: string) => page.locator('svg textPath', { hasText: text });
+/** Leaves the open chat, if there is one, and switches to one of the main screens. */
+const goTo = async (page: Page, tab: 'Chats' | 'Invite' | 'You') => {
+    const tabs = page.getByRole('navigation', { name: 'Main screens' });
+
+    // A private chat may have been opened from the public one.
+    await expect(async () => {
+        if (!(await tabs.isVisible())) await page.getByRole('button', { name: /^Back/ }).click();
+
+        await expect(tabs).toBeVisible({ timeout: 500 });
+    }).toPass();
+
+    await tabs.getByRole('button', { name: new RegExp(`^${tab}`) }).click();
+};
+
+/** A message on its arc. It may be wrapped, and then the lines follow each other without a space in the page's text. */
+const arc = (page: Page, text: string) => page.locator('svg:has(textPath)', { hasText: new RegExp(text.replaceAll(' ', '\\s*')) });
 
 /** Notes the angle of every turning arc in every frame. */
 const noteAngles = async (page: Page) => {
@@ -118,6 +132,7 @@ test('sending shows the message to others', async ({ page, browser }) => {
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(arc(reader, text)).toBeAttached();
     await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Message' })).toBeFocused();
 
     // The choice also closes without choosing.
     await page.getByRole('button', { name: 'Choose a fairy' }).click();
@@ -167,16 +182,48 @@ test('logging in works after the connection was lost', async ({ page }) => {
     await send(page, unique('back again'));
 });
 
+test('the bars at the top and bottom of a screen are equally high', async ({ page }) => {
+    const heightOf = async (name: string) => Math.round((await page.locator(name).last().boundingBox())?.height ?? 0);
+
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
+    expect(await heightOf('[class*="composer"]')).toBe(await heightOf('.glass-header'));
+
+    await logIn(page, 'Fuu');
+    expect(await heightOf('form[class*="composer"]')).toBe(await heightOf('.glass-header'));
+
+    await goTo(page, 'You');
+    expect(await heightOf('nav[aria-label="Main screens"]')).toBe(await heightOf('.glass-header'));
+});
+
+test('Enter sends with a keyboard and breaks the line on touch screens', async ({ page, isMobile }) => {
+    await logIn(page, 'Fuu');
+
+    const input = page.getByRole('textbox', { name: 'Message' });
+
+    await input.fill('evil.com');
+    await input.press('Enter');
+
+    if (isMobile) await expect(input).toHaveValue('evil.com\n');
+    else await expect(page.getByRole('alert')).toBeVisible();
+});
+
 test('refusals are explained and the text is kept', async ({ page }) => {
     await logIn(page, 'Togo');
 
     const input = page.getByRole('textbox', { name: 'Message' });
 
     await input.fill('look at evil.com');
-    await input.press('Enter');
+    await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByRole('alert')).toHaveText('Links are not allowed here.');
     await expect(page.getByRole('alert')).toHaveCSS('color', 'rgb(179, 40, 45)');
     await expect(input).toHaveValue('look at evil.com');
+    // Without the focus, phones close the keyboard.
+    await expect(input).toBeFocused();
+
+    // Nothing has been pushed out of the screen to show the text.
+    await expect(page.getByRole('heading', { name: 'Public chat' })).toBeInViewport({ ratio: 1 });
+    expect(await page.getByRole('main').evaluate(main => main.scrollTop)).toBe(0);
 });
 
 test('history opens by keyboard, loads older messages and deletes own ones', async ({ page }) => {
@@ -340,7 +387,7 @@ test('messages from before there were accounts offer no private chat', async ({ 
 });
 
 const openChat = async (page: Page, name: RegExp) => {
-    await page.getByRole('button', { name: /^Chats/ }).click();
+    await goTo(page, 'Chats');
     await page.getByRole('listitem').getByRole('button', { name }).click();
 };
 
@@ -353,12 +400,12 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
     await expect(fuu.getByRole('heading', { name: 'Togo' })).toBeVisible();
     await fuu.getByRole('textbox', { name: 'Message' }).fill(first);
-    await fuu.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await fuu.getByRole('button', { name: 'Send' }).click();
     await expect(arc(fuu, first)).toBeAttached();
     await expect(fuu.getByText('Waiting for Togo to answer…')).toBeVisible();
 
     // Togo sees that something is waiting, but nothing of it in the public chat.
-    await expect(togo.getByRole('button', { name: 'Chats, 1 unread' })).toBeVisible();
+    await expect(togo.getByRole('button', { name: 'Back, 1 unread' })).toBeVisible();
     await expect(arc(togo, first)).toHaveCount(0);
     await openChat(togo, /Fuu.*1 unread/);
     await expect(arc(togo, first)).toBeAttached();
@@ -366,13 +413,12 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     await expect(arc(fuu, answer)).toBeAttached();
     await send(fuu, unique('you are welcome'));
 
-    // The chat survives a reload, and the back button leads to the public chat instead of leaving the site.
+    // The chat survives a reload, and the back button leads to the list instead of leaving the site.
     await togo.reload();
     await expect(togo.getByRole('heading', { name: 'Fuu' })).toBeVisible();
     await expect(arc(togo, answer)).toBeAttached();
     await togo.goBack();
-    await expect(togo.getByRole('heading', { name: 'Fuu' })).toHaveCount(0);
-    await expect(arc(togo, hello)).toBeAttached();
+    await expect(togo.getByRole('heading', { name: 'Chats' })).toBeVisible();
     await togo.goForward();
     await expect(arc(togo, answer)).toBeAttached();
 
@@ -380,13 +426,15 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     await togo.getByRole('dialog').getByRole('button', { name: 'Block' }).click();
     await expect(togo.getByText('You blocked Fuu.')).toBeVisible();
     await fuu.getByRole('textbox', { name: 'Message' }).fill('hey?');
-    await fuu.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await fuu.getByRole('button', { name: 'Send' }).click();
     await expect(fuu.getByRole('alert')).toHaveText(/blocked/);
 
-    // Back in public, nothing of the private chat is left on screen, not even the unsent text.
+    // Back in public, nothing of the private chat is left on screen. The unsent text waits where it belongs.
     await openChat(fuu, /^Public chat/);
     await expect(fuu.getByRole('textbox', { name: 'Message' })).toHaveValue('');
     await expect(arc(fuu, first)).toHaveCount(0);
+    await openChat(fuu, /^Togo/);
+    await expect(fuu.getByRole('textbox', { name: 'Message' })).toHaveValue('hey?');
     await expect(fuu.getByRole('button', { name: /unread/ })).toHaveCount(0);
 });
 
@@ -394,16 +442,13 @@ test('an invitation link leads through the login into a private chat', async ({ 
     const togo = await (await browser.newContext()).newPage();
 
     await logIn(fuu, 'Fuu');
-    await fuu.getByRole('button', { name: /^Chats/ }).click();
-    await fuu.getByRole('button', { name: 'Invite someone' }).click();
+    await goTo(fuu, 'Invite');
 
     const field = fuu.getByLabel('Your link');
 
     await expect(field).toHaveValue(/#invite=/);
 
     const link = await field.inputValue();
-
-    await fuu.getByRole('button', { name: 'Close' }).click();
 
     await togo.goto(link);
     await expect(togo.getByText('Fuu would like to write to you privately.')).toBeVisible();
@@ -425,14 +470,12 @@ test('an invitation link leads through the login into a private chat', async ({ 
         await togo.waitForTimeout(600);
     }
 
-    await fuu.getByRole('listitem').getByRole('button', { name: /Togo.*unread/ }).click();
+    await openChat(fuu, /Togo.*unread/);
 
     for (const text of texts) await expect(arc(fuu, text)).toBeAttached();
 
     // The same as a typed code, and only once per person.
-    await openChat(togo, /^Public chat/);
-    await togo.getByRole('button', { name: /^Chats/ }).click();
-    await togo.getByRole('button', { name: 'Enter a code' }).click();
+    await goTo(togo, 'Invite');
     await togo.getByLabel('Code or link').fill('abcd');
     await togo.getByRole('button', { name: 'Continue' }).click();
     await expect(togo.getByRole('alert')).toBeVisible();
@@ -477,9 +520,9 @@ test('logging out and deleting the account', async ({ page }) => {
     const text = unique('bye');
 
     await send(page, text);
-    await page.getByRole('button', { name: /^Account/ }).click();
+    await goTo(page, 'You');
     await page.getByRole('button', { name: 'Delete account' }).click();
     await page.getByRole('button', { name: 'Delete account and all your messages?' }).click();
-    await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     expect(await uidOf(text)).toBe('');
 });

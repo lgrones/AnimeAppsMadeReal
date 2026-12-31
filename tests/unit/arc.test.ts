@@ -13,7 +13,7 @@ const measure = (text: string) => [...text].reduce((width, c) => width + (c.char
 
 const message = (id: string, text: string): Message => ({ id, text, uid: 'u', name: 'Fuu', fairy: 'inugami', ts: 0 });
 
-const arcs = Array.from({ length: 12 }, (_, i) => Arc.create(message(`m${i}`, 'hello '.repeat(i + 1).trim()), { scale: 1, maxWidth: 280, maxRadius: 480 }, measure));
+const arcs = Array.from({ length: 12 }, (_, i) => Arc.create(message(`m${i}`, 'hello '.repeat(i + 1).trim()), { scale: 1, maxWidth: 280, maxRadius: 480, hubRadius: 170 }, measure));
 
 describe('wrapping', () => {
     test.each([
@@ -26,6 +26,10 @@ describe('wrapping', () => {
         expect(lines.join('').replaceAll(' ', '')).toBe(text.replaceAll(' ', ''));
 
         for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(225);
+    });
+
+    test('keeps the line breaks of the author', () => {
+        expect(ArcText.wrapEvenly('one\ntwo three', 280, measure)).toEqual(['one', 'two three']);
     });
 
     test('keeps a kaomoji in one piece', () => {
@@ -224,6 +228,21 @@ test.each([[320, 470], [360, 640], [390, 744], [390, 400], [421, 810], [578, 115
     }
 });
 
+test.each([[375, 590], [393, 670], [430, 790]])('in a short chat on a phone of %d x %d pixels, messages next to the hub are not cut off', (width, height) => {
+    const { hubRadius, text } = Scene.layout(width, height);
+
+    for (const length of [10, 20, 29, 33, 36, 45, 60, 80]) {
+        const arc = Arc.create(message('m', 'word '.repeat(40).slice(0, length).trim()), text, measure);
+        const placed = { ...arc, outerRadius: hubRadius + arc.thickness };
+
+        arc.lines.forEach((line, index) => {
+            const name = index === arc.lines.length - 1 ? `${Arc.NAME_GAP}Fuu` : '';
+
+            expect(measure(line + name) * arc.scale).toBeLessThanOrEqual(Arc.lineSpace(placed, index));
+        });
+    }
+});
+
 describe('formation', () => {
     test('a speaker from the back swaps places with a neighbor in front', () => {
         expect(Formation.bringToFront(Formation.START, 'aobozu', null)).toEqual(['inugami', 'kodama', 'aobozu', 'gyuki', 'yoshiteru']);
@@ -254,4 +273,11 @@ describe('formation', () => {
 test('explains refusals and hides technical errors', () => {
     expect(Refusal.explain(Object.assign(new Error('x [400]'), { details: { reason: 'banned' } }))).toBe(Refusal.SENTENCES.banned);
     expect(Refusal.explain(new Error('ECONNRESET'))).toMatch(/did not work/);
+});
+
+test('with the keyboard open the newest message ends right above it, at its full size', () => {
+    const { maxRadius } = Scene.layout(393, 670);
+
+    expect(maxRadius - Scene.lift(maxRadius, 280)).toBe(280 - Scene.KEYBOARD_GAP);
+    expect(Scene.lift(100, 280)).toBe(0);
 });

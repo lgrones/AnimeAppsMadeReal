@@ -14,6 +14,8 @@ const BACK_ROW = 94;
 /** A fairy on its way to the back dips down this far, to let the other one pass. */
 const DIP = 45;
 const FAIRY_MARGIN = 51;
+/** Space between the newest message and the bar above the keyboard. */
+const KEYBOARD_GAP = 14;
 const FAIRY_MAX_ANGLE = (65 * Math.PI) / 180;
 /** Distance from the bottom of the scene to the outermost arc, before scaling. Both rows of fairies fit in, with their names. */
 const ARC_CLEARANCE = 192;
@@ -37,13 +39,18 @@ const clamp = (value: number, min: number, max: number): number => Math.min(max,
  * Narrow screens get larger text in relation to the rest. Very low scenes don't, because there would be
  * no space left for messages. Rounded, so that lines don't break anew with every pixel of a resize.
  */
-const textLayout = (pixelWidth: number, height: number, maxRadius: number): TextLayout => {
+const textLayout = (pixelWidth: number, height: number, hubRadius: number, maxRadius: number): TextLayout => {
     const readable = (MIN_TEXT_PIXELS / Arc.TEXT_SIZE) * (WIDTH / pixelWidth);
     const scale = clamp(readable, 1, Math.max(1, height / 280));
 
     const roundedRadius = Math.floor(maxRadius / 20) * 20;
 
-    return { scale: Math.ceil(scale * 20) / 20, maxWidth: Math.min(MAX_TEXT_WIDTH, roundedRadius * 0.75), maxRadius: roundedRadius };
+    return {
+        scale: Math.ceil(scale * 20) / 20,
+        maxWidth: Math.min(MAX_TEXT_WIDTH, roundedRadius * 0.75),
+        maxRadius: roundedRadius,
+        hubRadius: Math.floor(hubRadius / 10) * 10,
+    };
 };
 
 /** A short scene (phone with open keyboard) gets smaller fairies and a smaller hub, so messages stay visible. */
@@ -54,7 +61,7 @@ const layout = (pixelWidth: number, pixelHeight: number): SceneLayout => {
 
     const maxRadius = Math.max(hubRadius + 60, height - ARC_CLEARANCE * fairyScale);
 
-    return { height, hubRadius, fairyScale, maxRadius, text: textLayout(pixelWidth, height, maxRadius) };
+    return { height, hubRadius, fairyScale, maxRadius, text: textLayout(pixelWidth, height, hubRadius, maxRadius) };
 };
 
 /** The places lie on a ring around the arcs, evenly spaced from the left edge to the right one. */
@@ -82,6 +89,12 @@ const fairyCenter = (fairy: Fairy, before: Formation, after: Formation, progress
     return { x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress + dip };
 };
 
+/**
+ * How far everything moves up while the keyboard covers the lower part of the scene, so that the newest message
+ * ends right above it. The messages keep their size. The disc and the oldest ones go out of sight instead.
+ */
+const lift = (outerRadius: number, visibleHeight: number): number => Math.max(0, outerRadius + KEYBOARD_GAP - visibleHeight);
+
 /** How far down the arcs reach at `x`. */
 const arcsEnd = (x: number, maxRadius: number): number => Math.sqrt(Math.max(0, maxRadius ** 2 - x ** 2));
 
@@ -104,4 +117,4 @@ const contrailStars = (layout: SceneLayout): Point[] => {
     ];
 };
 
-export const Scene = { WIDTH, FAIRY_RADIUS, SPEAKER_SCALE, layout, placeCenter, fairyCenter, contrailStars, clamp };
+export const Scene = { WIDTH, FAIRY_RADIUS, SPEAKER_SCALE, layout, placeCenter, fairyCenter, contrailStars, lift, clamp, KEYBOARD_GAP };

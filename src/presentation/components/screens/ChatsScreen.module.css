@@ -1,0 +1,24 @@
+.list { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+
+/* A message band from the chat, only straight. */
+.chat {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+    border: 2px solid #fff;
+    background: linear-gradient(90deg, var(--from, #d6e9ec) 40%, var(--to, #8fb6bf));
+    box-shadow: 3px 4px 0 #0003;
+    text-align: left;
+}
+
+.public { --from: #bdfbd4; --to: #86e3fe; }
+
+.about { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.about > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about > :last-child { font-size: 0.85rem; }
+
+.unread { min-width: 1.6rem; padding: 0 0.4rem; border-radius: 99px; background: #fff; font-size: 0.85rem; line-height: 1.6rem; text-align: center; }
+
+.hint { margin: 0 0.8rem; color: #fff; text-align: center; }

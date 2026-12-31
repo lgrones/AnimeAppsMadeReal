@@ -37,7 +37,7 @@ export const MessageArc = memo(({ arc, isOutermost, onSelect }: Props) => {
                     <text className={styles['line']} fontSize={Arc.TEXT_SIZE * scale}>
                         <textPath href={`#${id}-${index}`}>
                             {line}
-                            {index === lines.length - 1 && <tspan className={styles['name']}>{`\u2003${message.name}`}</tspan>}
+                            {index === lines.length - 1 && <tspan className={styles['name']}>{Arc.NAME_GAP + message.name}</tspan>}
                         </textPath>
                     </text>
                 </g>

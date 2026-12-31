@@ -11,6 +11,10 @@ const LINE_HEIGHT = 14;
 const PADDING = 5;
 const LEFT_MARGIN = 2;
 const SMALLEST_SCALE = 0.8;
+/** The author's name follows the last line, after a wide space. */
+const NAME_GAP = '\u2003';
+/** Shares of the longest line to try, until a message fits next to the hub. */
+const NARROWER = [1, 0.9, 0.8, 0.7, 0.6];
 
 /** How text is set on the arcs. Everything around it grows with `scale`. */
 export interface TextLayout {
@@ -19,6 +23,8 @@ export interface TextLayout {
     maxWidth: number;
     /** Where the newest message ends up. */
     maxRadius: number;
+    /** Where the oldest message starts, with the least space for its lines. */
+    hubRadius: number;
 }
 
 export interface Arc {
@@ -55,15 +61,44 @@ export interface Point {
     y: number;
 }
 
+const wrapped = (message: Message, scale: number, width: number, measure: Measure): Arc => {
+    const lines = ArcText.wrapEvenly(message.text, width / scale, measure);
+
+    return { message, lines, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
+};
+
+/** Whether no line reaches the top edge. */
+const fits = (arc: PlacedArc, measure: Measure, name = ''): boolean =>
+    arc.lines.every((line, index) => {
+        const end = index === arc.lines.length - 1 ? name : '';
+
+        return measure(line + end) * arc.scale <= lineSpace(arc, index);
+    });
+
+/**
+ * In a short chat, messages stay close to the hub, where lines have less space. Shorter lines are worth one more
+ * of them, but not two. The name should fit as well, if possible.
+ */
+const fitNextToHub = (widest: Arc, text: TextLayout, measure: Measure): Arc | undefined => {
+    const { message, scale, lines } = widest;
+
+    const candidates = NARROWER
+        .map(share => wrapped(message, scale, text.maxWidth * share, measure))
+        .filter(arc => arc.lines.length <= lines.length + 1);
+
+    const fitting = (name: string) =>
+        candidates.find(arc => fits({ ...arc, outerRadius: text.hubRadius + arc.thickness }, measure, name));
+
+    return fitting(NAME_GAP + message.name) ?? fitting('');
+};
+
 /** Very long messages get smaller text on small screens, so that they fit when they are the newest one. */
 const create = (message: Message, text: TextLayout, measure: Measure): Arc => {
     const { scale, maxWidth, maxRadius } = text;
-    const lines = ArcText.wrapEvenly(message.text, maxWidth / scale, measure);
-    const arc = { message, lines, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
+    const widest = wrapped(message, scale, maxWidth, measure);
+    const arc = fitNextToHub(widest, text, measure) ?? widest;
 
-    const placed = { ...arc, outerRadius: maxRadius };
-    const fits = lines.every((line, index) => measure(line) * scale <= lineSpace(placed, index));
-    if (fits || scale <= SMALLEST_SCALE) return arc;
+    if (fits({ ...arc, outerRadius: maxRadius }, measure) || scale <= SMALLEST_SCALE) return arc;
 
     return create(message, { ...text, scale: Math.max(SMALLEST_SCALE, scale - 0.1) }, measure);
 };
@@ -75,7 +110,7 @@ const sum = (values: number[]): number => values.reduce((total, value) => total 
  * at maxRadius and older ones slide under the hub.
  */
 const stack = (arcs: Arc[], hubRadius: number, maxRadius: number): PlacedArc[] => {
-    let outerRadius = Math.min(maxRadius, hubRadius + totalThickness(arcs));
+    let outerRadius = outerRadiusOf(arcs, hubRadius, maxRadius);
 
     return arcs
         .toReversed()
@@ -90,6 +125,9 @@ const stack = (arcs: Arc[], hubRadius: number, maxRadius: number): PlacedArc[] =
 };
 
 const totalThickness = (arcs: Arc[]): number => sum(arcs.map(arc => arc.thickness));
+
+/** How far out the newest arc reaches. */
+const outerRadiusOf = (arcs: Arc[], hubRadius: number, maxRadius: number): number => Math.min(maxRadius, hubRadius + totalThickness(arcs));
 
 const isVisible = ({ outerRadius }: PlacedArc, hubRadius: number): boolean => outerRadius > hubRadius;
 
@@ -203,5 +241,5 @@ const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, create, stack, totalThickness, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
+    TEXT_SIZE, NAME_GAP, create, stack, outerRadiusOf, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
 };

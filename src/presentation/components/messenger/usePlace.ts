@@ -1,16 +1,25 @@
 import { useSyncExternalStore } from 'react';
 import type { Partner } from '@domain/privateChat';
 
-/** What the phone shows. */
+export type Tab = 'chats' | 'invite' | 'you';
+
+/** What the app shows: one of its main screens, or a chat on top of them. */
 export type Place =
+    | { kind: 'tab'; tab: Tab }
     | { kind: 'public' }
-    | { kind: 'chats' }
     /** `by` is who opened the private chat. Anybody else who logs in here gets the public one. */
     | { kind: 'private'; by: string; partner: Partner };
 
-const PUBLIC: Place = { kind: 'public' };
+interface View {
+    place: Place;
+    /** Whether going back stays in the app. */
+    hasParent: boolean;
+}
 
-const read = (): Place => history.state?.place ?? PUBLIC;
+/** Visitors see the messenger first, not a list with one chat in it. */
+const START: View = { place: { kind: 'public' }, hasParent: false };
+
+const read = (): View => history.state?.view ?? START;
 
 const subscribe = (onChange: () => void) => {
     addEventListener('popstate', onChange);
@@ -21,21 +30,21 @@ const subscribe = (onChange: () => void) => {
 // The browser reports steps back and forward, but not entries we write ourselves.
 const announce = () => dispatchEvent(new PopStateEvent('popstate'));
 
-/** From everywhere else, the public chat is always just one step back. */
-const go = (place: Place) => {
-    const isPublic = read().kind === 'public';
-
-    if (place.kind === 'public') {
-        if (!isPublic) history.back();
-
-        return;
-    }
-
-    if (isPublic) history.pushState({ place }, '');
-    else history.replaceState({ place }, '');
-
+const open = (place: Place) => {
+    history.pushState({ view: { place, hasParent: true } }, '');
     announce();
 };
 
-/** The place is kept in the browser history. So it survives a reload, and the back button leads to the public chat. */
-export const usePlace = () => [useSyncExternalStore(subscribe, read), go] as const;
+const switchTab = (tab: Tab) => {
+    history.replaceState({ view: { place: { kind: 'tab', tab }, hasParent: read().hasParent } }, '');
+    announce();
+};
+
+/** Leads to where a chat was opened from. That is the list of chats if the visit began in this chat. */
+const back = () => {
+    if (read().hasParent) history.back();
+    else switchTab('chats');
+};
+
+/** The place is kept in the browser history. So it survives a reload, and the browser's back button works too. */
+export const usePlace = () => ({ place: useSyncExternalStore(subscribe, read).place, open, switchTab, back });
