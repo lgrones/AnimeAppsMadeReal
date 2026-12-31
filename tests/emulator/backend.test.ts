@@ -397,6 +397,8 @@ test('an accepted invitation lets both write right away', async () => {
     expect(await asOwner(`inbox/${fuu.uid}/${chat}`)).toMatchObject({ uid: togo.uid, name: 'Togo', unread: 1 });
 
     await sendPrivately(togo, fuu, 'one');
+    // The new chat itself counted as unread. The first message takes its place.
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}/unread`)).toBe(1);
     await sleep(600);
     await sendPrivately(togo, fuu, 'two');
     await sendPrivately(fuu, togo, 'three');

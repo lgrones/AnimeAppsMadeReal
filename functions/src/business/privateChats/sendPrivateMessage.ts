@@ -15,13 +15,14 @@ export const sendPrivateMessage = async (caller: Caller | null, input: MessageIn
     const { uid } = message;
     const chatId = PrivateChat.idFor(uid, to);
 
-    const [recipient, isBanned, isBlocked, hasBlocked, opener, isAnswered] = await Promise.all([
+    const [recipient, isBanned, isBlocked, hasBlocked, opener, isAnswered, lastMessage] = await Promise.all([
         Database.read<string>(`profiles/${to}/name`),
         Database.read(`bans/${to}`),
         Database.read(`blocks/${to}/${uid}`),
         Database.read(`blocks/${uid}/${to}`),
         Database.read<string>(`chats/${chatId}/openedBy`),
         Database.read<boolean>(`chats/${chatId}/isAnswered`),
+        Database.read<string>(`inbox/${to}/${chatId}/last/messageId`),
     ]);
 
     if (!recipient || isBanned) throw new Refusal('unknown-user');
@@ -54,7 +55,8 @@ export const sendPrivateMessage = async (caller: Caller | null, input: MessageIn
         [`inbox/${to}/${chatId}/name`]: message.name,
         [`inbox/${to}/${chatId}/fairy`]: message.fairy,
         [`inbox/${to}/${chatId}/last`]: { ...preview, isOwn: false },
-        [`inbox/${to}/${chatId}/unread`]: Database.oneMore,
+        // A chat from an invitation counts as unread while it is empty. The first message takes the place of that.
+        [`inbox/${to}/${chatId}/unread`]: lastMessage ? Database.oneMore : 1,
         [`inbox/${to}/${chatId}/isWaiting`]: null,
     });
 
