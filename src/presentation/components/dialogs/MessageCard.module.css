@@ -1,7 +1,7 @@
 /* A message band from the chat, with room for more text and buttons. */
 .card {
     padding: 0.6rem 0.9rem;
-    border: 2px solid #fff;
+    border: 2px solid var(--edge);
     border-radius: 1.25rem;
     background: linear-gradient(100deg, var(--from) 60%, var(--to));
     box-shadow: 3px 4px 0 #0003;
