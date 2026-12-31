@@ -1,0 +1,25 @@
+/* The same dark glass as the composer, in the free corner next to the fairies. */
+.button {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.6rem;
+    padding: 0.3rem 0.7rem;
+    border: 2px solid #f2fbf8;
+    background: #14241fe6;
+    color: #fff;
+    font-size: 0.9rem;
+    animation: appear 0.2s ease-out;
+}
+
+@keyframes appear {
+    from { opacity: 0; translate: 0 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button { animation: none; }
+}

@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { Arc } from '@domain/arc';
+import { Arc, type MovingArc } from '@domain/arc';
 import { ArcText } from '@domain/arcText';
 import { Message } from '@domain/message';
 import { Refusal } from '@domain/refusal';
 import { Fairy } from '@domain/fairy';
 import { Formation } from '@domain/formation';
+import { Playback } from '@domain/playback';
 import { Scene } from '@domain/scene';
 
 /** Latin letters are 8 wide, everything else 15, roughly like the real font. */
@@ -51,37 +52,111 @@ describe('wrapping', () => {
 
 describe('stacking', () => {
     test('arcs touch each other and the newest stays clear of the fairies', () => {
-        const placed = Arc.stack(arcs, 190, 480, 0);
+        const placed = Arc.stack(arcs, 190, 480);
 
         expect(placed.at(-1)?.outerRadius).toBe(480);
         placed.slice(1).forEach((arc, i) => expect(arc.outerRadius - arc.thickness).toBeCloseTo(placed[i]?.outerRadius ?? 0));
     });
 
-    test('scrolled to the end, the oldest arc sits on the hub', () => {
-        const oldest = Arc.stack(arcs, 190, 480, Arc.maxScroll(arcs, 190, 480))[0];
+    test('a few arcs start at the hub', () => {
+        const [oldest] = Arc.stack(arcs.slice(0, 2), 190, 480);
 
         expect((oldest?.outerRadius ?? 0) - (oldest?.thickness ?? 0)).toBeCloseTo(190);
     });
+});
 
-    test('a new message moves older ones inwards only when space has run out', () => {
-        expect(Arc.shifts('m1', arcs.slice(0, 2), 190, 480).get('m0')).toBe(0);
-        expect(Arc.shifts('m11', arcs, 190, 480).get('m10')).toBeCloseTo(arcs[11]?.thickness ?? 0);
+describe('moving from one state of the chat to the next', () => {
+    const movingArc = (id: string, moving: MovingArc[]) => moving.find(({ arc }) => arc.message.id === id);
+
+    test('a new arc sweeps in and moves older ones only when space has run out', () => {
+        const withSpace = Arc.transition(arcs.slice(0, 1), arcs.slice(0, 2), 190, 480, false);
+
+        expect(movingArc('m1', withSpace)?.start).toEqual({ turn: 1, scale: 1, opacity: 1 });
+        expect(movingArc('m0', withSpace)).toMatchObject({ start: { turn: 0, scale: 1 }, end: { turn: 0, scale: 1 } });
+        expect(movingArc('m10', Arc.transition(arcs.slice(0, 11), arcs, 190, 480, false))?.start.scale).toBeGreaterThan(1);
     });
 
-    test('a message can also arrive between others', () => {
-        const shifts = Arc.shifts('m1', arcs.slice(0, 3), 190, 480);
+    test('a deleted arc sweeps out and the others start where they were', () => {
+        const few = arcs.slice(0, 3);
+        const moving = Arc.transition(few, few.toSpliced(1, 1), 190, 480, false);
+        const deleted = movingArc('m1', moving);
+        const newer = movingArc('m2', moving);
 
-        expect(shifts.get('m0')).toBe(0);
-        expect(shifts.get('m2')).toBeCloseTo(-(arcs[1]?.thickness ?? 0));
+        expect(deleted).toMatchObject({ isLeaving: true, start: { turn: 0 }, end: { turn: 1 } });
+        expect(newer?.start.scale).toBeGreaterThan(1);
+        expect(newer && Arc.poseAt(newer, 1)).toEqual({ turn: 0, scale: 1, opacity: 1 });
+    });
+
+    test('while scrolling nothing sweeps, arcs slide on and fade', () => {
+        const back = Arc.transition(arcs, arcs.slice(0, 11), 190, 480, true);
+        const forward = Arc.transition(arcs.slice(0, 11), arcs, 190, 480, true);
+
+        for (const { start, end } of [...back, ...forward]) expect([start.turn, end.turn]).toEqual([0, 0]);
+
+        const gone = movingArc('m11', back);
+
+        expect(gone).toMatchObject({ isLeaving: true, start: { opacity: 1 }, end: { opacity: 0 } });
+        expect(gone?.end.scale).toBeGreaterThan(1);
+        expect(movingArc('m11', forward)?.start).toEqual(gone?.end);
+    });
+
+    test('an arc that slides under the hub stays visible until the end', () => {
+        const before = Arc.stack(arcs.slice(0, 11), 190, 480).find(arc => arc.outerRadius > 190);
+        const moving = Arc.transition(arcs.slice(0, 11), arcs, 190, 480, false);
+
+        expect(movingArc(before?.message.id ?? '', moving)).toBeDefined();
     });
 });
 
-test('sweeping turns a point from outside the screen into place', () => {
-    const start = Arc.sweep({ x: 0, y: 100 }, 1);
+describe('playing changes of the chat', () => {
+    const chat = Array.from({ length: 30 }, (_, i) => message(`m${String(i).padStart(2, '0')}`, 'hello'));
+    const seen = new Set(chat.slice(0, 20).map(({ id }) => id));
+    const ids = (messages?: Message[]) => messages?.map(({ id }) => id);
+
+    test('messages arrive one after another', () => {
+        const step = Playback.next(chat.slice(0, 20), chat.slice(0, 22), null, seen);
+
+        expect(ids(step?.from)).toEqual(ids(chat.slice(0, 20)));
+        expect(ids(step?.to)).toEqual(ids(chat.slice(0, 21)));
+        expect(Playback.next(chat.slice(0, 22), chat.slice(0, 22), null, seen)).toBeNull();
+    });
+
+    test('a message can arrive between others, while another one is deleted', () => {
+        const step = Playback.next(chat.slice(0, 20).toSpliced(5, 1), chat.slice(1, 20), null, new Set());
+
+        expect(ids(step?.to)).toEqual(ids(chat.slice(1, 20)));
+    });
+
+    test('older messages are there without an animation', () => {
+        const step = Playback.next(chat.slice(10, 20), chat.slice(0, 20), null, seen);
+
+        expect(ids(step?.from)).toEqual(ids(step?.to));
+    });
+
+    test('scrolling moves all messages at once, and new ones wait', () => {
+        expect(ids(Playback.next(chat.slice(0, 20), chat, 'm16', seen)?.to)).toEqual(ids(chat.slice(0, 17)));
+        expect(ids(Playback.next(chat.slice(0, 17), chat, null, seen)?.to)).toEqual(ids(chat.slice(0, 20)));
+        expect(Playback.next(chat.slice(0, 17), chat, 'm16', seen)).toBeNull();
+    });
+
+    test('back at the end, known messages slide in and only new ones arrive', () => {
+        const slide = Playback.next(chat.slice(0, 17), chat.slice(0, 21), null, seen);
+
+        expect(slide?.isScrolling).toBe(true);
+
+        const arrival = Playback.next(slide?.to ?? [], chat.slice(0, 21), null, seen);
+
+        expect(arrival?.isScrolling).toBe(false);
+        expect(ids(arrival?.to)).toEqual(ids(chat.slice(0, 21)));
+    });
+});
+
+test('moving turns a point from outside the screen into place', () => {
+    const start = Arc.move({ x: 0, y: 100 }, { turn: 1, scale: 1, opacity: 1 });
 
     expect(start.x).toBeCloseTo(100);
     expect(start.y).toBeCloseTo(0);
-    expect(Arc.sweep({ x: 3, y: 100 }, 0)).toEqual({ x: 3, y: 100 });
+    expect(Arc.move({ x: 3, y: 100 }, { turn: 0, scale: 2, opacity: 1 })).toEqual({ x: 6, y: 200 });
 });
 
 test.each([[360, 580], [375, 740], [430, 860], [375, 350], [560, 850], [320, 250]])('scene %d x %d keeps fairies in sight and arcs above them', (width, height) => {

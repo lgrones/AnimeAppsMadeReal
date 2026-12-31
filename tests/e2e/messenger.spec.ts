@@ -43,6 +43,34 @@ const send = async (page: Page, text: string) => {
 /** One line of text on an arc. */
 const arc = (page: Page, text: string) => page.locator('svg textPath', { hasText: text });
 
+/** Notes the angle of every turning arc in every frame. */
+const noteAngles = async (page: Page) => {
+    await page.evaluate(() => {
+        const angles: Record<string, number> = {};
+
+        Object.assign(window, { angles });
+
+        requestAnimationFrame(function note() {
+            for (const arc of document.querySelectorAll<SVGElement>('svg[style*="rotate"]')) {
+                const angle = Number.parseFloat(arc.style.transform.replace('rotate(', ''));
+
+                if (angle !== 0 && arc.textContent) angles[arc.textContent] = angle;
+            }
+
+            requestAnimationFrame(note);
+        });
+    });
+
+    return {
+        /** The last angle an arc was seen at before it stood still or was gone. */
+        last: (text: string) =>
+            page.evaluate(
+                searched => Object.entries((window as unknown as { angles: Record<string, number> }).angles).find(([content]) => content.includes(searched))?.[1],
+                text,
+            ),
+    };
+};
+
 const uidOf = async (text: string): Promise<string> => {
     const response = await fetch('http://127.0.0.1:9000/messages.json?ns=demo-aniapps-default-rtdb', { headers: { Authorization: 'Bearer owner' } });
     const messages = Object.values((await response.json()) as Record<string, { uid: string; text: string }>);
@@ -103,22 +131,7 @@ test('three people writing at once do not cut off each other', async ({ page: re
     await reader.goto('/');
     await expect(reader.locator('svg textPath').first()).toBeVisible();
 
-    // Notes the angle of every arc in every frame. An animation that is cut off jumps to its end.
-    await reader.evaluate(() => {
-        const angles: Record<string, number> = {};
-
-        Object.assign(window, { angles });
-
-        requestAnimationFrame(function note() {
-            for (const arc of document.querySelectorAll<SVGElement>('svg[style*="rotate"]')) {
-                const angle = Number.parseFloat(arc.style.transform.replace('rotate(', ''));
-
-                if (angle !== 0 && arc.textContent) angles[arc.textContent] = angle;
-            }
-
-            requestAnimationFrame(note);
-        });
-    });
+    const angles = await noteAngles(reader);
 
     const texts = writers.map(() => unique('at once'));
 
@@ -127,16 +140,11 @@ test('three people writing at once do not cut off each other', async ({ page: re
     // They arrive one by one, which takes a while when several tests write to the same chat.
     for (const text of texts) await expect(arc(reader, text)).toBeAttached({ timeout: 15_000 });
 
-    // All done once nothing is turned anymore.
-    await expect(reader.locator('svg[style*="rotate"]')).toHaveCount(0);
+    // They are in place once they are not turned anymore. Messages of other tests may still be moving.
+    for (const text of texts) await expect(reader.locator('svg[style*="rotate"]', { hasText: text })).toHaveCount(0);
 
-    const angles = await reader.evaluate(() => (window as unknown as { angles: Record<string, number> }).angles);
-
-    for (const text of texts) {
-        const last = Object.entries(angles).find(([content]) => content.includes(text))?.[1];
-
-        expect(last ?? 'never swept in', text).toBeGreaterThan(-15);
-    }
+    // An animation that is cut off jumps to its end.
+    for (const text of texts) expect((await angles.last(text)) ?? 'never swept in', text).toBeGreaterThan(-15);
 });
 
 test('logging in works after the connection was lost', async ({ page }) => {
@@ -176,6 +184,7 @@ test('history opens by keyboard, loads older messages and deletes own ones', asy
     const text = unique('delete me');
 
     await send(page, text);
+    await expect(arc(page, text)).toBeAttached({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Open history' }).press('Enter');
 
     const dialog = page.getByRole('dialog');
@@ -185,9 +194,15 @@ test('history opens by keyboard, loads older messages and deletes own ones', asy
 
     const own = dialog.getByRole('article').filter({ hasText: text });
 
+    const angles = await noteAngles(page);
+
     await own.getByRole('button', { name: 'Delete' }).click();
     await own.getByRole('button', { name: 'Really delete?' }).click();
     await expect(own).toHaveCount(0);
+
+    // Its arc sweeps out instead of just being gone.
+    await expect(arc(page, text)).toHaveCount(0);
+    expect((await angles.last(text)) ?? 'never swept out').toBeLessThan(-60);
 
     const before = await dialog.getByRole('article').count();
 
@@ -218,7 +233,41 @@ test('scrolling back in time brings up older arcs without opening one', async ({
     }
 
     await expect.poll(() => page.locator('svg g > text').allTextContents()).not.toEqual(before);
+
+    // The last arc in sight looks like any newest one, with its shadow and the line to its fairy.
+    await expect(page.locator('svg[style*="rotate"]')).toHaveCount(0);
+    await expect(page.locator('[class*="thread"] line')).toBeAttached();
+    await expect(page.locator('[class*="shadow"] path')).not.toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('new messages wait behind a button while someone reads older ones', async ({ page, browser }) => {
+    const writer = await logInAs(browser, 'Karin');
+
+    await page.goto('/');
+    await expect(page.locator('svg textPath').last()).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const box = await page.getByRole('main').boundingBox();
+    const x = (box?.x ?? 0) + 100;
+
+    await page.mouse.move(x, 200);
+    await page.mouse.down();
+    await page.mouse.move(x, 400, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole('button', { name: 'Back to the newest message' }).or(page.getByRole('button', { name: /new message/ }))).toBeVisible();
+
+    const text = unique('you missed this');
+
+    await send(writer, text);
+
+    const button = page.getByRole('button', { name: /new message/ });
+
+    await expect(button).toBeVisible();
+    await expect(arc(page, text)).toHaveCount(0);
+    await button.click();
+    await expect(arc(page, text)).toBeAttached({ timeout: 15_000 });
+    await expect(button).toHaveCount(0);
 });
 
 test('the admin bans a reported user', async ({ page, browser }) => {

@@ -12,13 +12,14 @@ interface Props {
     session: Session;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
+    onSent: () => void;
     online: number;
     onOpenAccount: () => void;
 }
 
 const COUNTER_FROM = Message.MAX_LENGTH - 40;
 
-export const Composer = ({ session, fairy, onSelectFairy, online, onOpenAccount }: Props) => {
+export const Composer = ({ session, fairy, onSelectFairy, onSent, online, onOpenAccount }: Props) => {
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
@@ -42,6 +43,7 @@ export const Composer = ({ session, fairy, onSelectFairy, online, onOpenAccount 
         try {
             await Chat.sendMessage({ text, fairy });
             setText('');
+            onSent();
         } catch (reason) {
             setError(Refusal.explain(reason));
         } finally {

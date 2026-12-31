@@ -32,6 +32,24 @@ export interface PlacedArc extends Arc {
     outerRadius: number;
 }
 
+/** How an arc is drawn, compared to standing still in its place. */
+export interface Pose {
+    /** Share of a quarter turn towards the top edge. */
+    turn: number;
+    /** Growing and shrinking moves an arc between the others. */
+    scale: number;
+    opacity: number;
+}
+
+/** An arc during a step from one state of the chat to the next. */
+export interface MovingArc {
+    arc: PlacedArc;
+    start: Pose;
+    end: Pose;
+    /** Once the step is over, the arc is no longer in sight. */
+    isLeaving: boolean;
+}
+
 export interface Point {
     x: number;
     y: number;
@@ -54,10 +72,10 @@ const sum = (values: number[]): number => values.reduce((total, value) => total 
 
 /**
  * Stacks arcs (oldest first) from the hub outwards. Once the space is used up the newest one stays
- * at maxRadius and older ones slide under the hub. Scrolling moves everything outwards.
+ * at maxRadius and older ones slide under the hub.
  */
-const stack = (arcs: Arc[], hubRadius: number, maxRadius: number, scroll: number): PlacedArc[] => {
-    let outerRadius = Math.min(maxRadius, hubRadius + sum(arcs.map(arc => arc.thickness))) + scroll;
+const stack = (arcs: Arc[], hubRadius: number, maxRadius: number): PlacedArc[] => {
+    let outerRadius = Math.min(maxRadius, hubRadius + totalThickness(arcs));
 
     return arcs
         .toReversed()
@@ -71,19 +89,9 @@ const stack = (arcs: Arc[], hubRadius: number, maxRadius: number, scroll: number
         .toReversed();
 };
 
-const maxScroll = (arcs: Arc[], hubRadius: number, maxRadius: number): number =>
-    Math.max(0, sum(arcs.map(arc => arc.thickness)) - (maxRadius - hubRadius));
+const totalThickness = (arcs: Arc[]): number => sum(arcs.map(arc => arc.thickness));
 
-/** How far every other arc has to travel inwards when the arc of the message `arrivingId` joins the stack. */
-const shifts = (arrivingId: string, arcs: Arc[], hubRadius: number, maxRadius: number): Map<string, number> => {
-    const before = stack(arcs.filter(arc => arc.message.id !== arrivingId), hubRadius, maxRadius, 0);
-    const after = new Map(stack(arcs, hubRadius, maxRadius, 0).map(arc => [arc.message.id, arc.outerRadius]));
-
-    return new Map(before.map(({ message, outerRadius }) => [message.id, outerRadius - (after.get(message.id) ?? outerRadius)]));
-};
-
-const isVisible = ({ outerRadius, thickness }: PlacedArc, hubRadius: number, maxRadius: number): boolean =>
-    outerRadius > hubRadius && outerRadius - thickness < maxRadius;
+const isVisible = ({ outerRadius }: PlacedArc, hubRadius: number): boolean => outerRadius > hubRadius;
 
 const pointAt = (radius: number, angle: number): Point => ({ x: radius * Math.sin(angle), y: radius * Math.cos(angle) });
 
@@ -121,13 +129,66 @@ const lineSpace = (arc: PlacedArc, line: number): number => (QUARTER - textAngle
 const linePath = (arc: PlacedArc, line: number): string =>
     pathFrom(textAngle(arc), lineRadius(arc, line));
 
-/** Where a point is while its arc still has `remaining` (1 to 0) of its quarter turn to go. */
-const sweep = ({ x, y }: Point, remaining: number): Point => {
-    const angle = QUARTER * remaining;
+/** The outer edge, right of the round start. */
+const edgePath = (arc: PlacedArc): string => pathFrom(textAngle(arc), arc.outerRadius);
 
-    return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) };
+const IN_PLACE: Pose = { turn: 0, scale: 1, opacity: 1 };
+
+/** The pose in which an arc appears `distance` further out than it stands. */
+const shifted = (arc: PlacedArc, distance: number): Pose => ({ ...IN_PLACE, scale: Math.max(0, 1 + distance / middleRadius(arc)) });
+
+/**
+ * How every visible arc moves when the chat changes from one list of arcs to another. Arcs that come or go
+ * sweep over the top edge. While scrolling they slide on with the others and fade instead, so that old
+ * messages don't look like new ones.
+ */
+const transition = (from: Arc[], to: Arc[], hubRadius: number, maxRadius: number, isScrolling: boolean): MovingArc[] => {
+    const before = new Map(stack(from, hubRadius, maxRadius).map(arc => [arc.message.id, arc]));
+    const after = new Map(stack(to, hubRadius, maxRadius).map(arc => [arc.message.id, arc]));
+    const ids = [...new Set([...before.keys(), ...after.keys()])].toSorted();
+
+    /** How far the last arc that stays moves outwards. */
+    const lastStaying = before.get(ids.findLast(id => before.has(id) && after.has(id)) ?? '');
+    const slide = lastStaying ? (after.get(lastStaying.message.id)?.outerRadius ?? 0) - lastStaying.outerRadius : 0;
+
+    const outside = (arc: PlacedArc, distance: number): Pose =>
+        isScrolling ? { ...shifted(arc, distance), opacity: 0 } : { ...IN_PLACE, turn: 1 };
+
+    const move = (id: string): MovingArc | null => {
+        const start = before.get(id);
+        const end = after.get(id);
+
+        if (end && isVisible(end, hubRadius)) {
+            const pose = start ? shifted(end, start.outerRadius - end.outerRadius) : outside(end, -slide);
+
+            return { arc: end, start: pose, end: IN_PLACE, isLeaving: false };
+        }
+
+        if (start && isVisible(start, hubRadius)) {
+            const pose = end ? shifted(start, end.outerRadius - start.outerRadius) : outside(start, slide);
+
+            return { arc: start, start: IN_PLACE, end: pose, isLeaving: true };
+        }
+
+        return null;
+    };
+
+    return ids.map(move).filter(arc => arc !== null);
+};
+
+const poseAt = ({ start, end }: MovingArc, progress: number): Pose => {
+    const between = (a: number, b: number) => a + (b - a) * progress;
+
+    return { turn: between(start.turn, end.turn), scale: between(start.scale, end.scale), opacity: between(start.opacity, end.opacity) };
+};
+
+/** Where a point of an arc is in a certain pose. */
+const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
+    const angle = QUARTER * turn;
+
+    return { x: (x * Math.cos(angle) + y * Math.sin(angle)) * scale, y: (y * Math.cos(angle) - x * Math.sin(angle)) * scale };
 };
 
 export const Arc = {
-    TEXT_SIZE, create, stack, maxScroll, shifts, isVisible, capX, capCenter, middleRadius, bandPath, linePath, lineSpace, sweep,
+    TEXT_SIZE, create, stack, totalThickness, transition, poseAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
 };

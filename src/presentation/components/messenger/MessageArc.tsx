@@ -5,6 +5,8 @@ import styles from './Scene.module.css';
 
 interface Props {
     arc: PlacedArc;
+    /** No other arc lies around this one. */
+    isOutermost: boolean;
     onSelect: (message: Message) => void;
 }
 
@@ -12,8 +14,10 @@ interface Props {
 const BORDER = 1.8;
 /** Keeps the sky from shining through between two arcs. */
 const OVERLAP = 0.4;
+/** Arcs on the move are a little too thin. This much white below the next arc hides the gap between them. */
+const HIDDEN_EDGE = 12;
 
-export const MessageArc = memo(({ arc, onSelect }: Props) => {
+export const MessageArc = memo(({ arc, isOutermost, onSelect }: Props) => {
     const { message, lines, scale, thickness } = arc;
     const id = `arc${message.id}`;
     const cap = Arc.capCenter(arc);
@@ -21,6 +25,7 @@ export const MessageArc = memo(({ arc, onSelect }: Props) => {
 
     return (
         <g className={styles['arc']} onClick={() => onSelect(message)}>
+            {!isOutermost && <path d={Arc.edgePath(arc)} stroke="#fff" strokeWidth={2 * HIDDEN_EDGE} />}
             <path d={band} stroke="#fff" strokeWidth={thickness + OVERLAP} strokeLinecap="round" />
             <path d={band} stroke={`url(#arc-${message.fairy})`} strokeWidth={thickness - 2 * BORDER} strokeLinecap="round" />
             <circle cx={cap.x} cy={cap.y} r={thickness / 2} fill="#fff" />

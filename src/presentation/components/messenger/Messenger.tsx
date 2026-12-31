@@ -32,6 +32,7 @@ export const Messenger = () => {
     const online = useLive(Chat.onlineCount);
     const [fairy, setFairy] = useState(rememberedFairy);
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
+    const [endId, setEndId] = useState<string | null>(null);
     const [sceneRef, size] = useElementSize();
     const keyboardInset = useKeyboardInset();
 
@@ -54,6 +55,8 @@ export const Messenger = () => {
                         <Scene
                             size={size}
                             messages={messages ?? []}
+                            endId={endId}
+                            onScrollTo={setEndId}
                             onSelectMessage={message => setDialog({ kind: 'message', message })}
                             onOpenHistory={() => setDialog({ kind: 'history' })}
                             onReachOldest={Chat.loadOlder}
@@ -61,7 +64,7 @@ export const Messenger = () => {
                     </Suspense>
                 )}
             </div>
-            <Composer session={session} fairy={fairy} onSelectFairy={selectFairy} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
+            <Composer session={session} fairy={fairy} onSelectFairy={selectFairy} onSent={() => setEndId(null)} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
             {dialog?.kind === 'account' &&

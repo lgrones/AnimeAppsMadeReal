@@ -1,18 +1,27 @@
-import { type MouseEvent, type PointerEvent, type WheelEvent, useRef, useState } from 'react';
-import { Scene } from '@domain/scene';
+import { type MouseEvent, type PointerEvent, type WheelEvent, useRef } from 'react';
 
 const DRAG_THRESHOLD = 6;
+/** Dragging or scrolling this far moves the chat by one message. */
+const PIXELS_PER_MESSAGE = 45;
 
-/** Scrolls by wheel or by dragging. Pulling down brings back older messages, like in other chat apps. */
-export const useScroll = (max: number, unitsPerPixel: number) => {
-    const [wanted, setWanted] = useState(0);
+/**
+ * Scrolls by wheel or by dragging, always by whole messages. Pulling down brings back older ones, like in
+ * other chat apps: `onScroll` then gets a positive number.
+ */
+export const useScroll = (onScroll: (count: number) => void) => {
     const drag = useRef<{ y: number; isMoving: boolean } | null>(null);
-    const scroll = Scene.clamp(wanted, 0, max);
+    const wheel = useRef(0);
 
-    const scrollBy = (pixels: number) => setWanted(current => Scene.clamp(Scene.clamp(current, 0, max) + pixels * unitsPerPixel, 0, max));
+    return {
+        // One notch of a mouse wheel is one message, no matter how many pixels the browser reports for it.
+        onWheel: (event: WheelEvent) => {
+            wheel.current -= event.deltaY * (event.deltaMode === 1 ? 20 : 1);
 
-    const handlers = {
-        onWheel: (event: WheelEvent) => scrollBy(-event.deltaY * (event.deltaMode === 1 ? 20 : 1)),
+            if (Math.abs(wheel.current) < PIXELS_PER_MESSAGE) return;
+
+            onScroll(Math.sign(wheel.current));
+            wheel.current = 0;
+        },
         onPointerDown: (event: PointerEvent) => {
             drag.current = { y: event.clientY, isMoving: false };
         },
@@ -20,11 +29,19 @@ export const useScroll = (max: number, unitsPerPixel: number) => {
             if (!drag.current || event.buttons === 0) return;
 
             const distance = event.clientY - drag.current.y;
-            if (!drag.current.isMoving && Math.abs(distance) < DRAG_THRESHOLD) return;
-            if (!drag.current.isMoving) event.currentTarget.setPointerCapture(event.pointerId);
 
-            scrollBy(distance);
-            drag.current = { y: event.clientY, isMoving: true };
+            if (!drag.current.isMoving) {
+                if (Math.abs(distance) < DRAG_THRESHOLD) return;
+
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current.isMoving = true;
+            }
+
+            const count = Math.trunc(distance / PIXELS_PER_MESSAGE);
+            if (count === 0) return;
+
+            onScroll(count);
+            drag.current.y += count * PIXELS_PER_MESSAGE;
         },
         // The click after a drag must not open the message under the finger.
         onClickCapture: (event: MouseEvent) => {
@@ -33,6 +50,4 @@ export const useScroll = (max: number, unitsPerPixel: number) => {
             drag.current = null;
         },
     };
-
-    return { scroll, handlers, scrollToNewest: () => setWanted(0) };
 };
