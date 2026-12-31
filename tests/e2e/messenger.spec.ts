@@ -13,8 +13,9 @@ const expectNothingCutOff = async (page: Page) => {
     }
 };
 
-const logIn = async (page: Page, name: string) => {
-    await page.goto('/');
+const logIn = async (page: Page, name: string, { reload } = { reload: true }) => {
+    if (reload) await page.goto('/');
+
     await page.getByRole('button', { name: 'Log in to write' }).click();
     await page.getByRole('button', { name: 'Continue as test user' }).click();
     await page.getByLabel('Display name').fill(name);
@@ -39,27 +40,8 @@ const send = async (page: Page, text: string) => {
     await expect(input).toHaveValue('');
 };
 
-/** The text on the arcs, without the byline. */
+/** One line of text on an arc. */
 const arc = (page: Page, text: string) => page.locator('svg textPath', { hasText: text });
-
-/** Collects every speech bubble the page shows. Other tests write to the same chat, so one may be replaced at once. */
-const recordBubbles = async (page: Page) => {
-    const bubbles: string[] = [];
-
-    await page.exposeFunction('onBubble', (text: string) => bubbles.push(text));
-
-    await page.addInitScript(() => {
-        const report = (window as unknown as { onBubble: (text: string) => void }).onBubble;
-
-        new MutationObserver(changes => {
-            for (const node of changes.flatMap(change => [...change.addedNodes])) {
-                if (node instanceof HTMLElement && node.className.includes('bubble')) report(node.innerText);
-            }
-        }).observe(document, { childList: true, subtree: true });
-    });
-
-    return bubbles;
-};
 
 const uidOf = async (text: string): Promise<string> => {
     const response = await fetch('http://127.0.0.1:9000/messages.json?ns=demo-aniapps-default-rtdb', { headers: { Authorization: 'Bearer owner' } });
@@ -73,7 +55,7 @@ test('a guest reads along and everything fits the screen', async ({ page }) => {
 
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
-    await expect(page.locator('svg textPath', { hasText: '·' }).first()).toBeAttached();
+    await expect(page.locator('svg textPath tspan').first()).toBeAttached();
     await page.waitForTimeout(800);
 
     const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
@@ -88,9 +70,8 @@ test('a guest reads along and everything fits the screen', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test('sending shows the message to others with a speech bubble', async ({ page, browser }) => {
+test('sending shows the message to others', async ({ page, browser }) => {
     const reader = await (await browser.newContext()).newPage();
-    const bubbles = await recordBubbles(reader);
 
     await reader.goto('/');
     await expect(reader.locator('svg textPath').first()).toBeVisible();
@@ -104,8 +85,69 @@ test('sending shows the message to others with a speech bubble', async ({ page, 
     const text = unique('hello');
 
     await send(page, text);
-    await expect.poll(() => bubbles.some(bubble => bubble.includes(text))).toBe(true);
     await expect(arc(reader, text)).toBeAttached();
+});
+
+test('three people writing at once do not cut off each other', async ({ page: reader, browser }) => {
+    const writers = await Promise.all(['Fuu', 'Togo', 'Karin'].map(name => logInAs(browser, name)));
+
+    await reader.goto('/');
+    await expect(reader.locator('svg textPath').first()).toBeVisible();
+
+    // Notes the angle of every arc in every frame. An animation that is cut off jumps to its end.
+    await reader.evaluate(() => {
+        const angles: Record<string, number> = {};
+
+        Object.assign(window, { angles });
+
+        requestAnimationFrame(function note() {
+            for (const arc of document.querySelectorAll<SVGElement>('svg[style*="rotate"]')) {
+                const angle = Number.parseFloat(arc.style.transform.replace('rotate(', ''));
+
+                if (angle !== 0 && arc.textContent) angles[arc.textContent] = angle;
+            }
+
+            requestAnimationFrame(note);
+        });
+    });
+
+    const texts = writers.map(() => unique('at once'));
+
+    await Promise.all(writers.map((writer, i) => send(writer, texts[i] ?? '')));
+
+    // They arrive one by one, which takes a while when several tests write to the same chat.
+    for (const text of texts) await expect(arc(reader, text)).toBeAttached({ timeout: 15_000 });
+
+    // All done once nothing is turned anymore.
+    await expect(reader.locator('svg[style*="rotate"]')).toHaveCount(0);
+
+    const angles = await reader.evaluate(() => (window as unknown as { angles: Record<string, number> }).angles);
+
+    for (const text of texts) {
+        const last = Object.entries(angles).find(([content]) => content.includes(text))?.[1];
+
+        expect(last ?? 'never swept in', text).toBeGreaterThan(-15);
+    }
+});
+
+test('logging in works after the connection was lost', async ({ page }) => {
+    await page.addInitScript(() => {
+        const Original = window.WebSocket;
+
+        window.WebSocket = class extends Original {
+            constructor(url: string | URL, protocols?: string | string[]) {
+                super(url, protocols);
+
+                if (String(url).includes('/.ws')) addEventListener('cut-connection', () => this.close());
+            }
+        };
+    });
+
+    await page.goto('/');
+    await expect(page.locator('svg textPath').first()).toBeVisible();
+    await page.evaluate(() => dispatchEvent(new Event('cut-connection')));
+    await logIn(page, 'Fuu', { reload: false });
+    await send(page, unique('back again'));
 });
 
 test('refusals are explained and the text is kept', async ({ page }) => {

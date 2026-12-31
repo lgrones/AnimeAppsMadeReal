@@ -32,6 +32,15 @@ describe('wrapping', () => {
         expect(lines.some(line => line.includes('ヾ(≧▽≦*)o'))).toBe(true);
     });
 
+    test('leaves no short last line', () => {
+        const text = '次こそはぼた餅食べてくださいね。有無は言わせない。';
+        const lines = ArcText.wrapEvenly(text, 325, measure);
+
+        expect(lines).toHaveLength(ArcText.wrap(text, 325, measure).length);
+        expect(measure(lines.at(-1) ?? '')).toBeGreaterThan(100);
+        expect(ArcText.wrapEvenly('Roger that.', 325, measure)).toEqual(['Roger that.']);
+    });
+
     test('never starts a line with closing punctuation', () => {
         const lines = ArcText.wrap('これから仲良くしてくださいね。よろしくお願いします。', 14 * 15, measure);
 
@@ -53,10 +62,16 @@ describe('stacking', () => {
         expect((oldest?.outerRadius ?? 0) - (oldest?.thickness ?? 0)).toBeCloseTo(190);
     });
 
-    test('a new message pushes older ones only when space has run out', () => {
-        expect(Arc.pushSince('m0', arcs.slice(0, 2), 190, 480)).toBe(0);
-        expect(Arc.pushSince('m10', arcs, 190, 480)).toBeCloseTo(arcs[11]?.thickness ?? 0);
-        expect(Arc.pushSince('deleted', arcs, 190, 480)).toBe(0);
+    test('a new message moves older ones inwards only when space has run out', () => {
+        expect(Arc.shifts('m1', arcs.slice(0, 2), 190, 480).get('m0')).toBe(0);
+        expect(Arc.shifts('m11', arcs, 190, 480).get('m10')).toBeCloseTo(arcs[11]?.thickness ?? 0);
+    });
+
+    test('a message can also arrive between others', () => {
+        const shifts = Arc.shifts('m1', arcs.slice(0, 3), 190, 480);
+
+        expect(shifts.get('m0')).toBe(0);
+        expect(shifts.get('m2')).toBeCloseTo(-(arcs[1]?.thickness ?? 0));
     });
 });
 
@@ -82,6 +97,14 @@ test.each([[360, 580], [375, 740], [430, 860], [375, 350], [560, 850], [320, 250
         expect(y + radius * 1.6).toBeLessThan(layout.height);
         expect(Math.hypot(x, y) - radius).toBeGreaterThan(layout.maxRadius);
     }
+
+    const centers = Fairy.ALL.map(fairy => Scene.fairyCenter(fairy, layout));
+
+    centers.slice(1).forEach((center, i) => {
+        const previous = centers[i] ?? center;
+
+        expect(Math.hypot(center.x - previous.x, center.y - previous.y)).toBeGreaterThan(2 * Scene.FAIRY_RADIUS * layout.fairyScale);
+    });
 });
 
 test('explains refusals and hides technical errors', () => {

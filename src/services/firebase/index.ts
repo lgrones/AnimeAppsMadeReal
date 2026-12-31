@@ -1,3 +1,4 @@
+import './emulatorSocket';
 import { deleteMessage, moderate, reportMessage, saveProfile, sendMessage } from './calls';
 import {
     deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,

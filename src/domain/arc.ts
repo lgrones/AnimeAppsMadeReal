@@ -6,11 +6,10 @@ import { Message } from './message';
  * vertical: 0 is straight down at the left edge, 90 degrees is the top edge on the right.
  */
 const QUARTER = Math.PI / 2;
-const TEXT_WIDTH = 225;
-const TEXT_SIZE = 15;
-const LINE_HEIGHT = 17;
-const BYLINE_SIZE = 10;
-const PADDING = 6;
+const TEXT_WIDTH = 280;
+const TEXT_SIZE = 12;
+const LINE_HEIGHT = 14;
+const PADDING = 5;
 const LEFT_MARGIN = 2;
 
 export interface Arc {
@@ -29,9 +28,9 @@ export interface Point {
 }
 
 const create = (message: Message, measure: Measure): Arc => {
-    const lines = ArcText.wrap(message.text, TEXT_WIDTH, measure);
+    const lines = ArcText.wrapEvenly(message.text, TEXT_WIDTH, measure);
 
-    return { message, lines, thickness: BYLINE_SIZE + lines.length * LINE_HEIGHT + 2 * PADDING };
+    return { message, lines, thickness: lines.length * LINE_HEIGHT + 2 * PADDING };
 };
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
@@ -58,15 +57,12 @@ const stack = (arcs: Arc[], hubRadius: number, maxRadius: number, scroll: number
 const maxScroll = (arcs: Arc[], hubRadius: number, maxRadius: number): number =>
     Math.max(0, sum(arcs.map(arc => arc.thickness)) - (maxRadius - hubRadius));
 
-/** How far the older arcs have to travel inwards to make room for the ones that came after `previousId`. */
-const pushSince = (previousId: string, arcs: Arc[], hubRadius: number, maxRadius: number): number => {
-    const index = arcs.findIndex(arc => arc.message.id === previousId);
-    if (index < 0) return 0;
+/** How far every other arc has to travel inwards when the arc of the message `arrivingId` joins the stack. */
+const shifts = (arrivingId: string, arcs: Arc[], hubRadius: number, maxRadius: number): Map<string, number> => {
+    const before = stack(arcs.filter(arc => arc.message.id !== arrivingId), hubRadius, maxRadius, 0);
+    const after = new Map(stack(arcs, hubRadius, maxRadius, 0).map(arc => [arc.message.id, arc.outerRadius]));
 
-    const before = stack(arcs.slice(0, index + 1), hubRadius, maxRadius, 0).at(-1);
-    const after = stack(arcs, hubRadius, maxRadius, 0)[index];
-
-    return before && after ? before.outerRadius - after.outerRadius : 0;
+    return new Map(before.map(({ message, outerRadius }) => [message.id, outerRadius - (after.get(message.id) ?? outerRadius)]));
 };
 
 const isVisible = ({ outerRadius, thickness }: PlacedArc, hubRadius: number, maxRadius: number): boolean =>
@@ -74,9 +70,9 @@ const isVisible = ({ outerRadius, thickness }: PlacedArc, hubRadius: number, max
 
 const pointAt = (radius: number, angle: number): Point => ({ x: radius * Math.sin(angle), y: radius * Math.cos(angle) });
 
-/** Path along a ring, from `startX` near the left edge up to the top edge. */
-const pathFrom = (startX: number, radius: number): string => {
-    const start = pointAt(radius, Math.asin(Math.min(1, startX / radius)));
+/** Path along a ring, from `angle` up to the top edge. */
+const pathFrom = (angle: number, radius: number): string => {
+    const start = pointAt(radius, angle);
 
     return `M ${start.x} ${start.y} A ${radius} ${radius} 0 0 0 ${radius} 0`;
 };
@@ -86,16 +82,19 @@ const middleRadius = ({ outerRadius, thickness }: PlacedArc): number => outerRad
 /** The round start of the arc. The line to the fairy ends here. */
 const capX = ({ thickness }: PlacedArc): number => thickness / 2 + LEFT_MARGIN;
 
-const capCenter = (arc: PlacedArc): Point => pointAt(middleRadius(arc), Math.asin(capX(arc) / middleRadius(arc)));
+/** The angle at which the middle of the arc is `x` away from the left edge. */
+const angleAt = (arc: PlacedArc, x: number): number => Math.asin(Math.min(1, x / middleRadius(arc)));
 
-const bandPath = (arc: PlacedArc): string => pathFrom(capX(arc), middleRadius(arc));
+const capCenter = (arc: PlacedArc): Point => pointAt(middleRadius(arc), angleAt(arc, capX(arc)));
 
-/** Every line of text gets its own ring to sit on. Browsers disagree about shifting lines on a shared path. */
-const bylinePath = (arc: PlacedArc): string =>
-    pathFrom(arc.thickness + 8, arc.outerRadius - arc.thickness + PADDING + BYLINE_SIZE * 0.85);
+const bandPath = (arc: PlacedArc): string => pathFrom(angleAt(arc, capX(arc)), middleRadius(arc));
 
+/**
+ * Every line of text gets its own ring to sit on, because browsers disagree about shifting lines on a
+ * shared path. All lines start at the same angle, so together they form a straight, tilted edge.
+ */
 const linePath = (arc: PlacedArc, line: number): string =>
-    pathFrom(arc.thickness + 8, arc.outerRadius - arc.thickness + PADDING + BYLINE_SIZE + (line + 0.8) * LINE_HEIGHT);
+    pathFrom(angleAt(arc, arc.thickness + 6), arc.outerRadius - arc.thickness + PADDING + (line + 0.8) * LINE_HEIGHT);
 
 /** Where a point is while its arc still has `remaining` (1 to 0) of its quarter turn to go. */
 const sweep = ({ x, y }: Point, remaining: number): Point => {
@@ -105,5 +104,5 @@ const sweep = ({ x, y }: Point, remaining: number): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, BYLINE_SIZE, create, stack, maxScroll, pushSince, isVisible, capX, capCenter, middleRadius, bandPath, bylinePath, linePath, sweep,
+    TEXT_SIZE, create, stack, maxScroll, shifts, isVisible, capX, capCenter, middleRadius, bandPath, linePath, sweep,
 };

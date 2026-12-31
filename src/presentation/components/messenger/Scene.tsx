@@ -1,17 +1,17 @@
-import { type CSSProperties, use, useMemo, useState } from 'react';
-import { Arc } from '@domain/arc';
+import { type CSSProperties, use, useMemo } from 'react';
+import { Arc, type PlacedArc } from '@domain/arc';
 import { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
 import { Scene as SceneModel } from '@domain/scene';
 import { Fairies } from './Fairies';
 import { Hub } from './Hub';
+import { Layer } from './Layer';
 import { LightBeams } from './LightBeams';
 import { fontReady, measureText } from './measureText';
 import { MessageArc } from './MessageArc';
 import styles from './Scene.module.css';
-import { SpeechBubble } from './SpeechBubble';
+import { useArrivals } from './useArrivals';
 import type { Size } from './useElementSize';
-import { useProgress } from './useProgress';
 import { useScroll } from './useScroll';
 
 interface Props {
@@ -24,37 +24,45 @@ interface Props {
     onReachOldest: () => void;
 }
 
-const SWEEP_MS = 600;
+const arcCache = new Map<string, Arc>();
+
+/** Breaking text into lines is slow, so it happens only once per message. */
+const arcOf = (message: Message): Arc => {
+    const arc = arcCache.get(message.id) ?? Arc.create(message, measureText);
+
+    arcCache.set(message.id, arc);
+
+    return arc;
+};
 
 export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage, onOpenHistory, onReachOldest }: Props) => {
     use(fontReady);
 
-    const layout = SceneModel.layout(size.width, size.height);
+    const layout = useMemo(() => SceneModel.layout(size.width, size.height), [size.width, size.height]);
     const { height, hubRadius, maxRadius } = layout;
-    const arcs = useMemo(() => messages.map(message => Arc.create(message, measureText)), [messages]);
+    const { arrived, arrivingId, remaining } = useArrivals(messages);
+    const arcs = useMemo(() => arrived.map(arcOf), [arrived]);
     const maxScroll = Arc.maxScroll(arcs, hubRadius, maxRadius);
     const { scroll, handlers } = useScroll(maxScroll, SceneModel.WIDTH / size.width);
+    const placed = useMemo(() => Arc.stack(arcs, hubRadius, maxRadius, scroll), [arcs, hubRadius, maxRadius, scroll]);
 
     const newest = arcs.at(-1)?.message ?? null;
+    const shifts = useMemo(() => (arrivingId ? Arc.shifts(arrivingId, arcs, hubRadius, maxRadius) : null), [arrivingId, arcs, hubRadius, maxRadius]);
 
-    // `push` is how far the older arcs move to make room. A message counts as arriving
-    // only if there was one before it, so opening the page doesn't replay the last message.
-    const [arrival, setArrival] = useState<{ id: string | null; push: number; isNew: boolean }>({ id: null, push: 0, isNew: false });
+    /** How far the arc of a message still has to sweep: 1 to 0. */
+    const sweepOf = (message: Message): number => (!arrivingId || message.id === arrivingId ? remaining : 0);
 
-    if (newest && newest.id !== arrival.id) {
-        const isNew = arrival.id !== null && messages.some(message => message.id === arrival.id);
+    /** The arriving arc sweeps in, the others move to make room. */
+    const movement = (arc: PlacedArc): string | undefined => {
+        if (sweepOf(arc.message) > 0) return `rotate(${-90 * remaining}deg)`;
 
-        setArrival({ id: newest.id, isNew, push: isNew && arrival.id ? Arc.pushSince(arrival.id, arcs, hubRadius, maxRadius) : 0 });
-    }
+        const distance = (shifts?.get(arc.message.id) ?? 0) * remaining;
 
-    const remaining = 1 - useProgress(newest?.id ?? null, SWEEP_MS);
-
-    const placed = Arc.stack(arcs, hubRadius, maxRadius, scroll).map(arc =>
-        arc.message.id === newest?.id ? arc : { ...arc, outerRadius: arc.outerRadius + arrival.push * remaining },
-    );
+        return distance !== 0 ? `scale(${1 + distance / Arc.middleRadius(arc)})` : undefined;
+    };
 
     const newestArc = placed.at(-1);
-    const lineStart = newestArc && Arc.sweep(Arc.capCenter(newestArc), remaining);
+    const lineStart = newestArc && Arc.sweep(Arc.capCenter(newestArc), sweepOf(newestArc.message));
     const lineEnd = newest && SceneModel.fairyCenter(newest.fairy, layout);
 
     const loadOlderWhenNear = () => {
@@ -64,9 +72,9 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
     return (
         <div className={styles['scene']} style={{ '--unit': `${size.width / SceneModel.WIDTH}px` } as CSSProperties}>
             <LightBeams />
-            <svg
-                viewBox={`0 0 ${SceneModel.WIDTH} ${height}`}
+            <div
                 className={styles['arcs']}
+                style={scroll > 0 ? { clipPath: `circle(calc(${maxRadius} * var(--unit)) at 0 0)` } : undefined}
                 {...handlers}
                 onWheel={event => {
                     handlers.onWheel(event);
@@ -74,39 +82,47 @@ export const Scene = ({ size, messages, selected, onSelectFairy, onSelectMessage
                 }}
                 onPointerUp={loadOlderWhenNear}
             >
-                <defs>
-                    {Fairy.ALL.map(fairy => {
-                        const [from, to] = Fairy.look(fairy).arc;
-                        const stops = [<stop key="from" offset="0" stopColor={from} />, <stop key="to" offset="1" stopColor={to} />];
+                <Layer height={height}>
+                    <defs>
+                        {Fairy.ALL.map(fairy => {
+                            const [from, to] = Fairy.look(fairy).arc;
 
-                        return [
-                            <linearGradient key="arc" id={`arc-${fairy}`} gradientUnits="userSpaceOnUse" x1="0" x2="330">{stops}</linearGradient>,
-                            <linearGradient key="cap" id={`cap-${fairy}`}>{stops}</linearGradient>,
-                        ];
-                    })}
-                    <clipPath id="arc-limit"><circle r={maxRadius} /></clipPath>
-                </defs>
-
-                {scroll === 0 && lineStart && lineEnd && (
-                    <line className={styles['thread']} x1={lineStart.x} y1={lineStart.y} x2={lineEnd.x} y2={lineEnd.y} />
+                            return (
+                                <linearGradient key={fairy} id={`arc-${fairy}`}>
+                                    <stop offset="0" stopColor={from} />
+                                    <stop offset="1" stopColor={to} />
+                                </linearGradient>
+                            );
+                        })}
+                    </defs>
+                    {scroll === 0 && lineStart && lineEnd && (
+                        <line className={styles['thread']} x1={lineStart.x} y1={lineStart.y} x2={lineEnd.x} y2={lineEnd.y} />
+                    )}
+                </Layer>
+                {scroll === 0 && newestArc && (
+                    <div className={styles['shadow']}>
+                        <Layer height={height} transform={movement(newestArc)}>
+                            <path d={Arc.bandPath(newestArc)} strokeWidth={newestArc.thickness} strokeLinecap="round" />
+                        </Layer>
+                    </div>
                 )}
-                {newestArc && <circle className={styles['shadow']} r={Math.min(maxRadius, newestArc.outerRadius)} cx="4" cy="4" opacity={1 - remaining} />}
-                <g clipPath="url(#arc-limit)">
-                    {placed
-                        .filter(arc => Arc.isVisible(arc, hubRadius, maxRadius))
-                        .map(arc => (
-                            <MessageArc key={arc.message.id} arc={arc} remaining={arc.message.id === newest?.id || !arrival.isNew ? remaining : 0} onSelect={onSelectMessage} />
-                        ))}
-                </g>
-                <Hub radius={hubRadius} onOpenHistory={onOpenHistory} />
-            </svg>
+                {placed
+                    .filter(arc => Arc.isVisible(arc, hubRadius, maxRadius))
+                    .map(arc => (
+                        <Layer key={arc.message.id} height={height} transform={movement(arc)}>
+                            <MessageArc arc={arc} onSelect={onSelectMessage} />
+                        </Layer>
+                    ))}
+                <Layer height={height}>
+                    <Hub radius={hubRadius} onOpenHistory={onOpenHistory} />
+                </Layer>
+            </div>
             <Fairies
                 layout={layout}
                 selected={selected}
-                sender={newest && arrival.isNew ? { fairy: newest.fairy, messageId: newest.id } : null}
+                sender={newest?.fairy ?? null}
                 onSelect={onSelectFairy}
             />
-            {newest && arrival.isNew && scroll === 0 && <SpeechBubble key={newest.id} message={newest} layout={layout} />}
         </div>
     );
 };

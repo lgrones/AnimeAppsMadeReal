@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+/** On a busy computer a frame can take longer than a whole animation. It then runs slower, but is never skipped. */
+const LONGEST_STEP_MS = 50;
+
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,14 +12,20 @@ export const useProgress = (key: string | null, duration: number): number => {
     const [progress, setProgress] = useState({ key, value: 0 });
 
     useEffect(() => {
-        const start = performance.now();
         const length = prefersReducedMotion() ? 0 : duration;
+        let elapsed = 0;
+        let previous: number | null = null;
+
         let frame = requestAnimationFrame(function step(now) {
-            const elapsed = length === 0 ? 1 : Math.min(1, Math.max(0, now - start) / length);
+            if (previous !== null) elapsed += Math.min(now - previous, LONGEST_STEP_MS);
 
-            setProgress({ key, value: easeOut(elapsed) });
+            previous = now;
 
-            if (elapsed < 1) frame = requestAnimationFrame(step);
+            const share = length === 0 ? 1 : Math.min(1, elapsed / length);
+
+            setProgress({ key, value: easeOut(share) });
+
+            if (share < 1) frame = requestAnimationFrame(step);
         });
 
         return () => cancelAnimationFrame(frame);

@@ -1,4 +1,5 @@
 import '@fontsource/kiwi-maru/500.css';
+import '@fontsource/m-plus-rounded-1c/800.css';
 import { Suspense, useRef, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
@@ -11,6 +12,7 @@ import { Account, Chat } from '@services/firebase';
 import { Composer } from './Composer';
 import styles from './Messenger.module.css';
 import { Scene } from './Scene';
+import { Stars } from './Stars';
 import { useElementSize } from './useElementSize';
 import { useKeyboardInset } from './useKeyboardInset';
 
@@ -47,6 +49,7 @@ export const Messenger = () => {
     return (
         <main className={styles['messenger']} style={keyboardInset}>
             <h1 className="visually-hidden">Yuuki Yuuna Messenger</h1>
+            <Stars />
             <div className={styles['scene']} ref={sceneRef}>
                 {size && (
                     <Suspense>
@@ -61,12 +64,8 @@ export const Messenger = () => {
                         />
                     </Suspense>
                 )}
-                <button type="button" className={styles['status']} onClick={() => setDialog({ kind: 'account' })}>
-                    <span className={styles['online']}>{online} online</span>
-                    <span>{session.kind === 'member' ? (session.name ?? 'Choose a name') : 'Log in'}</span>
-                </button>
             </div>
-            <Composer session={session} fairy={fairy} inputRef={inputRef} onLogin={() => setDialog({ kind: 'account' })} />
+            <Composer session={session} fairy={fairy} inputRef={inputRef} online={online} onOpenAccount={() => setDialog({ kind: 'account' })} />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
             {dialog?.kind === 'account' &&

@@ -5,43 +5,21 @@
     /* minmax(0) keeps wide content from stretching the messenger beyond the screen. */
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     overflow: hidden;
-    background-image:
-        radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 1.5px),
-        radial-gradient(circle at 70% 65%, #fffb 0 1px, transparent 1.5px),
-        radial-gradient(circle at 45% 85%, #fff8 0 1px, transparent 1.5px),
-        radial-gradient(circle at 88% 12%, #fff9 0 1px, transparent 1.5px),
-        var(--sky);
-    background-size: 97px 113px, 131px 89px, 71px 149px, 167px 127px, 100% 100%;
+    background: var(--sky);
 }
 
-/* Beyond phone size the messenger becomes a tall card, scaled to the height of the window. */
+/* Beyond phone size the messenger is a phone in a dark room, scaled to the height of the window. */
 @media (min-width: 600px) {
     .messenger {
-        --height: min(100dvh - 3rem, 1100px);
+        --height: min(100dvh - 5rem, 1100px);
         inset: 0;
         margin: auto;
         height: var(--height);
-        width: min(100vw - 3rem, var(--height) * 0.62);
-        border: 3px solid #ffffffb0;
-        border-radius: 1.5rem;
-        box-shadow: 0 1.5rem 4rem #0006;
+        width: min(100vw - 5rem, var(--height) * 0.62);
+        border-radius: 1.4rem;
+        /* From the lit edge of the screen to the metal frame. */
+        box-shadow: 0 0 0 2px #9fd6cf, 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
     }
 }
 
 .scene { position: relative; min-height: 0; }
-
-.status {
-    position: absolute;
-    top: max(0.6rem, env(safe-area-inset-top));
-    right: 0.6rem;
-    display: flex;
-    gap: 0.7rem;
-    max-width: calc(100% - 1.2rem);
-    padding: 0.45rem 1rem;
-    border-color: #fff;
-    background: #f6fffae8;
-    font-size: 0.9rem;
-    white-space: nowrap;
-}
-
-.online { color: var(--ink-soft); }

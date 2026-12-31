@@ -40,4 +40,25 @@ const wrap = (text: string, maxWidth: number, measure: Measure): string[] => {
     return line.trim() ? [...lines, line.trimEnd()] : lines;
 };
 
-export const ArcText = { wrap };
+/** Breaks text into as few lines as possible, all about the same length, so no word is left alone at the end. */
+const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] => {
+    let lines = wrap(text, maxWidth, measure);
+    let tooNarrow = maxWidth / 2;
+    let wideEnough = maxWidth;
+
+    while (lines.length > 1 && wideEnough - tooNarrow > 10) {
+        const width = (tooNarrow + wideEnough) / 2;
+        const candidate = wrap(text, width, measure);
+
+        if (candidate.length > lines.length) {
+            tooNarrow = width;
+        } else {
+            lines = candidate;
+            wideEnough = width;
+        }
+    }
+
+    return lines;
+};
+
+export const ArcText = { wrap, wrapEvenly };

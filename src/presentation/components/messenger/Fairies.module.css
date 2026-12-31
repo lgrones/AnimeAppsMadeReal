@@ -10,34 +10,49 @@
     border-radius: 50%;
     background: none;
     animation: float 1.2s ease-in-out var(--delay) infinite alternate;
+    will-change: transform;
 }
 
 .badge {
+    position: relative;
     display: block;
     height: 100%;
-    padding: 5%;
-    border: calc(1.5 * var(--unit)) solid #fff;
+    padding: 7%;
     border-radius: 50%;
-    background: var(--badge);
-    box-shadow: calc(3 * var(--unit)) calc(3 * var(--unit)) 0 #0003;
-    transition: scale 0.2s;
+    /* A soft white glow behind the figure. */
+    background: radial-gradient(closest-side, #ffffff5c 35%, #fff0 85%) var(--badge);
+    box-shadow: calc(3 * var(--unit)) calc(3 * var(--unit)) 0 #0004;
+    transition: scale 0.3s ease-out;
 }
 
 .badge img { width: 100%; height: 100%; object-fit: contain; }
 
+/* Rings along the edge: always two white arcs, and a translucent full circle on the active fairy. */
+.badge::before, .badge::after {
+    --ring: 1.5;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 30deg, #fff 120deg, #fff1 0 180deg, #fff 0 300deg, #fff1 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--ring) * var(--unit)), #000 calc(100% - var(--ring) * var(--unit) + 0.5px));
+}
+
+.badge::after { --ring: 3.5; background: #ffffffa6; opacity: 0; transition: opacity 0.2s; }
+
+.fairy[aria-pressed='true'] .badge::after { opacity: 1; }
+
 .fairy:hover .badge { scale: 1.06; }
-.fairy[aria-pressed='true'] .badge { border-width: calc(3 * var(--unit)); box-shadow: 0 0 0 calc(2.5 * var(--unit)) var(--badge), calc(4 * var(--unit)) calc(5 * var(--unit)) 0 calc(1.5 * var(--unit)) #0003; }
-.badge[data-sending='true'] { animation: deliver 6s ease-out; }
+.badge[data-sender='true'] { scale: 1.12; }
 
 .hero {
     position: absolute;
     left: 50%;
-    top: 104%;
+    top: 101%;
     z-index: 1;
     translate: -50%;
     color: var(--label);
-    font-size: calc(var(--size) * 0.24 * var(--unit));
-    line-height: 1.3;
+    font: 800 calc(var(--size) * 0.2 * var(--unit)) / 1.2 'M PLUS Rounded 1c';
     white-space: nowrap;
     -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560;
     paint-order: stroke fill;
@@ -45,8 +60,6 @@
 
 @keyframes float { to { transform: translateY(calc(4 * var(--unit))); } }
 
-@keyframes deliver { 6%, 88% { scale: 1.25; } }
-
 @media (prefers-reduced-motion: reduce) {
-    .fairy, .badge[data-sending='true'] { animation: none; }
+    .fairy { animation: none; }
 }
