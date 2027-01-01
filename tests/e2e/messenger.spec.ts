@@ -586,7 +586,7 @@ test('the fairy chosen on the You screen writes the messages, also after a reloa
 test('only phones offer to add the messenger to the home screen', async ({ page, isMobile }) => {
     await page.goto('/');
     await goTo(page, 'You');
-    await expect(page.getByRole('link', { name: 'Privacy' }).last()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Privacy' })).toBeVisible();
 
     const button = page.getByRole('button', { name: 'Add to home screen' });
 
