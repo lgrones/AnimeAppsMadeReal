@@ -1,4 +1,5 @@
 import './emulatorSocket';
+import { admins } from './admins';
 import { acceptInvite, blockUser, createInvite, moderate, readInvite, saveProfile } from './calls';
 import { inbox, markRead, mute } from './inbox';
 import {
@@ -10,7 +11,7 @@ import { isConnected, onlineUsers } from './presence';
 import { privateRoom, publicRoom } from './rooms';
 import { session } from './session';
 
-export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers, isConnected };
+export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers, isConnected, admins };
 
 export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 

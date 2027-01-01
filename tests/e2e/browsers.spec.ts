@@ -4,7 +4,7 @@ const logIn = async (page: Page) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Log in to write' }).click();
     await page.getByRole('button', { name: 'Continue as test user' }).click();
-    await page.getByLabel('Display name').fill('Itsuki');
+    await page.getByLabel('Display name').fill(`Itsuki ${Math.random().toString(36).slice(2, 7).replace(/\d/g, 'x')}`);
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 

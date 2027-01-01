@@ -5,6 +5,8 @@ import type { Message } from '@domain/message';
 import { Playback } from '@domain/playback';
 import { Scene as SceneModel } from '@domain/scene';
 import { type Position, Scroll, type Track } from '@domain/scroll';
+import { useLive } from '@presentation/useLive';
+import { Chat } from '@services/firebase';
 import { Contrails } from './Contrails';
 import { Fairies } from './Fairies';
 import { Hub } from './Hub';
@@ -40,9 +42,10 @@ const LOAD_AHEAD = 20;
 const arcCache = new Map<string, Arc>();
 
 /** Breaking text into lines is slow, so it happens only once per text and size. */
-const arcOf = (message: Message, text: TextLayout): Arc => {
-    const key = `${message.id} ${text.scale} ${text.maxRadius} ${text.hubRadius} ${message.name} ${message.text}`;
-    const arc = arcCache.get(key) ?? Arc.create(message, text, measureText);
+const arcOf = (message: Message, text: TextLayout, admins: ReadonlySet<string>): Arc => {
+    const mark = admins.has(message.uid) ? 'Admin' : '';
+    const key = `${message.id} ${text.scale} ${text.maxRadius} ${text.hubRadius} ${mark} ${message.name} ${message.text}`;
+    const arc = arcCache.get(key) ?? Arc.create(message, text, measureText, mark);
 
     arcCache.set(key, arc);
 
@@ -51,6 +54,8 @@ const arcOf = (message: Message, text: TextLayout): Arc => {
 
 export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMessage, onOpenHistory, onReachOldest, onSelectFairy }: Props) => {
     use(fontReady);
+
+    const admins = useLive(Chat.admins);
 
     const layout = useMemo(() => SceneModel.layout(size.width, size.fullHeight, size.textZoom), [size.width, size.fullHeight, size.textZoom]);
     const { hubRadius, maxRadius, text, unitsPerPixel } = layout;
@@ -64,7 +69,7 @@ export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMe
     const isCovered = size.height < size.fullHeight;
     // Above the keyboard there is less space, so scrolling goes on until the oldest message is in sight there.
     const space = Math.min(maxRadius - hubRadius, isCovered ? visibleHeight - SceneModel.KEYBOARD_GAP : Infinity);
-    const track: Track = { messages, thicknessOf: message => arcOf(message, text).thickness, space };
+    const track: Track = { messages, thicknessOf: message => arcOf(message, text, admins).thickness, space };
 
     const heldId = position?.endId ?? null;
     const held = useMemo(() => (heldId === null ? null : Playback.stepBack(messages, heldId)), [messages, heldId]);
@@ -74,14 +79,14 @@ export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMe
     const { arcs, start, end } = useMemo(() => {
         // What is on screen may have been edited since it arrived.
         const current = new Map(messages.map(message => [message.id, message]));
-        const [before, after] = [from, to].map(list => list.map(message => arcOf(current.get(message.id) ?? message, text))) as [Arc[], Arc[]];
+        const [before, after] = [from, to].map(list => list.map(message => arcOf(current.get(message.id) ?? message, text, admins))) as [Arc[], Arc[]];
 
         return {
             arcs: Arc.transition(before, after, hubRadius, maxRadius, isScrolling),
             start: Arc.outerRadiusOf(before, hubRadius, maxRadius),
             end: Arc.outerRadiusOf(after, hubRadius, maxRadius),
         };
-    }, [from, to, messages, isScrolling, text, hubRadius, maxRadius]);
+    }, [from, to, messages, admins, isScrolling, text, hubRadius, maxRadius]);
 
     const lift = isCovered ? SceneModel.lift(start + (end - start) * progress, visibleHeight) : 0;
 

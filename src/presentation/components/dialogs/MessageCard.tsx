@@ -5,6 +5,7 @@ import { Fairy } from '@domain/fairy';
 import { Message } from '@domain/message';
 import type { Partner } from '@domain/privateChat';
 import { Session } from '@domain/session';
+import { AdminBadge } from '@presentation/components/AdminBadge';
 import { useDraft } from '@presentation/components/messenger/useDraft';
 import { Moderation, type Room } from '@services/firebase';
 import { BanButton } from './BanButton';
@@ -62,7 +63,7 @@ export const MessageCard = ({ message, room, session, onWriteTo, onRemoved }: Pr
     return (
         <article className={styles['card']} style={{ '--from': from, '--to': to } as CSSProperties}>
             <header>
-                <strong>{message.name}</strong>
+                <span><strong>{message.name}</strong> <AdminBadge uid={uid} /></span>
                 <span className={styles['when']}>
                     <time dateTime={new Date(message.ts).toISOString()}>{Message.fullTimeLabel(message)}</time>
                     {message.isEdited && ' · edited'}

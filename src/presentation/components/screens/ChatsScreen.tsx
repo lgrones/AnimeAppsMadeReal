@@ -6,6 +6,7 @@ import { Message } from '@domain/message';
 import { type Partner, PrivateChat } from '@domain/privateChat';
 import type { Session } from '@domain/session';
 import { Unread } from '@domain/unread';
+import { AdminBadge } from '@presentation/components/AdminBadge';
 import { AddFriendDialog } from '@presentation/components/dialogs/AddFriendDialog';
 import { Avatar } from './Avatar';
 import { ChatsHint } from './ChatsHint';
@@ -67,7 +68,7 @@ export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, onOpen,
                             <Avatar of={chat.partner.fairy} />
                             <span className={styles['about']}>
                                 <span className={styles['title']}>
-                                    <span className={styles['name']}>{chat.partner.name}</span>
+                                    <span className={styles['name']}>{chat.partner.name} <AdminBadge uid={chat.partner.uid} /></span>
                                     {chat.last && <span className={styles['side']}>{Message.timeLabel(chat.last)}</span>}
                                 </span>
                                 <span>{PrivateChat.preview(chat)}</span>

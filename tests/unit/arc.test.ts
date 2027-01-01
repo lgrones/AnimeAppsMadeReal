@@ -328,3 +328,12 @@ test('Japanese messages are marked as such, emoticons alone are not Japanese', (
     for (const text of ['これから…', 'カリン', '友奈 is here']) expect(Message.languageOf({ text }), text).toBe('ja');
     for (const text of ['well…', '(•̀ᴗ•́)و', 'ヾ(≧▽≦*)o'.slice(1)]) expect(Message.languageOf({ text }), text).toBeUndefined();
 });
+
+test('a plate lies behind its part of the line, and only if all of it is in sight', () => {
+    const [arc] = Arc.stack([Arc.create(message('m', 'hello'), { scale: 1, maxWidth: 280, maxRadius: 480, hubRadius: 170 }, measure, 'Admin')], 170, 480);
+    if (!arc) throw new Error('no arc');
+
+    expect(arc.mark).toBe('Admin');
+    expect(Arc.platePath(arc, 0, { from: 60, to: 80, size: 8 })).toMatch(/^M [\d.]+ [\d.]+ A /);
+    expect(Arc.platePath(arc, 0, { from: 60, to: Arc.lineSpace(arc, 0) + 1, size: 8 })).toBeNull();
+});

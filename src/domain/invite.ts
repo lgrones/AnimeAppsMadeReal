@@ -9,6 +9,7 @@ const KEY = 'invite';
 export interface Invitation {
     name: string;
     isOwn: boolean;
+    isFromAdmin: boolean;
 }
 
 /** What counts of a code that is still being typed. Japanese keyboards also write wide letters. */
