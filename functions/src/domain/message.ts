@@ -13,3 +13,10 @@ export interface Message {
     text: string;
     ts: number;
 }
+
+const MINUTE = 60_000;
+
+/** Whether it was written just now. Imported messages and those the admin brought back are older. */
+const isRecent = (message: Message, now: number): boolean => now - message.ts < 5 * MINUTE;
+
+export const Message = { isRecent };

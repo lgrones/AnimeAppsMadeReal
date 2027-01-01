@@ -13,6 +13,8 @@ const RULES = {
     newChat: { minGap: 0, window: 60 * MINUTE, maxPerWindow: 5 },
     /** Creating and accepting invitations. */
     invite: { minGap: 0, window: 60 * MINUTE, maxPerWindow: 30 },
+    /** Changing the notification settings. */
+    device: { minGap: 0, window: 60 * MINUTE, maxPerWindow: 60 },
 } satisfies Record<string, Rule>;
 
 export type RateLimitKind = keyof typeof RULES;

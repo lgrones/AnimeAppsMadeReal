@@ -450,3 +450,60 @@ test('invitations of banned and deleted accounts stop working', async () => {
     expect(await asOwner('invites')).toBeNull();
     expect(await troll.call('createInvite')).toEqual({ refused: 'banned' });
 });
+
+const subscriptionOf = (device: string, endpoint = `https://fcm.googleapis.com/fcm/send/${device}`) => ({ endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
+
+test('notification settings are kept per device, and only its user can read them', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const phone = { subscription: subscriptionOf('phone') };
+
+    await fuu.call('saveDevice', { ...phone, private: true });
+
+    const [[id, device] = []] = Object.entries(await asOwner('devices'));
+
+    expect(device).toEqual({ uid: fuu.uid, endpoint: phone.subscription.endpoint, ...phone.subscription.keys, private: true, public: false, ts: expect.any(Number) });
+    expect(await fuu.canRead(`devices/${id}`)).toBe(true);
+    expect(await togo.canRead(`devices/${id}`)).toBe(false);
+    expect(await fuu.canRead('devices')).toBe(false);
+    expect(await fuu.canWrite(`devices/${id}/uid`, fuu.uid)).toBe(false);
+
+    // Somebody else can't turn them off, but takes over when they use the same browser.
+    await togo.call('saveDevice', phone);
+    expect(await asOwner(`devices/${id}/uid`)).toBe(fuu.uid);
+    await togo.call('saveDevice', { ...phone, public: true });
+    expect(await asOwner('devices')).toEqual({ [id ?? '']: expect.objectContaining({ uid: togo.uid, private: false, public: true }) });
+
+    await togo.call('saveDevice', phone);
+    expect(await asOwner('devices')).toBeNull();
+});
+
+test('notifications only go to real push services, and to ten devices at most', async () => {
+    const [guest, fuu] = await Promise.all([connect('guest'), namedMember('Fuu')]);
+
+    expect(await guest.call('saveDevice', { subscription: subscriptionOf('a'), private: true })).toEqual({ refused: 'login-required' });
+    expect(await fuu.call('saveDevice', { subscription: subscriptionOf('a', 'https://evil.example/push'), private: true })).toEqual({ refused: 'bad-request' });
+    expect(await fuu.call('saveDevice', { private: true })).toEqual({ refused: 'bad-request' });
+
+    for (let i = 0; i < 12; i += 1) await fuu.call('saveDevice', { subscription: subscriptionOf(`device-${i}`), private: true });
+
+    const endpoints = Object.values<{ endpoint: string }>(await asOwner('devices')).map(({ endpoint }) => endpoint);
+
+    expect(endpoints).toHaveLength(10);
+    expect(endpoints).not.toContain(subscriptionOf('device-1').endpoint);
+    expect(endpoints).toContain(subscriptionOf('device-11').endpoint);
+
+    await fuu.call('deleteAccount');
+    expect(await asOwner('devices')).toBeNull();
+});
+
+test('the admin removes a public message that nobody reported', async () => {
+    const [author, member, admin] = await Promise.all([namedMember(), namedMember(), namedMember()]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    const id = await send(author);
+
+    expect(await member.call('moderate', { action: 'remove', id })).toEqual({ refused: 'admin-only' });
+    await admin.call('moderate', { action: 'remove', id });
+    expect(await asOwner(`messages/${id}`)).toBeNull();
+});

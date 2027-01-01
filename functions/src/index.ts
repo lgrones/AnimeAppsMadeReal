@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
+import { onValueCreated } from 'firebase-functions/v2/database';
 import { type CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/https';
 import { deleteAccount as deleteAccountUseCase } from './business/accounts/deleteAccount.js';
 import { loginWithAnilist } from './business/accounts/loginWithAnilist.js';
@@ -12,6 +13,9 @@ import { deleteMessage as deleteMessageUseCase } from './business/messages/delet
 import { reportMessage as reportMessageUseCase } from './business/messages/reportMessage.js';
 import { sendMessage as sendMessageUseCase } from './business/messages/sendMessage.js';
 import { moderate as moderateUseCase } from './business/moderation/moderate.js';
+import { notifyAboutPrivateMessage } from './business/notifications/notifyAboutPrivateMessage.js';
+import { notifyAboutPublicMessage } from './business/notifications/notifyAboutPublicMessage.js';
+import { saveDevice as saveDeviceUseCase } from './business/notifications/saveDevice.js';
 import { blockUser as blockUserUseCase } from './business/privateChats/blockUser.js';
 import { deletePrivateMessage as deletePrivateMessageUseCase } from './business/privateChats/deletePrivateMessage.js';
 import { reportPrivateMessage as reportPrivateMessageUseCase } from './business/privateChats/reportPrivateMessage.js';
@@ -65,6 +69,8 @@ export const acceptInvite = endpoint(acceptInviteUseCase);
 
 export const moderate = endpoint(moderateUseCase);
 
+export const saveDevice = endpoint(saveDeviceUseCase);
+
 const clientId = defineString('ANILIST_CLIENT_ID', { default: '' });
 const redirectUri = defineString('ANILIST_REDIRECT_URI', { default: 'https://www.aniapps.dev/anilist' });
 const clientSecret = defineSecret('ANILIST_CLIENT_SECRET');
@@ -75,4 +81,22 @@ export const anilistLogin = onCall({ secrets: [clientSecret] }, request =>
         clientSecret: clientSecret.value(),
         redirectUri: redirectUri.value(),
     }).catch(refusalToHttp),
+);
+
+const pushPublicKey = defineString('PUSH_PUBLIC_KEY', { default: '' });
+const pushContact = defineString('PUSH_CONTACT', { default: 'https://www.aniapps.dev' });
+const pushPrivateKey = defineSecret('PUSH_PRIVATE_KEY');
+
+const pushSender = () => ({ publicKey: pushPublicKey.value(), privateKey: pushPrivateKey.value(), contact: pushContact.value() });
+
+// Has to be where the database is. The emulator always places its database in the USA.
+const databaseRegion = process.env['FUNCTIONS_EMULATOR'] === 'true' ? 'us-central1' : 'europe-west1';
+
+// These follow the database instead of being part of sending, so nobody has to wait for other people's notifications.
+export const onPublicMessage = onValueCreated({ ref: '/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
+    notifyAboutPublicMessage(data.val(), pushSender()),
+);
+
+export const onPrivateMessage = onValueCreated({ ref: '/chats/{chat}/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>
+    notifyAboutPrivateMessage(params.chat, data.val(), pushSender()),
 );

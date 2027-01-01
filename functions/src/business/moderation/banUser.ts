@@ -2,6 +2,7 @@ import { Refusal } from '../../domain/refusal.js';
 import { Database } from '../../services/database/index.js';
 import { removalOfInvite } from '../invites/removalOfInvite.js';
 import { removalOfAllMessages } from '../messages/removalOfAllMessages.js';
+import { removalOfAllDevices } from '../notifications/removalOfAllDevices.js';
 import { removalOfAllPrivateChats } from '../privateChats/removalOfAllPrivateChats.js';
 
 export const banUser = async (admin: string, uid: string) => {
@@ -15,5 +16,6 @@ export const banUser = async (admin: string, uid: string) => {
         ...(await removalOfAllMessages(uid)),
         ...(await removalOfAllPrivateChats(uid)),
         ...(await removalOfInvite(uid)),
+        ...(await removalOfAllDevices(uid)),
     });
 };

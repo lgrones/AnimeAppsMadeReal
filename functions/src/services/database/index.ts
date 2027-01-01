@@ -22,12 +22,14 @@ const change = async <T>(path: string, next: (current: T | null) => T | null): P
     return result.committed ? result.snapshot.val() : null;
 };
 
-/** The ids of all entries under `path` whose `field` has this value. */
-const idsWhere = async (path: string, field: string, value: string): Promise<string[]> => {
+/** All entries under `path` whose `field` has this value, by id. */
+const entriesWhere = async <T>(path: string, field: string, value: string | boolean): Promise<Record<string, T>> => {
     const found = await getDatabase().ref(path).orderByChild(field).equalTo(value).get();
 
-    return Object.keys(found.val() ?? {});
+    return found.val() ?? {};
 };
+
+const idsWhere = async (path: string, field: string, value: string): Promise<string[]> => Object.keys(await entriesWhere(path, field, value));
 
 /** The newest entry of a list, with its id. */
 const readLast = async <T>(path: string): Promise<(T & { id: string }) | null> => {
@@ -45,4 +47,4 @@ const newId = (): string => {
     return key;
 };
 
-export const Database = { read, readLast, write, add, change, idsWhere, newId, now: ServerValue.TIMESTAMP, oneMore: ServerValue.increment(1) };
+export const Database = { read, readLast, write, add, change, entriesWhere, idsWhere, newId, now: ServerValue.TIMESTAMP, oneMore: ServerValue.increment(1) };

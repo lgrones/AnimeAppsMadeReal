@@ -12,10 +12,12 @@
   "dependencies": {
     "firebase-admin": "^14.7.0",
     "firebase-functions": "^7.4.1",
-    "obscenity": "^0.4.6"
+    "obscenity": "^0.4.6",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/web-push": "^3.6.4",
     "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@10.33.0"
