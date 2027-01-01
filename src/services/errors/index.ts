@@ -1,5 +1,5 @@
 import {
-    browserApiErrorsIntegration, captureException, dedupeIntegration, eventFiltersIntegration, type ExhaustiveDataCollection, functionToStringIntegration,
+    browserApiErrorsIntegration, captureException, dedupeIntegration, type ErrorEvent, eventFiltersIntegration, type ExhaustiveDataCollection, functionToStringIntegration,
     globalHandlersIntegration, httpContextIntegration, init, linkedErrorsIntegration,
 } from '@sentry/browser';
 
@@ -26,6 +26,10 @@ const dataCollection: ExhaustiveDataCollection = {
 /** The address can contain an invitation code after the "#", or a login code from AniList after the "?". */
 const withoutCodes = (url: string): string => url.replace(/[?#].*$/, '');
 
+/** Nobody's bug. The error can also be the cause of another one, and all of them are in this list. */
+const isLostConnection = ({ exception }: ErrorEvent): boolean =>
+    exception?.values?.some(({ value }) => value?.includes('auth/network-request-failed')) ?? false;
+
 /**
  * Sends errors to Sentry, and nothing else. This folder is not called that, because ad blockers could stop a file with that name.
  * It stores nothing in the browser, which is why there is no cookie banner.
@@ -50,9 +54,9 @@ const start = () => {
             httpContextIntegration(),
         ],
         sendClientReports: false,
-        // A lost connection is nobody's bug.
-        ignoreErrors: ['auth/network-request-failed'],
         beforeSend: event => {
+            if (isLostConnection(event)) return null;
+
             if (event.request?.url) event.request.url = withoutCodes(event.request.url);
 
             return event;

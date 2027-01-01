@@ -339,6 +339,7 @@ test('the chat follows the finger and snaps to a message when it lets go', async
 test('the chat follows a trackpad and snaps to a message once it rests', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Phones have no trackpad');
 
+    await page.clock.install();
     await page.goto('/');
     await expect(page.locator('svg textPath').last()).toBeVisible();
     await page.waitForTimeout(800);
@@ -349,11 +350,17 @@ test('the chat follows a trackpad and snaps to a message once it rests', async (
 
     const between = page.locator('svg[class*="layer"]:not([opacity="1"])');
 
-    const wasBetween = between.first().waitFor({ state: 'attached' });
+    // A slow machine would let the chat come to rest after every step, or show nothing of the way. So the time stands still.
+    await page.clock.pauseAt(Date.now() + 1_000);
 
-    // All at once. With a pause after every step, a slow machine would let the chat come to rest each time.
     await Promise.all(Array.from({ length: 30 }, () => page.mouse.wheel(0, -5)));
-    await wasBetween;
+
+    await expect(async () => {
+        await page.clock.runFor(16);
+        expect(await between.count()).toBeGreaterThan(0);
+    }).toPass();
+
+    await page.clock.resume();
     await expect(between).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Back to the newest message|new message/ })).toBeVisible();
 });
