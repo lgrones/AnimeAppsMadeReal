@@ -1,7 +1,7 @@
 import type { Fairy } from '@domain/fairy';
 import { PrivateChat } from '@domain/privateChat';
 import { deleteMessage, deletePrivateMessage, reportMessage, reportPrivateMessage, sendMessage, sendPrivateMessage } from './calls';
-import { live } from './live';
+import { live } from '../live';
 import { followMessages, type PagedFeed } from './messages';
 
 /** A place to read and write messages: the public chat or a private one. */

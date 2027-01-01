@@ -1,5 +1,9 @@
-.section { display: grid; gap: 0.6rem; }
+.section { display: grid; gap: 0.8rem; }
 .section > button { justify-self: start; }
 
-.entry { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
+.entry { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+
+/* All the same width, until a question needs more room. */
+.entry .actions > button { flex: 1 0 auto; }
+
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

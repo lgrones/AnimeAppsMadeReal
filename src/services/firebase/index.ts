@@ -5,6 +5,7 @@ import {
     deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
 } from './login';
 import { bans, isPaused, reportedMessages } from './moderation';
+import { clearNotifications, isBlocked, isSupported, loadTopics, saveTopics } from './notifications';
 import { onlineUsers } from './presence';
 import { privateRoom, publicRoom } from './rooms';
 import { session } from './session';
@@ -18,9 +19,12 @@ export const Account = {
     saveProfile, remove: deleteOwnAccount,
 };
 
+export const Notifications = { isSupported, isBlocked, load: loadTopics, save: saveTopics, clear: clearNotifications };
+
 export const Moderation = { reportedMessages, bans, isPaused, run: moderate };
 
 export type { ModerationAction } from './calls';
-export type { Live } from './live';
+export type { Live } from '../live';
 export type { ReportedMessage } from './moderation';
+export type { Topics } from './notifications';
 export type { Room } from './rooms';

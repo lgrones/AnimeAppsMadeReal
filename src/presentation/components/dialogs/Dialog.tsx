@@ -16,7 +16,7 @@ export const Dialog = ({ title, onClose, children }: Props) => {
     return (
         <dialog
             ref={open}
-            className={styles['dialog']}
+            className={`frosted ${styles['dialog']}`}
             aria-label={title}
             onClose={onClose}
             // The dialog is filled by what is in it, so a click on the element itself hit the backdrop.

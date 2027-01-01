@@ -1,11 +1,10 @@
 import type { Session } from '@domain/session';
 import { LoginOptions } from '@presentation/components/dialogs/LoginOptions';
-import { CodeForm } from './CodeForm';
 import { InviteLink } from './InviteLink';
 import { Card, Screen } from './Screen';
 
-/** Everything about invitations: sending the own one, and entering one from somebody else. */
-export const InviteScreen = ({ session, onEnterCode }: { session: Session; onEnterCode: (code: string) => void }) => {
+/** The own invitation. Codes from others are entered on the screen with the chats. */
+export const InviteScreen = ({ session }: { session: Session }) => {
     const isMember = session.kind === 'member' && session.name !== null;
 
     return (
@@ -18,8 +17,8 @@ export const InviteScreen = ({ session, onEnterCode }: { session: Session; onEnt
                         <LoginOptions session={session} />
                     </>
                 )}
+                <p className="hint">Private chats are not end-to-end encrypted, so better not share any secrets there. <a href="/privacy">Privacy</a></p>
             </Card>
-            <Card><CodeForm onEnter={onEnterCode} /></Card>
         </Screen>
     );
 };

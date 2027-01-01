@@ -1,6 +1,6 @@
 import { onDisconnect, onValue, ref, remove, set as write } from 'firebase/database';
 import { auth, db } from './client';
-import { live } from './live';
+import { live } from '../live';
 
 /** The uids of everyone who has the messenger open. */
 export const onlineUsers = live<ReadonlySet<string>>(new Set(), set =>

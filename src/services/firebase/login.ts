@@ -1,6 +1,7 @@
 import { GoogleAuthProvider, signInWithCredential, signInWithCustomToken, signInWithPopup, signOut } from 'firebase/auth';
 import { anilistLogin, deleteAccount } from './calls';
 import { auth, usesEmulators } from './client';
+import { forgetDevice } from './notifications';
 import { announcePresence, withdrawPresence } from './presence';
 
 // Public. Keep in sync with functions/.env.aniapps-40fe8.
@@ -63,11 +64,13 @@ export const finishAnilistLogin = async (params: URLSearchParams) => {
 export const suggestedName = () => sessionStorage.getItem(NAME_KEY) ?? '';
 
 export const logout = async () => {
+    await forgetDevice();
     withdrawPresence();
     await signOut(auth);
 };
 
 export const deleteOwnAccount = async () => {
+    await forgetDevice();
     await deleteAccount({});
     await signOut(auth);
 };

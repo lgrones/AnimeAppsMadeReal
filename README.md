@@ -29,5 +29,5 @@ pnpm test:e2e        # Chromium, Firefox and WebKit, with both terminals above r
 
 ## Moderate it
 
-Admins are listed in the database under `admins/<uid>: true`. Add yourself in the Firebase console, then open `/admin`.
+Admins are listed in the database under `admins/<uid>: true`. Add yourself in the Firebase console, then open `/admin`. There you can also remove public messages that nobody reported.
 The word lists are in `functions/src/domain/blockedWords.ts`.

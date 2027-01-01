@@ -13,6 +13,7 @@ import { Account, Chat } from '@services/firebase';
 import { Conversation } from './Conversation';
 import styles from './Messenger.module.css';
 import { Stars } from './Stars';
+import { useLinkedChat } from './useLinkedChat';
 import { useKeyboardInset } from './useKeyboardInset';
 import { useMarkRead } from './useMarkRead';
 import { usePendingInvite } from './usePendingInvite';
@@ -48,6 +49,8 @@ export const Messenger = () => {
         if (ownUid) open({ kind: 'private', by: ownUid, partner: selected });
     };
 
+    useLinkedChat(chats, writeTo);
+
     const selectFairy = (selected: Fairy) => {
         setFairy(selected);
         localStorage.setItem(FAIRY_KEY, selected);
@@ -62,9 +65,9 @@ export const Messenger = () => {
             <Stars />
             {place.kind === 'tab' ? (
                 <div className={styles['page']}>
-                    {place.tab === 'chats' && <ChatsScreen session={session} chats={chats} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} />}
-                    {place.tab === 'invite' && <InviteScreen session={session} onEnterCode={setInvite} />}
-                    {place.tab === 'you' && <YouScreen session={session} fairy={fairy} />}
+                    {place.tab === 'chats' && <ChatsScreen session={session} chats={chats} onlineCount={onlineUsers.size} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={setInvite} />}
+                    {place.tab === 'invite' && <InviteScreen session={session} />}
+                    {place.tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
                     <TabBar current={place.tab} unread={unread} onSwitch={switchTab} />
                 </div>
             ) : (

@@ -9,10 +9,13 @@
     overflow-wrap: anywhere;
 }
 
-
 .card > p { white-space: pre-line; }
 .card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-size: 0.85rem; }
-.card footer { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
-.card footer button { padding: 0.3rem 0.7rem; background: var(--glass-dense); color: #fff; font-size: 0.85rem; }
-.card footer button:global(.danger) { color: var(--alert); }
+.card footer { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+
+/* Light on the color of the fairy. Dark glass would be heavier than the message. */
+.card footer button { padding: 0.3rem 0.9rem; border-color: transparent; background: #ffffffb3; color: var(--ink); font-size: 0.85rem; }
+.card footer button:hover:not(:disabled) { border-color: transparent; background: #fff; }
+.card footer button:global(.danger) { color: #a01f24; }
+.card footer button:disabled { opacity: 1; background: #ffffff66; }
 .card > p[role='alert'] { width: fit-content; margin-top: 0.4rem; padding: 0.2rem 0.7rem; border-radius: 0.4rem; background: var(--glass-dense); }

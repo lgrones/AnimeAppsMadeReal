@@ -2,8 +2,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: var(--avatar, 2.75rem);
+    height: var(--avatar, 2.75rem);
     padding: 0.2rem;
     border: 2px solid var(--edge);
     border-radius: 50%;

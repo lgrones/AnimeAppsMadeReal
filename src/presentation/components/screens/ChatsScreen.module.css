@@ -14,11 +14,22 @@
     text-align: left;
 }
 
-.public { --from: #bdfbd4; --to: #86e3fe; }
+/* Always there and where everybody meets, so it is the biggest. */
+.public { --from: #bdfbd4; --to: #86e3fe; --avatar: 3.75rem; gap: 0.9rem; padding-block: 0.45rem; padding-left: 0.45rem; font-size: 1.2rem; }
 
-.about { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.about { display: grid; flex: 1; min-width: 0; line-height: 1.5; }
 .about > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .about > :last-child { font-size: 0.85rem; }
+.public .about > :last-child { font-size: 0.95rem; }
+
+.title { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
+
+/* The same dot as at the top of a chat, only darker for the light band. */
+.online { display: flex; flex: none; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+.online::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #14803f; }
 
 /* The edge keeps it visible on a band that is just as pink. */
 .unread { flex: none; box-shadow: 0 0 0 2px var(--edge); }
+
+/* Glass keeps it readable on the sky, but it is only a side note. */
+.hint { justify-self: center; padding: 0.35rem 0.9rem; border-radius: 1rem; background: var(--glass); color: var(--soft); font-size: 0.85rem; text-align: center; text-wrap: balance; }

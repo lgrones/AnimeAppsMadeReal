@@ -12,7 +12,7 @@ export const Avatar = ({ of }: Props) => {
     if (of === null || of === 'everyone') {
         const Icon = of ? UsersRound : UserRound;
 
-        return <span className={styles['avatar']} data-everyone={of !== null} aria-hidden="true"><Icon size={22} /></span>;
+        return <span className={styles['avatar']} data-everyone={of !== null} aria-hidden="true"><Icon size="50%" /></span>;
     }
 
     const { icon, badge } = Fairy.look(of);

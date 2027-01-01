@@ -2,7 +2,7 @@ import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { onValue, ref } from 'firebase/database';
 import type { Session } from '@domain/session';
 import { auth, db } from './client';
-import { live } from './live';
+import { live } from '../live';
 import { announcePresence } from './presence';
 
 type Member = Extract<Session, { kind: 'member' }>;

@@ -25,6 +25,7 @@ export const MessageCard = ({ message, room, session, onWriteTo, onRemoved }: Pr
     const isMember = session.kind === 'member';
     const isOwn = isMember && session.uid === message.uid;
     const { id, uid, name, fairy } = message;
+    const canRemove = isMember && session.isAdmin && !isOwn && !room.isPrivate;
     const canWriteTo = !isOwn && !room.isPrivate && Session.canWrite(session) && Message.hasAccount(message);
 
     return (
@@ -40,12 +41,13 @@ export const MessageCard = ({ message, room, session, onWriteTo, onRemoved }: Pr
                     {canWriteTo && onWriteTo && (
                         <button type="button" onClick={() => onWriteTo({ uid, name, fairy })}>Write privately</button>
                     )}
-                    {!isOwn && !session.isBanned && (
+                    {/* Admins don't have to report to themselves. */}
+                    {!isOwn && !session.isBanned && !canRemove && (
                         <button type="button" disabled={isBusy || isReported} onClick={() => run(() => room.reportMessage(id), () => setIsReported(true))}>
                             {isReported ? 'Reported, thank you' : 'Report'}
                         </button>
                     )}
-                    {!isOwn && !room.isPrivate && session.isAdmin && (
+                    {canRemove && (
                         <ConfirmButton label="Remove" question="Really remove?" disabled={isBusy} onConfirm={() => run(() => Moderation.run({ action: 'remove', id }), onRemoved)} />
                     )}
                 </footer>

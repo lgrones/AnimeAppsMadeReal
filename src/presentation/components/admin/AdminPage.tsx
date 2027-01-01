@@ -14,7 +14,21 @@ const PLACES: Record<ReportedMessage['place'], string> = {
     private: 'from a private chat',
 };
 
-const Queue = () => {
+/** Every public message, for what nobody has reported. The cards offer to remove them. */
+const PublicMessages = ({ session }: { session: Session }) => {
+    const { messages, hasOlder } = useLive(Chat.publicRoom.feed);
+
+    return (
+        <section className={styles['section']}>
+            <h2>Public chat</h2>
+            {messages?.length === 0 && <p>No messages yet.</p>}
+            {messages?.toReversed().map(message => <MessageCard key={message.id} message={message} room={Chat.publicRoom} session={session} />)}
+            {hasOlder && <button type="button" onClick={Chat.publicRoom.loadOlder}>Show older messages</button>}
+        </section>
+    );
+};
+
+const Queue = ({ session }: { session: Session }) => {
     const reported = useLive(Moderation.reportedMessages);
     const bans = useLive(Moderation.bans);
     const isPaused = useLive(Moderation.isPaused);
@@ -26,7 +40,7 @@ const Queue = () => {
         <>
             {error && <p className="error" role="alert">{error}</p>}
             <section className={styles['section']}>
-                <h2>Chat</h2>
+                <h2>Writing</h2>
                 <p>{isPaused ? 'Paused. Only you can write.' : 'Open. Everyone who is logged in can write.'}</p>
                 <button type="button" disabled={isBusy} onClick={() => act({ action: isPaused ? 'resume' : 'pause' })}>
                     {isPaused ? 'Open the chat again' : 'Pause the chat'}
@@ -43,7 +57,7 @@ const Queue = () => {
                         <div className={styles['actions']}>
                             <button type="button" disabled={isBusy} onClick={() => act({ action: 'keep', id: message.id })}>Keep</button>
                             <ConfirmButton label="Remove" question="Really remove?" disabled={isBusy} onConfirm={() => act({ action: 'remove', id: message.id })} />
-                            <ConfirmButton label={`Ban ${message.name}`} question="Ban and remove all their messages?" disabled={isBusy} onConfirm={() => act({ action: 'ban', id: message.uid })} />
+                            <ConfirmButton label={<>Ban<span className="visually-hidden"> {message.name}</span></>} question="Ban and remove all their messages?" disabled={isBusy} onConfirm={() => act({ action: 'ban', id: message.uid })} />
                         </div>
                     </div>
                 ))}
@@ -58,6 +72,7 @@ const Queue = () => {
                     </div>
                 ))}
             </section>
+            <PublicMessages session={session} />
         </>
     );
 };
@@ -67,5 +82,5 @@ export const AdminPage = () => {
     if (session.kind === 'loading') return <p>Loading…</p>;
     if (session.kind === 'guest' || !session.isAdmin) return <p>This page is only for the admin. <a href="/">Back to the messenger</a></p>;
 
-    return <Queue />;
+    return <Queue session={session} />;
 };

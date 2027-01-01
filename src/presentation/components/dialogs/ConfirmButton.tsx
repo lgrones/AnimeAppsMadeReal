@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 interface Props {
-    label: string;
+    label: ReactNode;
     question: string;
     disabled?: boolean;
     onConfirm: () => void;

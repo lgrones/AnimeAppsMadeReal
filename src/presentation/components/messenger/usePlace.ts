@@ -40,6 +40,12 @@ const switchTab = (tab: Tab) => {
     announce();
 };
 
+/** For links that lead into the app. They take the place of the address they came with. */
+export const startAt = (place: Place) => {
+    history.replaceState({ view: { place, hasParent: false } }, '', location.pathname);
+    announce();
+};
+
 /** Leads to where a chat was opened from. That is the list of chats if the visit began in this chat. */
 const back = () => {
     if (read().hasParent) history.back();

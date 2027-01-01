@@ -407,6 +407,8 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     // Togo sees that something is waiting, but nothing of it in the public chat.
     await expect(togo.getByRole('button', { name: 'Back, 1 unread' })).toBeVisible();
     await expect(arc(togo, first)).toHaveCount(0);
+    await goTo(togo, 'Chats');
+    await expect(togo.getByRole('button', { name: /^Public chat/ })).toContainText(/[2-9]\d* online|1\d+ online/);
     await openChat(togo, /Fuu.*1 unread/);
     await expect(arc(togo, first)).toBeAttached();
     await send(togo, answer);
@@ -475,7 +477,8 @@ test('an invitation link leads through the login into a private chat', async ({ 
     for (const text of texts) await expect(arc(fuu, text)).toBeAttached();
 
     // The same as a typed code, and only once per person.
-    await goTo(togo, 'Invite');
+    await goTo(togo, 'Chats');
+    await togo.getByRole('button', { name: 'Enter a code' }).click();
     await togo.getByLabel('Code or link').fill('abcd');
     await togo.getByRole('button', { name: 'Continue' }).click();
     await expect(togo.getByRole('alert')).toBeVisible();
@@ -525,4 +528,91 @@ test('logging out and deleting the account', async ({ page }) => {
     await page.getByRole('button', { name: 'Delete account and all your messages?' }).click();
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     expect(await uidOf(text)).toBe('');
+});
+
+test('the admin removes a message that nobody reported', async ({ page, browser }) => {
+    const [author, text, adminText] = [await logInAs(browser, 'Fuu'), unique('off topic'), unique('admin again')];
+
+    await send(author, text);
+    await logIn(page, 'Boss');
+    await send(page, adminText);
+    await fetch(`http://127.0.0.1:9000/admins/${await uidOf(adminText)}.json?ns=demo-aniapps-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
+    await page.goto('/admin');
+
+    // The page around the list is an article too.
+    const entry = page.getByRole('article').getByRole('article').filter({ hasText: text });
+
+    await entry.getByRole('button', { name: 'Remove' }).click();
+    await entry.getByRole('button', { name: 'Really remove?' }).click();
+    await expect(entry).toHaveCount(0);
+    await expect(arc(author, text)).toHaveCount(0);
+    expect(await uidOf(text)).toBe('');
+});
+
+test('About and Privacy lead back to where they were opened', async ({ page }) => {
+    await page.goto('/');
+    await goTo(page, 'You');
+
+    for (const name of ['Privacy', 'About']) {
+        const entries = await page.evaluate(() => history.length);
+
+        await page.getByRole('region', { name: 'You' }).getByRole('link', { name }).click();
+        await page.getByRole('link', { name: 'Back to the messenger' }).click();
+        await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible();
+
+        // Going back must not add entries of its own.
+        expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(entries + 1);
+    }
+
+    // Without a place to go back to, it still leads to the messenger.
+    await page.goto('about:blank');
+    await page.goto('/privacy');
+    await page.getByRole('link', { name: 'Back to the messenger' }).click();
+    await expect(page.getByRole('heading', { name: 'Public chat' })).toBeVisible();
+});
+
+test('the fairy chosen on the You screen writes the messages, also after a reload', async ({ page }) => {
+    await logIn(page, 'Fuu');
+    await goTo(page, 'You');
+
+    for (const name of ['Togo', 'Itsuki']) await page.getByRole('button', { name: `Write with ${name}'s fairy` }).click();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: "Write with Itsuki's fairy" })).toHaveAttribute('aria-pressed', 'true');
+    await goTo(page, 'Chats');
+    await page.getByRole('button', { name: /^Public chat/ }).click();
+    await expect(page.getByRole('button', { name: 'Choose a fairy' }).locator('img')).toHaveAttribute('src', /Kodama/);
+});
+
+test('only phones offer to add the messenger to the home screen', async ({ page, isMobile }) => {
+    await page.goto('/');
+    await goTo(page, 'You');
+    await expect(page.getByRole('link', { name: 'Privacy' }).last()).toBeVisible();
+
+    const button = page.getByRole('button', { name: 'Add to home screen' });
+
+    if (!isMobile) return expect(button).toHaveCount(0);
+
+    await button.click();
+    await expect(page.getByRole('dialog', { name: 'Add to home screen' }).getByRole('listitem').first()).toBeVisible();
+});
+
+test('a link from a notification opens the private chat, with the list behind it', async ({ page: fuu, browser }) => {
+    const togo = await logInAs(browser, 'Togo');
+    const hello = unique('hello there');
+
+    await send(togo, hello);
+    await logIn(fuu, 'Fuu');
+    await fuu.getByRole('button', { name: 'Open history' }).click();
+    await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
+    await fuu.getByRole('textbox', { name: 'Message' }).fill('psst');
+    await fuu.getByRole('button', { name: 'Send' }).click();
+    await expect(fuu.getByText('Waiting for Togo to answer…')).toBeVisible();
+
+    await fuu.goto('about:blank');
+    await fuu.goto(`/#chat=${await uidOf(hello)}`);
+    await expect(fuu.getByRole('heading', { name: 'Togo' })).toBeVisible();
+    expect(fuu.url()).not.toContain('chat=');
+    await fuu.goBack();
+    await expect(fuu.getByRole('heading', { name: 'Chats' })).toBeVisible();
 });

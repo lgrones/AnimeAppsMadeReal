@@ -1,7 +1,7 @@
 import { type DataSnapshot, limitToLast, onValue, orderByKey, query, ref } from 'firebase/database';
 import type { Message } from '@domain/message';
 import { db } from './client';
-import { type Live, live } from './live';
+import { type Live, live } from '../live';
 
 const PAGE = 40;
 

@@ -1,7 +1,7 @@
 import { type DataSnapshot, onValue, ref, set as write } from 'firebase/database';
 import { PrivateChat } from '@domain/privateChat';
 import { db } from './client';
-import { type Live, live } from './live';
+import { type Live, live } from '../live';
 
 const toChat = (snapshot: DataSnapshot): PrivateChat => {
     const { uid, name, fairy, last, since, unread, isWaiting, isBlocked } = snapshot.val();

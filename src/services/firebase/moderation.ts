@@ -1,7 +1,7 @@
 import { get, onValue, ref } from 'firebase/database';
 import type { Message } from '@domain/message';
 import { db } from './client';
-import { live } from './live';
+import { live } from '../live';
 import { toMessages } from './messages';
 
 export interface ReportedMessage {
