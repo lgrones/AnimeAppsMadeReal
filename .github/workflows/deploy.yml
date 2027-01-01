@@ -1,0 +1,45 @@
+# Puts main on the live site. It doesn't test again: main only takes pull requests that were up to date and passed every check.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One after another, so no deploy is cut off.
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    name: Deploy
+    # Skipped until the access is set up, see the README.
+    if: vars.DEPLOY_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment:
+      name: production
+      url: https://www.aniapps.dev
+
+    permissions:
+      contents: read
+      # Google checks with this that it is really this repository asking. So there is no key that could leak.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/firebase
+
+      - run: pnpm build
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.DEPLOY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_ACCOUNT }}
+
+      # All at once, because they belong together. Without --force, it stops instead of deleting functions that are gone here.
+      - run: firebase deploy --project aniapps-40fe8 --only database,functions,hosting --non-interactive

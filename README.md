@@ -56,7 +56,7 @@ GitHub runs all of them for every pull request.
 
 ## Deploy
 
-Merging into `main` deploys the site, the functions and the database rules, once all tests have passed there too.
+Merging into `main` deploys the site, the functions and the database rules. Nobody can push there directly, and a pull request can only be merged once it is up to date and all tests have passed.
 
 The access is set in the repository variables `DEPLOY_ACCOUNT` and `DEPLOY_PROVIDER`. Without them, nothing is deployed. The functions find their secrets in Google's Secret Manager, so GitHub never sees them.
 
