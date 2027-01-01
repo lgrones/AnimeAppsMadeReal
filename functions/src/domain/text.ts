@@ -1,7 +1,7 @@
 import { hasBlockedWord } from './blockedWords.js';
 
 // Keep in sync with src/domain/message.ts of the website.
-const MAX_MESSAGE = 160;
+const MAX_MESSAGE = 500;
 const MAX_NAME = 20;
 /** More would let a few characters cover the whole screen. */
 const MAX_LINES = 5;

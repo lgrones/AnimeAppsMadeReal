@@ -10,6 +10,8 @@ const TEXT_SIZE = 12;
 const LINE_HEIGHT = 14;
 const PADDING = 5;
 const LEFT_MARGIN = 2;
+/** Longer messages end with an ellipsis. A tap shows them in full. */
+const MAX_LINES = 6;
 const SMALLEST_SCALE = 0.8;
 /** The author's name follows the last line, after a wide space. */
 const NAME_GAP = '\u2003';
@@ -30,6 +32,8 @@ export interface TextLayout {
 export interface Arc {
     message: Message;
     lines: string[];
+    /** Whether there is more text than these lines. */
+    isCut: boolean;
     scale: number;
     thickness: number;
 }
@@ -61,10 +65,15 @@ export interface Point {
     y: number;
 }
 
-const wrapped = (message: Message, scale: number, width: number, measure: Measure): Arc => {
-    const lines = ArcText.wrapEvenly(message.text, width / scale, measure);
+/** Ends with an ellipsis, in place of a comma or period. */
+const withEllipsis = (line: string): string => `${line.replace(/[\s.,;:…、。]+$/u, '')}…`;
 
-    return { message, lines, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
+const wrapped = (message: Message, scale: number, width: number, measure: Measure, maxLines = MAX_LINES): Arc => {
+    const all = ArcText.wrapEvenly(message.text, width / scale, measure);
+    const isCut = all.length > maxLines;
+    const lines = isCut ? [...all.slice(0, maxLines - 1), withEllipsis(all[maxLines - 1] ?? '')] : all;
+
+    return { message, lines, isCut, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
 };
 
 /** Whether no line reaches the top edge. */
@@ -80,11 +89,12 @@ const fits = (arc: PlacedArc, measure: Measure, name = ''): boolean =>
  * of them, but not two. The name should fit as well, if possible.
  */
 const fitNextToHub = (widest: Arc, text: TextLayout, measure: Measure): Arc | undefined => {
-    const { message, scale, lines } = widest;
+    const { message, scale, lines, isCut } = widest;
 
     const candidates = NARROWER
-        .map(share => wrapped(message, scale, text.maxWidth * share, measure))
-        .filter(arc => arc.lines.length <= lines.length + 1);
+        .map(share => wrapped(message, scale, text.maxWidth * share, measure, isCut ? MAX_LINES : MAX_LINES + 1))
+        // Nothing gets cut only because it stands next to the hub.
+        .filter(arc => arc.isCut === isCut && arc.lines.length <= lines.length + 1);
 
     const fitting = (name: string) =>
         candidates.find(arc => fits({ ...arc, outerRadius: text.hubRadius + arc.thickness }, measure, name));

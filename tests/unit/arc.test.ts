@@ -61,6 +61,31 @@ describe('wrapping', () => {
     });
 });
 
+describe('long messages', () => {
+    const text = { scale: 1, maxWidth: 280, maxRadius: 480, hubRadius: 170 };
+    const create = (content: string) => Arc.create(message('m', content), text, measure);
+
+    test.each(['word, '.repeat(83), 'これから仲良く、'.repeat(60), 'a'.repeat(Message.MAX_LENGTH)])('end with an ellipsis: %s', content => {
+        const { lines, isCut } = create(content);
+
+        expect(isCut).toBe(true);
+        expect(lines).toHaveLength(6);
+        expect(lines.at(-1)).toMatch(/[^\s,、]…$/u);
+
+        const shown = lines.join('').slice(0, -1).replaceAll(' ', '');
+
+        expect(content.replaceAll(' ', '').startsWith(shown)).toBe(true);
+    });
+
+    test('everything that fits stays as it is', () => {
+        const content = "I pray that this'll get better and actually get more accurate because I really love the anime and the design is really cool! ヾ(≧▽≦*)o I BELIEVE IN YOU!";
+        const { lines, isCut } = create(content);
+
+        expect(isCut).toBe(false);
+        expect(lines.join('').replaceAll(' ', '')).toBe(content.replaceAll(' ', ''));
+    });
+});
+
 describe('stacking', () => {
     test('arcs touch each other and the newest stays clear of the fairies', () => {
         const placed = Arc.stack(arcs, 190, 480);

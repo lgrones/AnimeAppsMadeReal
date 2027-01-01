@@ -1,7 +1,7 @@
 import type { Fairy } from './fairy';
 
 // Keep in sync with functions/src/domain/text.ts.
-const MAX_LENGTH = 160;
+const MAX_LENGTH = 500;
 
 /** From this many left on, writers see how many that are. */
 const COUNT_FROM = 41;

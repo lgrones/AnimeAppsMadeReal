@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { Message } from '@domain/message';
 import { Text } from '../../functions/src/domain/text';
 
 test.each([
@@ -16,10 +17,10 @@ test.each([
     ['死ね', 'blocked-word'], ['チンコ', 'blocked-word'], ['ﾁﾝｺ', 'blocked-word'], ['ち ん こ', 'blocked-word'], ['ぶっ殺す', 'blocked-word'],
     ['fu\u200Bck', 'blocked-word'],
     ['see https://evil.example', 'link'], ['go to evil.com now', 'link'], ['discord.gg/abc', 'link'], ['Y.com', 'link'], ['t.me/abc', 'link'], ['youtu.be/dQw4', 'link'], ['evil.ai', 'link'], ['evil.zip/x', 'link'], ['evil (dot) com', 'link'],
-    ['   \u200B ', 'empty'], ['a'.repeat(161), 'too-long'], ['Z̷̢̨̛̛̗a̷̢̨̛̗l̷̢̨̛̗go', 'garbled'],
+    ['   \u200B ', 'empty'], ['a'.repeat(Message.MAX_LENGTH + 1), 'too-long'], ['Z̷̢̨̛̛̗a̷̢̨̛̗l̷̢̨̛̗go', 'garbled'],
 ])('rejects %s', (text, problem) => expect(Text.checkMessage(Text.clean(text))).toBe(problem));
 
-test('counts characters, not UTF-16 units', () => expect(Text.checkMessage('😀'.repeat(160))).toBeNull());
+test('counts characters, not UTF-16 units', () => expect(Text.checkMessage('😀'.repeat(Message.MAX_LENGTH))).toBeNull());
 
 test('messages keep their line breaks, but not empty lines or more than five', () => {
     expect(Text.cleanLines(' one \r\n\n\n two  three ')).toBe('one\ntwo three');
