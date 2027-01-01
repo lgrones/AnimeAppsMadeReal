@@ -14,5 +14,6 @@ runs:
         path: ~/.cache/firebase/emulators
         key: firebase-emulators-15.19.1
 
+    # Without the date, what Firebase depends on could be only minutes old, and this also runs where the site is deployed.
     - shell: bash
-      run: npm install --global firebase-tools@15.19.1
+      run: npm install --global --before=2026-12-20 firebase-tools@15.19.1
