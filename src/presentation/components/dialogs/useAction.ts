@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { type OwnSentences, Refusal } from '@domain/refusal';
+import type { OwnSentences } from '@domain/refusal';
+import { explain } from '@presentation/explain';
 
 /** Runs one action at a time and turns its failure into a sentence. */
 export const useAction = (own?: OwnSentences) => {
@@ -14,7 +15,7 @@ export const useAction = (own?: OwnSentences) => {
             await action();
             onDone?.();
         } catch (reason) {
-            setError(Refusal.explain(reason, own));
+            setError(explain(reason, own));
         } finally {
             setIsBusy(false);
         }

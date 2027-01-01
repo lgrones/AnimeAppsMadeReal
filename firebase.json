@@ -4,6 +4,7 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [{ "source": "/yuuki-yuuna-messenger", "destination": "/", "type": 301 }],
+    "rewrites": [{ "source": "/problem", "function": { "functionId": "problem", "region": "europe-west1" } }],
     "headers": [
       {
         "source": "/_astro/**",

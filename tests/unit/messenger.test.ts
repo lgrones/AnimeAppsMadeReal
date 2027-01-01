@@ -24,6 +24,12 @@ describe('unread public messages', () => {
     });
 });
 
+test('tells an expected "no" from a failure', () => {
+    expect(Refusal.isRefusal(Object.assign(new Error('banned'), { details: { reason: 'banned' } }))).toBe(true);
+    expect(Refusal.isRefusal(new Error('internal'))).toBe(false);
+    expect(Refusal.isRefusal(null)).toBe(false);
+});
+
 test('says how long to wait', () => {
     const refusal = (seconds: number) => Object.assign(new Error('too-fast'), { details: { reason: 'too-fast', seconds } });
 

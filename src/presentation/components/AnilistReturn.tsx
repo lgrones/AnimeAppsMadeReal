@@ -1,5 +1,5 @@
 import { use } from 'react';
-import { Refusal } from '@domain/refusal';
+import { explain } from '@presentation/explain';
 import { Account } from '@services/firebase';
 
 // The code works only once, so this runs once per page load and not once per render.
@@ -9,7 +9,7 @@ const login = Account.finishAnilistLogin(new URLSearchParams(location.search)).t
 
         return null;
     },
-    Refusal.explain,
+    (error: unknown) => explain(error),
 );
 
 /** Where AniList sends people back to after they agreed to the login. */

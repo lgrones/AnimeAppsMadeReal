@@ -1,5 +1,6 @@
 import { get, ref } from 'firebase/database';
 import { saveDevice } from './calls';
+import { Errors } from '../errors';
 import { type Live, live } from '../live';
 import { db, usesEmulators } from './client';
 
@@ -57,7 +58,7 @@ const followed = new Map<string, Live<Topics | null>>();
 /** What is turned on for a member on this device, null until that is known. */
 export const topics = (uid: string): Live<Topics | null> => {
     const found = followed.get(uid) ?? live<Topics | null>(null, set => {
-        const reload = () => loadTopics(uid).then(set, (error: unknown) => console.error('Could not load the notification settings', error));
+        const reload = () => loadTopics(uid).then(set, (error: unknown) => Errors.note('Could not load the notification settings', error));
 
         const follower = { show: set, reload };
 
@@ -133,7 +134,7 @@ export const saveTopics = async (wanted: Topics) => {
 };
 
 /** For logging out. The server forgets devices it can't reach, so a failure here is no reason to stay logged in. */
-export const forgetDevice = () => turnOff().catch((error: unknown) => console.warn('Could not turn off the notifications', error));
+export const forgetDevice = () => turnOff().catch((error: unknown) => Errors.note('Could not turn off the notifications', error));
 
 /** Takes away what is still shown about a chat that has been read. */
 export const clearNotifications = async (chatId: string) => {

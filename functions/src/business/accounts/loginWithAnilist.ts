@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { Refusal } from '../../domain/refusal.js';
 import { Anilist, type AnilistApp } from '../../services/anilist/index.js';
 import { Database } from '../../services/database/index.js';
+import { Errors } from '../../services/sentry/index.js';
 
 /**
  * Asks AniList who the login code belongs to. Never accept an AniList id from the browser instead:
@@ -11,8 +12,9 @@ import { Database } from '../../services/database/index.js';
 export const loginWithAnilist = async (input: { code?: unknown }, app: AnilistApp) => {
     if (typeof input.code !== 'string' || input.code.length > 4_000) throw new Refusal('bad-request');
 
-    const viewer = await Anilist.getViewer(input.code, app).catch((error: unknown) => {
+    const viewer = await Anilist.getViewer(input.code, app).catch(async (error: unknown) => {
         console.error('AniList login failed', error);
+        await Errors.report(error);
 
         throw new Refusal('anilist-failed');
     });

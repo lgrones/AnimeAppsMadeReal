@@ -2,6 +2,7 @@ import { type User, onAuthStateChanged, signInAnonymously, signOut } from 'fireb
 import { onValue, ref } from 'firebase/database';
 import type { Session } from '@domain/session';
 import { auth, db } from './client';
+import { Errors } from '../errors';
 import { live } from '../live';
 import { announcePresence } from './presence';
 
@@ -65,7 +66,7 @@ export const session = live<Session>({ kind: 'loading' }, set => {
         if (!user) {
             // Reading works without an account.
             set({ kind: 'guest' });
-            logInAsGuest().catch((error: unknown) => console.warn('Guest will not count as online', error));
+            logInAsGuest().catch((error: unknown) => Errors.note('Guest will not count as online', error));
 
             return;
         }

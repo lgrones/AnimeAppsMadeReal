@@ -34,6 +34,9 @@ const isReason = (value: unknown): value is RefusalReason => typeof value === 's
 const detailsOf = (error: unknown): { reason?: unknown; seconds?: unknown } =>
     (error instanceof Error && 'details' in error ? (error.details as object | undefined) : null) ?? {};
 
+/** Whether this is an expected "no" and not a failure. */
+const isRefusal = (error: unknown): boolean => isReason(detailsOf(error).reason);
+
 /** "8 seconds" or "3 minutes". */
 const waitLabel = (seconds: number): string => {
     const [count, unit] = seconds < 90 ? [seconds, 'second'] : [Math.ceil(seconds / 60), 'minute'];
@@ -53,4 +56,4 @@ const explain = (error: unknown, own: OwnSentences = {}): string => {
     return isReason(reason) ? (own[reason] ?? SENTENCES[reason]) : 'That did not work. Please check your connection and try again.';
 };
 
-export const Refusal = { explain, SENTENCES };
+export const Refusal = { explain, isRefusal, SENTENCES };

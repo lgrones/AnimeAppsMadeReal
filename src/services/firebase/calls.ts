@@ -6,7 +6,16 @@ import { functions } from './client';
 const call = <Input, Output = null>(name: string) => {
     const callable = httpsCallable<Input, Output>(functions, name);
 
-    return async (input: Input): Promise<Output> => (await callable(input)).data;
+    return async (input: Input): Promise<Output> => {
+        try {
+            return (await callable(input)).data;
+        } catch (error) {
+            // Refusals carry their reason there. All other failures look the same, no matter which function it was.
+            if (error instanceof Error && 'details' in error && error.details) throw error;
+
+            throw new Error(`The function ${name} failed`, { cause: error });
+        }
+    };
 };
 
 export type ModerationAction =

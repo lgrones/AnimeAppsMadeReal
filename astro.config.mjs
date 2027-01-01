@@ -21,7 +21,8 @@ const cssTarget = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'
 export default defineConfig({
     site: 'https://www.aniapps.dev',
     integrations: [react()],
-    vite: { plugins: [mkcert()], server: { proxy: emulators }, build: { cssTarget } },
+    // The source maps are public like the code. Sentry reads them from the site to show where an error happened.
+    vite: { plugins: [mkcert()], server: { proxy: emulators }, build: { cssTarget, sourcemap: true } },
     // Compressing would remove the space between a word and a link on the next line.
     compressHTML: false,
     build: { format: 'file' },

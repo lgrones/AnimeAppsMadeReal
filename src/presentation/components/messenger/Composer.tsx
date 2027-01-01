@@ -2,10 +2,10 @@ import { SendHorizontal } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, type RefObject, type SubmitEvent, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import { Message } from '@domain/message';
-import { Refusal } from '@domain/refusal';
 import { Session } from '@domain/session';
 import { ActionButton } from '@presentation/components/dialogs/ActionButton';
 import { useAction } from '@presentation/components/dialogs/useAction';
+import { explain } from '@presentation/explain';
 import type { Room } from '@services/firebase';
 import styles from './Composer.module.css';
 import { FairyPicker } from './FairyPicker';
@@ -55,7 +55,7 @@ export const Composer = ({ session, room, placeholder, lockReason, onUnlock, fai
             onSent();
         } catch (reason) {
             restore(text);
-            setError(Refusal.explain(reason));
+            setError(explain(reason));
         } finally {
             setIsSending(false);
         }

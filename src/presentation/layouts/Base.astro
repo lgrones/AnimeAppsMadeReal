@@ -68,5 +68,10 @@ const picture = new URL('/assets/share.jpg', Astro.site);
     </head>
     <body>
         <slot />
+        <script>
+            import { Errors } from '@services/errors';
+
+            Errors.start();
+        </script>
     </body>
 </html>

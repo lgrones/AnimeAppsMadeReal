@@ -2,10 +2,11 @@ import { initializeApp } from 'firebase-admin/app';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onValueCreated } from 'firebase-functions/v2/database';
-import { type CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/https';
+import { type CallableRequest, HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { deleteAccount as deleteAccountUseCase } from './business/accounts/deleteAccount.js';
 import { loginWithAnilist } from './business/accounts/loginWithAnilist.js';
 import { saveProfile as saveProfileUseCase } from './business/accounts/saveProfile.js';
+import { forwardReport } from './business/errors/forwardReport.js';
 import { acceptInvite as acceptInviteUseCase } from './business/invites/acceptInvite.js';
 import { createInvite as createInviteUseCase } from './business/invites/createInvite.js';
 import { readInvite as readInviteUseCase } from './business/invites/readInvite.js';
@@ -25,6 +26,10 @@ import { reportPrivateMessage as reportPrivateMessageUseCase } from './business/
 import { sendPrivateMessage as sendPrivateMessageUseCase } from './business/privateChats/sendPrivateMessage.js';
 import type { Caller } from './domain/caller.js';
 import { Refusal } from './domain/refusal.js';
+import { Errors } from './services/sentry/index.js';
+
+// Only set for the live project, so the emulators send nothing.
+Errors.start(process.env['SENTRY_DSN']);
 
 initializeApp();
 
@@ -36,11 +41,17 @@ type Input = Record<string, unknown>;
 const callerOf = ({ auth }: CallableRequest): Caller | null =>
     auth ? { uid: auth.uid, isGuest: auth.token.firebase.sign_in_provider === 'anonymous' } : null;
 
-/** Refusals reach the browser with their reason. Anything else becomes an opaque "internal" error. */
-const refusalToHttp = (error: unknown): never => {
-    if (error instanceof Refusal) throw new HttpsError('failed-precondition', error.reason, { reason: error.reason, ...(error.seconds ? { seconds: error.seconds } : {}) });
+const reportAndThrow = async (error: unknown): Promise<never> => {
+    await Errors.report(error);
 
     throw error;
+};
+
+/** Refusals reach the browser with their reason. Anything else is reported and becomes an opaque "internal" error. */
+const refusalToHttp = async (error: unknown): Promise<never> => {
+    if (error instanceof Refusal) throw new HttpsError('failed-precondition', error.reason, { reason: error.reason, ...(error.seconds ? { seconds: error.seconds } : {}) });
+
+    return reportAndThrow(error);
 };
 
 const endpoint = <T>(useCase: (caller: Caller | null, input: Input) => Promise<T>) =>
@@ -101,17 +112,22 @@ const databaseRegion = process.env['FUNCTIONS_EMULATOR'] === 'true' ? 'us-centra
 
 // These follow the database instead of being part of sending, so nobody has to wait for other people's notifications.
 export const onPublicMessage = onValueCreated({ ref: '/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
-    notifyAboutPublicMessage(data.val(), pushSender()),
+    notifyAboutPublicMessage(data.val(), pushSender()).catch(reportAndThrow),
 );
 
 export const onPrivateMessage = onValueCreated({ ref: '/chats/{chat}/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>
-    notifyAboutPrivateMessage(params.chat, data.val(), pushSender()),
+    notifyAboutPrivateMessage(params.chat, data.val(), pushSender()).catch(reportAndThrow),
 );
 
 export const onReport = onValueCreated({ ref: '/reports/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>
-    notifyAboutReport(params.id, data.val(), pushSender()),
+    notifyAboutReport(params.id, data.val(), pushSender()).catch(reportAndThrow),
 );
 
 export const onPrivateReport = onValueCreated({ ref: '/privateReports/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
-    notifyAboutPrivateReport(data.val(), pushSender()),
+    notifyAboutPrivateReport(data.val(), pushSender()).catch(reportAndThrow),
 );
+
+/** Reached as /problem on the site, see firebase.json. */
+export const problem = onRequest(async (request, response) => {
+    response.status(request.method === 'POST' ? await forwardReport(request.rawBody, process.env['SENTRY_BROWSER_DSN']) : 405).end();
+});

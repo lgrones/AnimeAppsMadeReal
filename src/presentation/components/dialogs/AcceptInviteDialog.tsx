@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Invitation } from '@domain/invite';
 import type { Partner } from '@domain/privateChat';
-import { Refusal } from '@domain/refusal';
 import type { Session } from '@domain/session';
+import { explain } from '@presentation/explain';
 import { Invites } from '@services/firebase';
 import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
@@ -33,7 +33,7 @@ export const AcceptInviteDialog = ({ code, known, session, onAccepted, onClose }
 
         Invites.read({ code }).then(
             found => isCurrent && setInvite(found),
-            (reason: unknown) => isCurrent && setProblem(Refusal.explain(reason)),
+            (reason: unknown) => isCurrent && setProblem(explain(reason)),
         );
 
         return () => { isCurrent = false; };
