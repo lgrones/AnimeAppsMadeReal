@@ -1,4 +1,4 @@
-import { use } from 'react';
+import { Suspense, use } from 'react';
 import { explain } from '@presentation/explain';
 import { Account } from '@services/firebase';
 
@@ -12,9 +12,15 @@ const login = Account.finishAnilistLogin(new URLSearchParams(location.search)).t
     (error: unknown) => explain(error),
 );
 
-/** Where AniList sends people back to after they agreed to the login. */
-export const AnilistReturn = () => {
+// The same as in anilist.astro, where it stands until this has loaded.
+const waiting = <p>Logging you in…</p>;
+
+const Outcome = () => {
     const problem = use(login);
 
-    return problem ? <p role="alert">{problem} <a href="/">Back to the messenger</a></p> : <p>Logging you in…</p>;
+    // Without a problem, the messenger is already loading.
+    return problem ? <p role="alert">{problem} <a href="/">Back to the messenger</a></p> : waiting;
 };
+
+/** Where AniList sends people back to after they agreed to the login. */
+export const AnilistReturn = () => <Suspense fallback={waiting}><Outcome /></Suspense>;
