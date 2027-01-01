@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/assets/logo.webp" alt="" width="72">
+  <img src="public/assets/icons/icon-192.png" alt="" width="96">
   <h1>AniApps</h1>
   <p><em>The messenger from the anime Yuuki Yuuna is a Hero, made real.</em></p>
   <p>
