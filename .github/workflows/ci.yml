@@ -1,4 +1,4 @@
-# Checks every pull request. The tests never reach the live chat. All of these have to pass before merging, see the rules for main on GitHub.
+# Checks every pull request. The tests never reach the live chat. Before merging, "All checks" has to pass, see the rules for main on GitHub.
 name: CI
 
 on: pull_request
@@ -12,8 +12,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: What has changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      needs-tests: ${{ steps.changes.outputs.needs-tests }}
+
+    steps:
+      # GitHub checks out the pull request merged into main. The commit before that is main itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changes
+        run: |
+          answer=$(scripts/needs-tests.sh)
+          echo "needs-tests=$answer" | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: Lint, types, unit tests and build
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -29,6 +50,8 @@ jobs:
 
   backend:
     name: Database rules and functions
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -41,6 +64,8 @@ jobs:
 
   browsers:
     name: Browser tests (${{ matrix.browser }})
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -75,3 +100,17 @@ jobs:
             dev.log
             *-debug.log
           retention-days: 7
+
+  # The only one that main waits for. It also passes when the tests were skipped because nothing needs them.
+  all:
+    name: All checks
+    needs: [changes, check, backend, browsers]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+      - run: echo "Nothing failed."
