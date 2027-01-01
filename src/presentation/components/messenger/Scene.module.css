@@ -17,6 +17,9 @@
 
 .arc { cursor: pointer; }
 
+/* On iPhones, text takes taps in the whole box around it. On a curve, that box reaches far into the next message. */
+.layer text { pointer-events: none; }
+
 .line { fill: #1f2426; stroke: #fff; stroke-width: 2px; paint-order: stroke; stroke-linejoin: round; }
 
 /* The anime has no names, because there every fairy has only one owner. */
