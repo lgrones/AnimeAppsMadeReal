@@ -1,0 +1,13 @@
+/* One sheet of glass with the parts of this screen next to each other. */
+.parts { display: grid; grid-auto-columns: minmax(0, auto); grid-auto-flow: column; gap: 0.2rem; padding: 0.2rem; border: 2px solid var(--edge); border-radius: 99px; background: var(--glass); }
+.parts button { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.4rem; padding: 0 0.5rem; border: 0; background: none; font-size: var(--text-small); }
+.parts button:hover { background: #ffffff1f; }
+.parts button[aria-pressed='true'] { background: var(--mint); color: var(--ink); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+/* All the same width. */
+.report .actions > button { flex: 1 0 auto; }
+
+.banned { justify-content: space-between; overflow-wrap: anywhere; }
+
+.messages { display: grid; gap: 0.6rem; }

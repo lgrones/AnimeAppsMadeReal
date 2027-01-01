@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
 import { useAction } from './useAction';
@@ -19,17 +19,17 @@ export interface Question {
 export const ConfirmDialog = ({ title, children, action, cancel = 'Cancel', onConfirm, onClose }: Question & { onClose: () => void }) => {
     const { run, isBusy, error } = useAction();
     // The dialog may open right where the pointer is, so a double-click would already press one of the buttons.
-    const isSettled = useSettled();
+    const isMeant = useSettled();
 
-    const confirm = async () => {
-        if (isSettled) await run(onConfirm, onClose);
+    const confirm = async (event: MouseEvent) => {
+        if (isMeant(event)) await run(onConfirm, onClose);
     };
 
     return (
         <Dialog title={title} onClose={onClose}>
             {children}
             <ActionButton className="danger" disabled={isBusy} onClick={confirm}>{action}</ActionButton>
-            <button type="button" disabled={isBusy} onClick={() => isSettled && onClose()}>{cancel}</button>
+            <button type="button" disabled={isBusy} onClick={event => isMeant(event) && onClose()}>{cancel}</button>
             {error && <p className="error" role="alert">{error}</p>}
         </Dialog>
     );

@@ -2,11 +2,12 @@
 .bar {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     flex: none;
     align-items: center;
     height: calc(var(--bar) + var(--safe-bottom));
-    padding: 0 0.4rem var(--safe-bottom);
+    padding: 0 calc(0.4rem + var(--safe-right)) var(--safe-bottom) calc(0.4rem + var(--safe-left));
     border-top: 2px solid var(--edge);
     background: var(--glass);
 }

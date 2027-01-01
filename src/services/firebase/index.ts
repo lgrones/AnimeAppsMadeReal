@@ -2,7 +2,7 @@ import './emulatorSocket';
 import { acceptInvite, blockUser, createInvite, moderate, readInvite, saveProfile } from './calls';
 import { inbox, markRead, mute } from './inbox';
 import {
-    deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
+    deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, hasGoogleLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
 } from './login';
 import { bans, isPaused, reportedMessages } from './moderation';
 import { clearNotifications, isBlocked, isSupported, saveTopics, topics } from './notifications';
@@ -15,7 +15,7 @@ export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser,
 export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 
 export const Account = {
-    session, hasAnilistLogin, loginWithGoogle, startAnilistLogin, finishAnilistLogin, loginAsTestUser, suggestedName, logout,
+    session, hasAnilistLogin, hasGoogleLogin, loginWithGoogle, startAnilistLogin, finishAnilistLogin, loginAsTestUser, suggestedName, logout,
     saveProfile, remove: deleteOwnAccount,
 };
 

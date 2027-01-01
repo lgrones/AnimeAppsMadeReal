@@ -26,7 +26,7 @@
 
 /* With large text, what stands at the side moves below the name. */
 .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.7rem; min-width: 0; }
-.name { flex: 1 1 4rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name { flex: 1 1 4rem; min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 
 /* When the last message came, or how many are here. */
 .side { flex: none; font-size: var(--text-tiny); }
@@ -38,5 +38,5 @@
 /* Keeps its size next to a long name. */
 .muted { flex: none; }
 
-/* The edge keeps it visible on a band that is just as pink. */
-.unread { flex: none; box-shadow: 0 0 0 2px var(--edge); }
+/* Dark like the text on the bands, so that it goes with the colors of all fairies. */
+.unread { flex: none; background: var(--ink); color: #fff; }

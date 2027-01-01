@@ -1,3 +1,4 @@
+import { Message } from '../../domain/message.js';
 import { Refusal } from '../../domain/refusal.js';
 import { Database } from '../../services/database/index.js';
 import { removalOfInvite } from '../invites/removalOfInvite.js';
@@ -7,6 +8,8 @@ import { removalOfAllPrivateChats } from '../privateChats/removalOfAllPrivateCha
 
 export const banUser = async (admin: string, uid: string) => {
     if (uid === admin) throw new Refusal('own-account');
+    // That would remove everything from before there were accounts.
+    if (uid === Message.NO_ACCOUNT) throw new Refusal('bad-request');
 
     const name = (await Database.read<string>(`profiles/${uid}/name`)) ?? 'Unknown';
 

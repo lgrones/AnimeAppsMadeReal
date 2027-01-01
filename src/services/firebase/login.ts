@@ -2,7 +2,7 @@ import { GoogleAuthProvider, signInWithCredential, signInWithCustomToken, signIn
 import { anilistLogin, deleteAccount } from './calls';
 import { auth, usesEmulators } from './client';
 import { forgetDevice } from './notifications';
-import { announcePresence, withdrawPresence } from './presence';
+import { restorePresence, withdrawPresence } from './presence';
 
 // Public. Keep in sync with functions/.env.aniapps-40fe8.
 const CLIENT_ID = '62488';
@@ -16,7 +16,7 @@ const switchAccount = async (login: () => Promise<unknown>) => {
     try {
         await login();
     } catch (error) {
-        if (auth.currentUser) announcePresence(auth.currentUser.uid);
+        restorePresence();
 
         throw error;
     }
@@ -35,6 +35,9 @@ export const loginWithGoogle = async () => {
         throw code === 'auth/popup-blocked' ? Object.assign(new Error('The login window was blocked', { cause: error }), { details: { reason: 'popup-blocked' } }) : error;
     }
 };
+
+/** The emulators only make up accounts, and the button for a test user does that without a second window. */
+export const hasGoogleLogin = !usesEmulators;
 
 /** AniList only sends people back to the real site, so this can't work in dev. */
 export const hasAnilistLogin = !usesEmulators;
@@ -84,6 +87,7 @@ export const logout = async () => {
 export const deleteOwnAccount = async () => {
     await forgetDevice();
     await deleteAccount({});
+    withdrawPresence();
     await signOut(auth);
 };
 

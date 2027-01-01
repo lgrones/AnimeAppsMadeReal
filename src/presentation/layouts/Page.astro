@@ -57,7 +57,7 @@ const { title, isPrivate } = Astro.props;
         align-content: start;
         gap: 0.8rem;
         min-height: 0;
-        padding: 1rem 0.7rem calc(1rem + var(--safe-bottom));
+        padding: 1rem max(0.7rem, (100% - 36rem) / 2) calc(1rem + var(--safe-bottom));
         overflow-y: auto;
         overflow-wrap: break-word;
     }

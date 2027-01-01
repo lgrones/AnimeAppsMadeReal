@@ -40,6 +40,21 @@ const dropInvalidLogin = async (user: User) => {
     }
 };
 
+/** As long as the other tabs take to notice a login in this one. */
+const NOTICE_MS = 1_500;
+
+/**
+ * Guests get an anonymous account, so they count as online. Only one tab at a time: otherwise each of them would
+ * count as somebody else, and a late one could replace the login of a member.
+ */
+const logInAsGuest = () =>
+    navigator.locks.request('guest-login', async () => {
+        if (auth.currentUser) return;
+
+        await signInAnonymously(auth);
+        await new Promise(resolve => { setTimeout(resolve, NOTICE_MS); });
+    });
+
 export const session = live<Session>({ kind: 'loading' }, set => {
     let stopFollowing = () => {};
 
@@ -48,9 +63,9 @@ export const session = live<Session>({ kind: 'loading' }, set => {
         stopFollowing = () => {};
 
         if (!user) {
-            // Guests get an anonymous account, so they count as online. Reading works without it.
+            // Reading works without an account.
             set({ kind: 'guest' });
-            signInAnonymously(auth).catch((error: unknown) => console.warn('Guest will not count as online', error));
+            logInAsGuest().catch((error: unknown) => console.warn('Guest will not count as online', error));
 
             return;
         }

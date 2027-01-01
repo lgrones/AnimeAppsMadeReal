@@ -16,6 +16,7 @@ import { sendMessage as sendMessageUseCase } from './business/messages/sendMessa
 import { moderate as moderateUseCase } from './business/moderation/moderate.js';
 import { notifyAboutPrivateMessage } from './business/notifications/notifyAboutPrivateMessage.js';
 import { notifyAboutPublicMessage } from './business/notifications/notifyAboutPublicMessage.js';
+import { notifyAboutPrivateReport, notifyAboutReport } from './business/notifications/notifyAboutReport.js';
 import { saveDevice as saveDeviceUseCase } from './business/notifications/saveDevice.js';
 import { blockUser as blockUserUseCase } from './business/privateChats/blockUser.js';
 import { deletePrivateMessage as deletePrivateMessageUseCase } from './business/privateChats/deletePrivateMessage.js';
@@ -37,7 +38,7 @@ const callerOf = ({ auth }: CallableRequest): Caller | null =>
 
 /** Refusals reach the browser with their reason. Anything else becomes an opaque "internal" error. */
 const refusalToHttp = (error: unknown): never => {
-    if (error instanceof Refusal) throw new HttpsError('failed-precondition', error.reason, { reason: error.reason });
+    if (error instanceof Refusal) throw new HttpsError('failed-precondition', error.reason, { reason: error.reason, ...(error.seconds ? { seconds: error.seconds } : {}) });
 
     throw error;
 };
@@ -105,4 +106,12 @@ export const onPublicMessage = onValueCreated({ ref: '/messages/{id}', region: d
 
 export const onPrivateMessage = onValueCreated({ ref: '/chats/{chat}/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>
     notifyAboutPrivateMessage(params.chat, data.val(), pushSender()),
+);
+
+export const onReport = onValueCreated({ ref: '/reports/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>
+    notifyAboutReport(params.id, data.val(), pushSender()),
+);
+
+export const onPrivateReport = onValueCreated({ ref: '/privateReports/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
+    notifyAboutPrivateReport(data.val(), pushSender()),
 );

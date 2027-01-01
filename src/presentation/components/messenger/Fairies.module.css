@@ -24,6 +24,9 @@
     transition: scale 0.3s ease-out;
 }
 
+.badge[data-tappable='true'] { pointer-events: auto; cursor: pointer; }
+.badge[data-tappable='true']:active { scale: 0.92; transition-duration: 0.1s; }
+
 .badge img { width: 100%; height: 100%; object-fit: contain; }
 
 /* Rings along the edge: always two white arcs, and a translucent full circle on the active fairy. */
@@ -55,9 +58,10 @@
     color: var(--label);
     font: 800 calc(var(--size) * 0.16 * var(--unit)) / 1.2 'Hero Names';
     white-space: nowrap;
-    -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560;
-    paint-order: stroke fill;
 }
+
+/* The outline is a second name behind the first one. Chrome before 123 can only draw it on top of the letters. */
+.hero::before { content: attr(data-name); position: absolute; inset: 0; z-index: -1; -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560; }
 
 /* The tilt is too small to see. Without it, Firefox moves the fairies in steps of whole pixels. */
 @keyframes float {

@@ -43,7 +43,7 @@ export const saveProfile = call<{ name: string }>('saveProfile');
 
 export const deleteAccount = call<Record<string, never>>('deleteAccount');
 
-export const saveDevice = call<{ subscription: PushSubscriptionJSON; private: boolean; public: boolean }>('saveDevice');
+export const saveDevice = call<{ subscription: PushSubscriptionJSON; private: boolean; public: boolean; reports: boolean }>('saveDevice');
 
 export const moderate = call<ModerationAction>('moderate');
 

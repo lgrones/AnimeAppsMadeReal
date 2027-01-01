@@ -17,7 +17,7 @@ const show = async ({ title, body, tag, url }) => {
 };
 
 const open = async url => {
-    const [client] = (await openWindows()).toSorted((a, b) => Number(b.focused) - Number(a.focused));
+    const [client] = [...(await openWindows())].sort((a, b) => Number(b.focused) - Number(a.focused));
 
     try {
         await client.focus();

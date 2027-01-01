@@ -1,19 +1,19 @@
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, type MouseEvent, useState } from 'react';
 
 interface Props extends Omit<ComponentProps<'button'>, 'onClick'> {
     /** The button shows that it is busy until this is done. */
-    onClick: () => Promise<unknown>;
+    onClick: (event: MouseEvent) => Promise<unknown>;
 }
 
 /** A button for anything that takes a moment. */
 export const ActionButton = ({ onClick, disabled, ...rest }: Props) => {
     const [isRunning, setIsRunning] = useState(false);
 
-    const click = async () => {
+    const click = async (event: MouseEvent) => {
         setIsRunning(true);
 
         try {
-            await onClick();
+            await onClick(event);
         } finally {
             setIsRunning(false);
         }

@@ -8,7 +8,8 @@ export type RefusalReason =
 
 /** An expected "no". The reason reaches the browser, which turns it into a sentence. */
 export class Refusal extends Error {
-    constructor(readonly reason: RefusalReason) {
+    /** `seconds` until it is worth another try, if that is known. */
+    constructor(readonly reason: RefusalReason, readonly seconds?: number) {
         super(reason);
     }
 }

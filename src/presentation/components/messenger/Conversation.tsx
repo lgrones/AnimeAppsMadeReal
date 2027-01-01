@@ -1,14 +1,14 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import type { Fairy } from '@domain/fairy';
 import type { Message } from '@domain/message';
 import { type Partner, PrivateChat } from '@domain/privateChat';
-import type { Session } from '@domain/session';
+import { Session } from '@domain/session';
 import { BlockDialog } from '@presentation/components/dialogs/BlockDialog';
 import { HistoryDialog } from '@presentation/components/dialogs/HistoryDialog';
 import { LoginDialog } from '@presentation/components/dialogs/LoginDialog';
 import { MessageDialog } from '@presentation/components/dialogs/MessageDialog';
 import { useLive } from '@presentation/useLive';
-import type { Room } from '@services/firebase';
+import { Chat, type Room } from '@services/firebase';
 import { ChatHeader } from './ChatHeader';
 import { Composer } from './Composer';
 import styles from './Messenger.module.css';
@@ -27,10 +27,10 @@ interface Props {
     chat: PrivateChat | null;
     /** Whether the list of private chats has arrived. Until then, nobody knows if there is one. */
     isKnown: boolean;
-    /** In all private chats together. */
+    /** In all other chats together. */
     unread: number;
-    /** Who is here right now, null if nobody is. */
-    online: string | null;
+    /** Who is here right now. */
+    online: { label: string; isSomebody: boolean };
     isConnected: boolean;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
@@ -40,10 +40,12 @@ interface Props {
 
 /** One chat with everything that belongs to it. Has to be keyed by room, so that nothing moves on to another chat. */
 export const Conversation = ({ session, room, partner, chat, isKnown, unread, online, isConnected, fairy, onSelectFairy, onBack, onWriteTo }: Props) => {
-    const { messages, hasOlder } = useLive(room.feed);
+    const { messages, hasOlder, isCurrent } = useLive(room.feed);
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const [endId, setEndId] = useState<string | null>(null);
     const [sceneRef, size] = useElementSize();
+
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     const bell = useBell(session, room.isPrivate, chat);
 
@@ -51,7 +53,14 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
 
     const newest = messages?.at(-1);
     const lockReason = chat && PrivateChat.lockReason(chat);
+    const canWrite = Session.canWrite(session) && !lockReason;
     const isEmpty = isKnown && messages?.length === 0;
+
+    /** Whoever picks a fairy wants to write next. */
+    const selectFairy = (selected: Fairy) => {
+        onSelectFairy(selected);
+        inputRef.current?.focus();
+    };
 
     return (
         <>
@@ -63,7 +72,7 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                 isConnected={isConnected}
                 bell={bell}
                 onBack={onBack}
-                onBlock={chat ? () => setDialog({ kind: 'block' }) : undefined}
+                onBlock={chat && !chat.isBlocked ? () => setDialog({ kind: 'block' }) : undefined}
             />
             <div className={styles['scene']} ref={sceneRef}>
                 {size && (
@@ -71,11 +80,13 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                         <Scene
                             size={size}
                             messages={messages ?? []}
+                            isCurrent={isCurrent}
                             endId={endId}
                             onScrollTo={setEndId}
                             onSelectMessage={message => setDialog({ kind: 'message', message })}
                             onOpenHistory={() => setDialog({ kind: 'history' })}
                             onReachOldest={room.loadOlder}
+                            onSelectFairy={canWrite ? selectFairy : undefined}
                         />
                     </Suspense>
                 )}
@@ -86,8 +97,10 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                 room={room}
                 placeholder={partner ? `Write to ${partner.name}` : 'Write a message'}
                 lockReason={lockReason}
+                onUnlock={chat?.isBlocked ? () => Chat.blockUser({ uid: chat.partner.uid, isBlocked: false }) : undefined}
                 fairy={fairy}
-                onSelectFairy={onSelectFairy}
+                inputRef={inputRef}
+                onSelectFairy={selectFairy}
                 onSent={() => setEndId(null)}
                 onLogin={() => setDialog({ kind: 'login' })}
             />

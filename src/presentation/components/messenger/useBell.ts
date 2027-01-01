@@ -6,7 +6,7 @@ import type { Bell } from './BellButton';
 
 /**
  * The bell of the open chat. In the public chat it turns its notifications on and off for this device. A private chat
- * can only be muted, for all devices, so it has no bell as long as this device gets no private notifications anyway.
+ * can only be muted, for all devices. Ringing its bell also turns on private notifications for this device, if need be.
  */
 export const useBell = (session: Session, isPrivate: boolean, chat: PrivateChat | null): Bell | undefined => {
     const uid = session.kind === 'member' ? session.uid : '';
@@ -25,12 +25,15 @@ export const useBell = (session: Session, isPrivate: boolean, chat: PrivateChat 
         };
     }
 
-    if (!chat || !topics.private) return undefined;
+    if (!chat) return undefined;
 
     return {
-        isOn: !chat.isMuted,
+        isOn: topics.private && !chat.isMuted,
         ring: async isOn => {
-            await Chat.mute(uid, chat.id, !isOn);
+            // First, because browsers only ask for permission right after a click.
+            if (isOn && !topics.private) await Notifications.save({ ...topics, private: true });
+            if (isOn && Notifications.isBlocked()) return false;
+            if (chat.isMuted === isOn) await Chat.mute(uid, chat.id, !isOn);
 
             return true;
         },

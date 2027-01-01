@@ -177,6 +177,14 @@ const lineSpace = (arc: PlacedArc, line: number): number => (QUARTER - textAngle
 const linePath = (arc: PlacedArc, line: number): string =>
     pathFrom(textAngle(arc), lineRadius(arc, line));
 
+/** Where a line of this length begins and ends on its ring. */
+const lineEnds = (arc: PlacedArc, line: number, length: number): { start: Point; end: Point } => {
+    const radius = lineRadius(arc, line);
+    const angle = textAngle(arc);
+
+    return { start: pointAt(radius, angle), end: pointAt(radius, Math.min(QUARTER, angle + length / radius)) };
+};
+
 /** The outer edge, right of the round start. */
 const edgePath = (arc: PlacedArc): string => pathFrom(textAngle(arc), arc.outerRadius);
 
@@ -251,5 +259,5 @@ const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, NAME_GAP, create, stack, outerRadiusOf, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineSpace,
+    TEXT_SIZE, NAME_GAP, create, stack, outerRadiusOf, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineEnds, lineSpace,
 };

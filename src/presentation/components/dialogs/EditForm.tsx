@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { Message } from '@domain/message';
 import { Keyboard } from '@presentation/components/messenger/keyboard';
+import { useGrowingField } from '@presentation/components/messenger/useGrowingField';
 import styles from './MessageCard.module.css';
 import { useAction } from './useAction';
 
@@ -24,6 +25,8 @@ export const EditForm = ({ text, draft: kept, onDraft, hasFocus, onSave, onDone 
     const left = Message.MAX_LENGTH - Message.length(draft);
     const canSave = !isBusy && left >= 0 && draft.trim() !== '' && draft.trim() !== text;
 
+    useGrowingField(fieldRef, draft);
+
     useEffect(() => {
         const field = fieldRef.current;
         if (!field || !hasFocus) return;
@@ -45,7 +48,7 @@ export const EditForm = ({ text, draft: kept, onDraft, hasFocus, onSave, onDone 
 
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
         // Only leaves the field. Without this, it would close the whole dialog.
-        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+        if (event.key === 'Escape' && !Keyboard.isComposing(event.nativeEvent)) {
             event.preventDefault();
 
             if (!isBusy) onDone();

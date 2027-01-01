@@ -11,6 +11,8 @@ export interface PushAddress {
 export interface Topics {
     private: boolean;
     public: boolean;
+    /** Messages that were reported. Only for admins. */
+    reports: boolean;
 }
 
 export interface Device extends PushAddress, Topics {

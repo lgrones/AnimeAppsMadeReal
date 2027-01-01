@@ -5,8 +5,10 @@ import type { Invitation } from '@domain/invite';
 import { Message } from '@domain/message';
 import { type Partner, PrivateChat } from '@domain/privateChat';
 import type { Session } from '@domain/session';
+import { Unread } from '@domain/unread';
 import { AddFriendDialog } from '@presentation/components/dialogs/AddFriendDialog';
 import { Avatar } from './Avatar';
+import { ChatsHint } from './ChatsHint';
 import styles from './ChatsScreen.module.css';
 import { Screen } from './Screen';
 
@@ -16,6 +18,7 @@ interface Props {
     chats: PrivateChat[] | null;
     /** How many people are here right now, null without a connection. */
     onlineCount: number | null;
+    publicUnread: number;
     onOpen: (partner: Partner) => void;
     onOpenPublic: () => void;
     onEnterCode: (code: string, invitation: Invitation) => void;
@@ -30,21 +33,12 @@ const bandColors = (fairy: Fairy | null): CSSProperties => {
     return { '--from': from, '--to': to } as CSSProperties;
 };
 
-/** What to do about an empty list, or null if there is nothing to say yet, or nothing to do. */
-const hintFor = (session: Session, chats: PrivateChat[] | null): string | null => {
-    if (session.kind === 'loading' || chats?.length !== 0) return null;
-    if (session.kind === 'guest') return 'Log in to write to someone privately.';
-    if (session.isBanned) return null;
-
-    return session.name === null
-        ? 'Choose a name to write to someone privately.'
-        : 'For a private chat, invite a friend or tap a message in the public chat.';
-};
+const UnreadBadge = ({ count }: { count: number }) =>
+    count > 0 && <span className={`badge ${styles['unread']}`}>{Unread.label(count)}<span className="visually-hidden"> unread</span></span>;
 
 /** The public chat and all private ones. */
-export const ChatsScreen = ({ session, chats, onlineCount, onOpen, onOpenPublic, onEnterCode, onInvite }: Props) => {
+export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, onOpen, onOpenPublic, onEnterCode, onInvite }: Props) => {
     const [isAddingFriend, setIsAddingFriend] = useState(false);
-    const hint = hintFor(session, chats);
 
     const enterCode = (code: string, invitation: Invitation) => {
         setIsAddingFriend(false);
@@ -64,6 +58,7 @@ export const ChatsScreen = ({ session, chats, onlineCount, onOpen, onOpenPublic,
                             </span>
                             <span>Everyone can read along</span>
                         </span>
+                        <UnreadBadge count={publicUnread} />
                     </button>
                 </li>
                 {chats?.map(chat => (
@@ -78,12 +73,12 @@ export const ChatsScreen = ({ session, chats, onlineCount, onOpen, onOpenPublic,
                                 <span>{PrivateChat.preview(chat)}</span>
                             </span>
                             {chat.isMuted && <BellOff className={styles['muted']} size={18} role="img" aria-label="muted" />}
-                            {chat.unread > 0 && <span className={`badge ${styles['unread']}`}>{chat.unread}<span className="visually-hidden"> unread</span></span>}
+                            <UnreadBadge count={chat.unread} />
                         </button>
                     </li>
                 ))}
             </ul>
-            {hint && <p className="note">{hint}</p>}
+            {chats?.length === 0 && <ChatsHint session={session} onInvite={onInvite} />}
             {isAddingFriend && <AddFriendDialog onEnter={enterCode} onInvite={onInvite} onClose={() => setIsAddingFriend(false)} />}
         </Screen>
     );

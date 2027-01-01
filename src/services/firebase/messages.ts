@@ -9,6 +9,8 @@ export interface MessageFeed {
     /** Oldest first. null until the first answer from the server. */
     messages: Message[] | null;
     hasOlder: boolean;
+    /** false while these are only the ones from the last visit, and newer ones may be on their way. */
+    isCurrent: boolean;
 }
 
 /** Ids are created in order of time, so sorting by key sorts by age. */
@@ -34,12 +36,12 @@ export const followMessages = (path: string): PagedFeed => {
 
     let restart = async () => {};
 
-    const feed = live<MessageFeed>({ messages: null, hasOlder: false }, set => {
+    const feed = live<MessageFeed>({ messages: null, hasOlder: false, isCurrent: false }, set => {
         const listen = (onAnswer = () => {}) =>
             onValue(query(ref(db, path), orderByKey(), limitToLast(limit)), snapshot => {
                 const messages = toMessages(snapshot);
 
-                set({ messages, hasOlder: messages.length === limit });
+                set({ messages, hasOlder: messages.length === limit, isCurrent: true });
                 onAnswer();
             });
 
@@ -53,7 +55,10 @@ export const followMessages = (path: string): PagedFeed => {
                 stopPrevious();
             });
 
-        return () => stop();
+        return () => {
+            stop();
+            set({ ...feed.get(), isCurrent: false });
+        };
     });
 
     const loadOlder = async () => {

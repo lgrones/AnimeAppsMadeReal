@@ -62,6 +62,9 @@ const next = (shown: Message[], messages: Message[], endId: string | null, seen:
     return { from, to: merge(target, from, []), duration: isDeletion ? DELETION_MS : SCROLL_MS, isScrolling: !isDeletion };
 };
 
+/** Whoever comes into a chat finds everything in its place. */
+const enter = (messages: Message[]): Step => ({ from: messages, to: messages, duration: 0, isScrolling: false });
+
 /** After scrolling by hand everything is in place already. Only the fairies still move. */
 const rest = (messages: Message[], endId: string): Step => {
     const shown = messages.filter(message => message.id <= endId);
@@ -83,4 +86,4 @@ const merge = (target: Message[], present: Message[], coming: Message[]): Messag
     return target.filter(message => ids.has(message.id));
 };
 
-export const Playback = { next, rest, stepBack };
+export const Playback = { next, enter, rest, stepBack };

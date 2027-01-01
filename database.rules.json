@@ -14,7 +14,10 @@
     },
     "chats": {
       "$chat": {
-        "messages": { ".read": "auth != null && root.child('chats').child($chat).child('members').child(auth.uid).val() === true" }
+        "messages": {
+          ".read": "auth != null && root.child('chats').child($chat).child('members').child(auth.uid).val() === true",
+          ".indexOn": ["uid"]
+        }
       }
     },
     "inbox": {
@@ -47,7 +50,7 @@
       ".indexOn": ["uid"]
     },
     "devices": {
-      ".indexOn": ["uid", "public"],
+      ".indexOn": ["uid", "public", "reports"],
       "$device": { ".read": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)" }
     },
     "reports": { ".read": "auth != null && root.child('admins').child(auth.uid).val() === true" }

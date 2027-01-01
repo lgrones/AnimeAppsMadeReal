@@ -13,7 +13,7 @@
 }
 
 /* isolate: nothing in the scene can cover the composer and what opens above it. */
-.scene { position: relative; flex: 1; min-height: 0; isolation: isolate; }
+.scene { position: relative; flex: 1; min-height: 0; margin: 0 var(--safe-right) 0 var(--safe-left); isolation: isolate; }
 
 /* In the free space next to the disc, where the first message will end. */
 .empty { position: absolute; top: 1rem; right: 0.9rem; max-width: min(50%, 13rem); }

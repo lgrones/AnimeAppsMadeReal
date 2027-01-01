@@ -1,11 +1,20 @@
 /** Returns the width of a text in scene units, at scale 1. */
 export type Measure = (text: string) => number;
 
-const words = new Intl.Segmenter(undefined, { granularity: 'word' });
-const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+/** Firefox before 125 has no segmenter. There, Japanese may break after any character. */
+const splitterFor = (granularity: 'word' | 'grapheme') => {
+    if (!('Segmenter' in Intl)) return (text: string): string[] => Array.from(text);
+
+    const segmenter = new Intl.Segmenter(undefined, { granularity });
+
+    return (text: string): string[] => Array.from(segmenter.segment(text), part => part.segment);
+};
+
+const toWords = splitterFor('word');
+const toCharacters = splitterFor('grapheme');
 
 const splitTooWide = (word: string, maxWidth: number, measure: Measure): string[] =>
-    measure(word) <= maxWidth ? [word] : Array.from(characters.segment(word), part => part.segment);
+    measure(word) <= maxWidth ? [word] : toCharacters(word);
 
 /** Closing punctuation never starts a line, so it is glued to the word before it. */
 const isClosing = (text: string): boolean => /^[\p{Pe}\p{Pf}.,!?:;…、。！？ー～]+$/u.test(text);
@@ -19,7 +28,12 @@ const runsOf = (text: string): string[] => text.split(/(\s+)/).filter(Boolean);
 /** Browsers would break something like ヾ(≧▽≦*)o in the middle. Plain words they keep together by themselves. */
 const staysWhole = (run: string): boolean => /[^\s\p{Script=Latin}\p{N}\p{P}]/u.test(run) && !isJapanese(run);
 
-const splitRun = (run: string): string[] => (isJapanese(run) ? Array.from(words.segment(run), part => part.segment) : [run]);
+const EMOJI = /((?:(?:\p{Emoji_Presentation}|\p{Emoji}[\uFE0F\p{Emoji_Modifier}])(?:\uFE0F|\u200D|\u20E3|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}])*)+)/u;
+
+/** Text and the emoji in it, in turns. Starts with text, which may be empty. */
+const splitEmoji = (line: string): string[] => line.split(EMOJI);
+
+const splitRun = (run: string): string[] => (isJapanese(run) ? toWords(run) : [run]);
 
 const piecesOf = (text: string): string[] =>
     runsOf(text).flatMap(splitRun).reduce<string[]>((pieces, piece) => {
@@ -73,4 +87,4 @@ const wrapParagraph = (text: string, maxWidth: number, measure: Measure): string
 const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] =>
     text.split('\n').flatMap(paragraph => wrapParagraph(paragraph, maxWidth, measure));
 
-export const ArcText = { wrap, wrapEvenly, runsOf, staysWhole };
+export const ArcText = { wrap, wrapEvenly, runsOf, staysWhole, splitEmoji };

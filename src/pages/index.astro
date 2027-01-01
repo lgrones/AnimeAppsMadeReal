@@ -13,11 +13,18 @@ import Base from '@presentation/layouts/Base.astro';
             <div class="bottom"></div>
         </div>
     </Messenger>
-    <noscript><p class="note no-script">The messenger needs JavaScript.</p></noscript>
+    {/* Outside of the messenger, which takes everything in it along when it can't start. */}
+    <div class="phone outdated">
+        <Stars />
+        <p class="note in-the-middle">Your browser is too old for the messenger. Please update it, or try another one.</p>
+    </div>
+    <noscript><p class="note in-the-middle">The messenger needs JavaScript.</p></noscript>
 </Base>
 
 <style>
     .bottom { position: absolute; inset: auto 0 0; height: calc(var(--bar) + var(--safe-bottom)); border-top: 2px solid var(--edge); background: var(--glass); }
 
-    .no-script { position: fixed; inset: 45% 0 auto; width: fit-content; margin: 0 auto; }
+    .in-the-middle { position: fixed; inset: 45% 0 auto; width: fit-content; max-width: 18rem; margin: 0 auto; }
+
+    :global(html:not([data-outdated])) .outdated { display: none; }
 </style>

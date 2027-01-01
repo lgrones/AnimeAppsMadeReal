@@ -25,7 +25,7 @@ export const publicRoom: Room = {
     reportMessage: (id, isReported) => reportMessage({ id, isReported }),
 };
 
-const EMPTY: PagedFeed = { feed: live({ messages: [], hasOlder: false }, () => () => {}), loadOlder: async () => {} };
+const EMPTY: PagedFeed = { feed: live({ messages: [], hasOlder: false, isCurrent: true }, () => () => {}), loadOlder: async () => {} };
 
 const privateRooms = new Map<string, Room>();
 

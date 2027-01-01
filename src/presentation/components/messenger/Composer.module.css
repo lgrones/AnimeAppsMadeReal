@@ -7,7 +7,7 @@
     justify-content: center;
     /* Grows with an error above the input. */
     min-height: calc(var(--bar) + var(--safe-bottom));
-    padding: 0.4rem 0 calc(0.4rem + var(--safe-bottom));
+    padding: 0.4rem var(--safe-right) calc(0.4rem + var(--safe-bottom)) var(--safe-left);
     border-top: 2px solid var(--edge);
     background: var(--glass);
     color: #fff;
@@ -35,6 +35,12 @@
 .row { display: flex; align-items: flex-end; gap: 0.8rem; margin: 0 0.7rem; }
 .input { display: flex; flex: 1; align-items: flex-end; min-width: 0; border-radius: 0.4rem; background: var(--field); box-shadow: inset 0 -3px 0 var(--badge); }
 .input:has(.field:focus-visible) { outline: 3px solid var(--badge); box-shadow: none; }
+
+/* Firefox before 121. */
+@supports not selector(:has(a)) {
+    .input:focus-within { outline: 3px solid var(--badge); box-shadow: none; }
+}
+
 /* Grows with its lines, up to six of them. */
 .input .field {
     flex: 1;
@@ -56,7 +62,8 @@
 .field::placeholder { overflow: hidden; color: var(--placeholder); opacity: 1; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Only text, so it doesn't look like something to tap or type into. */
-.notice { display: grid; place-items: center; background: none; color: inherit; }
+.notice { display: flex; align-items: center; justify-content: center; gap: 0.3rem 0.9rem; flex-wrap: wrap; background: none; color: inherit; }
+.notice button { padding: 0.3rem 1rem; font-size: var(--text-small); }
 
 /* The one thing to do here, so it looks like the main button everywhere else. */
 .join { border: 2px solid var(--edge); border-radius: 99px; background: var(--mint); color: var(--ink); }

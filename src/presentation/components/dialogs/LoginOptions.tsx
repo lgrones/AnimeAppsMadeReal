@@ -13,12 +13,14 @@ export const LoginOptions = ({ session, onDone }: { session: Session; onDone?: (
 
     return (
         <>
-            <ActionButton className="primary" disabled={isBusy} onClick={() => run(Account.loginWithGoogle)}>Continue with Google</ActionButton>
+            {Account.hasGoogleLogin && (
+                <ActionButton className="primary" disabled={isBusy} onClick={() => run(Account.loginWithGoogle)}>Continue with Google</ActionButton>
+            )}
             {Account.hasAnilistLogin && (
                 <button type="button" className="primary" disabled={isBusy} onClick={Account.startAnilistLogin}>Continue with AniList</button>
             )}
             {loginAsTestUser && (
-                <ActionButton disabled={isBusy} onClick={() => run(() => loginAsTestUser(crypto.randomUUID()))}>Continue as test user</ActionButton>
+                <ActionButton className="primary" disabled={isBusy} onClick={() => run(() => loginAsTestUser(crypto.randomUUID()))}>Continue as test user</ActionButton>
             )}
             {error && <p className="error" role="alert">{error}</p>}
         </>

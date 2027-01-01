@@ -66,7 +66,7 @@ An Astro site with React, and Firebase behind it. Browsers can't write messages 
 
 ## Moderation
 
-Admins are listed in the database as `admins/<uid>: true`. Add yourself in the Firebase console, then open the page `/admin`.
+Admins are listed in the database as `admins/<uid>: true`. Add yourself in the Firebase console, and the app gets an Admin tab. Notifications about reports can be turned on under You.
 
 Blocked words are in [blockedWords.ts](functions/src/domain/blockedWords.ts).
 

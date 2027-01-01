@@ -10,7 +10,7 @@ interface Props {
 }
 
 export const Dialog = ({ title, onClose, children }: Props) => {
-    const isSettled = useSettled();
+    const isMeant = useSettled();
 
     const open = useCallback((element: HTMLDialogElement | null) => {
         if (element && !element.open) element.showModal();
@@ -25,7 +25,7 @@ export const Dialog = ({ title, onClose, children }: Props) => {
             onClose={event => event.target === event.currentTarget && onClose()}
             // The dialog is filled by what is in it, so a click on the element itself hit the backdrop. The second half
             // of a double-click on what opened the dialog doesn't count.
-            onClick={event => event.target === event.currentTarget && isSettled && onClose()}
+            onClick={event => event.target === event.currentTarget && isMeant(event) && onClose()}
         >
             <header className={styles['header']}>
                 <h2>{title}</h2>

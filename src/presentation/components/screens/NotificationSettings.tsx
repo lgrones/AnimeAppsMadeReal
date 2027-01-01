@@ -7,10 +7,11 @@ import { Notifications, type Topics } from '@services/firebase';
 const TOPICS: { topic: keyof Topics; label: string }[] = [
     { topic: 'private', label: 'Private messages' },
     { topic: 'public', label: 'Public chat' },
+    { topic: 'reports', label: 'Reported messages' },
 ];
 
 /** What this device tells its user about while the messenger is closed. */
-export const NotificationSettings = ({ uid }: { uid: string }) => {
+export const NotificationSettings = ({ uid, isAdmin }: { uid: string; isAdmin: boolean }) => {
     const topics = useLive(Notifications.topics(uid));
     const [isBlocked, setIsBlocked] = useState(Notifications.isBlocked);
     const isMissingFromHomeScreen = useLive(Device.installWay) === 'ios-menu';
@@ -38,7 +39,7 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
     return (
         <>
             <h3>Notifications on this device</h3>
-            {TOPICS.map(({ topic, label }) => (
+            {TOPICS.filter(({ topic }) => topic !== 'reports' || isAdmin).map(({ topic, label }) => (
                 <label key={topic} className="switch">
                     {label}
                     <input

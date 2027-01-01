@@ -1,0 +1,54 @@
+import { expect, type Page, test } from '@playwright/test';
+
+const logIn = async (page: Page) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Log in to write' }).click();
+    await page.getByRole('button', { name: 'Continue as test user' }).click();
+    await page.getByLabel('Display name').fill('Itsuki');
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    return page.getByRole('textbox', { name: 'Message' });
+};
+
+test('the Enter that confirms Japanese characters does not send', async ({ page }) => {
+    const input = await logIn(page);
+
+    await input.fill('にほん');
+    // What Safari sends right after the characters are confirmed.
+    await input.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: false });
+    await page.waitForTimeout(300);
+    await expect(input).toHaveValue('にほん');
+});
+
+test('the field for messages grows with its text and shrinks again', async ({ page }) => {
+    const input = await logIn(page);
+    const height = async () => (await input.boundingBox())?.height ?? 0;
+    const before = await height();
+
+    await input.fill('one two three four five six seven '.repeat(6));
+    await expect.poll(height).toBeGreaterThan(before * 2);
+    await input.fill('');
+    await expect.poll(height).toBe(before);
+});
+
+test('emoji on an arc have no outline', async ({ page }) => {
+    const input = await logIn(page);
+
+    await input.fill('udon 😊');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.locator('textPath tspan', { hasText: /^😊$/u }).first()).toHaveCSS('stroke', 'none');
+});
+
+test('works while the browser blocks site data', async ({ page }) => {
+    await page.addInitScript(() => {
+        for (const name of ['localStorage', 'sessionStorage']) {
+            Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
+        }
+    });
+
+    const input = await logIn(page);
+
+    await input.fill('Hello');
+    await expect(input).toHaveValue('Hello');
+});

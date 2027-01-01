@@ -18,7 +18,10 @@ export interface Message {
 
 const MINUTE = 60_000;
 
+/** The author of all messages from before there were accounts. Keep in sync with src/domain/message.ts of the website. */
+const NO_ACCOUNT = 'before-2027';
+
 /** Whether it was written just now. Imported messages and those the admin brought back are older. */
 const isRecent = (message: Message, now: number): boolean => now - message.ts < 5 * MINUTE;
 
-export const Message = { isRecent };
+export const Message = { NO_ACCOUNT, isRecent };

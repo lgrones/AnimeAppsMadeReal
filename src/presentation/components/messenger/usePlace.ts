@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Partner } from '@domain/privateChat';
 
-export type Tab = 'chats' | 'invite' | 'you';
+export type Tab = 'chats' | 'invite' | 'you' | 'admin';
 
 /** What the app shows: one of its main screens, or a chat on top of them. */
 export type Place =
@@ -21,10 +21,28 @@ const START: View = { place: { kind: 'public' }, hasParent: false };
 
 const read = (): View => history.state?.view ?? START;
 
+/**
+ * Puts the list of chats behind a chat that the visit began in, so that swiping back or the back button of the phone
+ * leads there. Only with the first tap or key: browsers skip entries that a page added without one.
+ */
+const addParent = () => {
+    const { place, hasParent } = read();
+    if (hasParent || place.kind === 'tab') return;
+
+    history.replaceState({ view: { place: { kind: 'tab', tab: 'chats' }, hasParent: false } }, '');
+    history.pushState({ view: { place, hasParent: true } }, '');
+};
+
 const subscribe = (onChange: () => void) => {
     addEventListener('popstate', onChange);
+    addEventListener('click', addParent, { capture: true });
+    addEventListener('keydown', addParent, { capture: true });
 
-    return () => removeEventListener('popstate', onChange);
+    return () => {
+        removeEventListener('popstate', onChange);
+        removeEventListener('click', addParent, { capture: true });
+        removeEventListener('keydown', addParent, { capture: true });
+    };
 };
 
 // The browser reports steps back and forward, but not entries we write ourselves.

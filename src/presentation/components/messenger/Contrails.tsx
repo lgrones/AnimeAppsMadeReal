@@ -15,7 +15,7 @@ const wedge = (x: number, top: number, bottom: number): string => {
 
 /** Glowing stars that leave a trail behind, as in the anime. */
 export const Contrails = memo(({ layout }: { layout: SceneLayout }) => (
-    <Layer height={layout.height}>
+    <Layer size={layout}>
         <defs>
             <radialGradient id="star-glow">
                 <stop offset="0.36" stopColor="#fff" />

@@ -1,6 +1,0 @@
-.entry { display: grid; gap: 0.5rem; margin-bottom: 0.6rem; }
-
-/* All the same width. */
-.entry .actions > button { flex: 1 0 auto; }
-
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

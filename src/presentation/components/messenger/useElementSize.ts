@@ -6,7 +6,14 @@ export interface Size {
     height: number;
     /** The height without a keyboard, and with a single line in the composer. */
     fullHeight: number;
+    /** How much larger than usual the user wants text to be. */
+    textZoom: number;
 }
+
+/** What browsers use unless their user asks for something else. */
+const USUAL_TEXT = 16;
+
+const readTextZoom = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / USUAL_TEXT;
 
 const measurements = new Set<() => void>();
 
@@ -31,13 +38,14 @@ export const useElementSize = () => {
 
         const measure = () => {
             const { clientWidth: width, clientHeight: height } = element;
+            const textZoom = readTextZoom();
             const ownHeight = Math.round(height + growthOfBarBelow(element));
 
             setSize(previous => {
                 const isSame = previous?.width === width;
                 const fullHeight = isSame && Keyboard.mayBeOpen() ? Math.max(previous.fullHeight, ownHeight) : ownHeight;
 
-                return isSame && previous.height === height && previous.fullHeight === fullHeight ? previous : { width, height, fullHeight };
+                return isSame && previous.height === height && previous.fullHeight === fullHeight && previous.textZoom === textZoom ? previous : { width, height, fullHeight, textZoom };
             });
         };
 

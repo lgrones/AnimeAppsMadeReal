@@ -251,7 +251,7 @@ test('an edit hides nothing from the admin, and ends the protection of a kept me
     expect(await asOwner(`reports/${id}`)).toBeNull();
     await admin.call('moderate', { action: 'keep', id, text: 'even nicer' });
     expect(await asOwner(`reports/${id}`)).toEqual({ kept: true });
-    await sleep(2_100);
+    await sleep(4_000);
     await author.call('editMessage', { id, text: 'rude again' });
     expect(await asOwner(`reports/${id}`)).toBeNull();
 });
@@ -264,12 +264,12 @@ test('an edited private message changes for both, also in their lists, but not f
 
     expect(await fuu.call('editPrivateMessage', { chat, id: last, text: 'hacked' })).toEqual({ refused: 'not-yours' });
 
-    await sleep(600);
+    await sleep(1_100);
     await fuu.call('editPrivateMessage', { chat, id: first, text: 'first' });
     expect(await asOwner(`chats/${chat}/messages/${first}`)).toMatchObject({ text: 'first', isEdited: true });
     expect(await asOwner(`inbox/${togo.uid}/${chat}/last`)).toMatchObject({ text: 'lsat' });
 
-    await sleep(600);
+    await sleep(1_100);
     await togo.call('editPrivateMessage', { chat, id: last, text: 'last' });
 
     for (const { uid } of [fuu, togo]) expect(await asOwner(`inbox/${uid}/${chat}/last`)).toMatchObject({ messageId: last, text: 'last', isOwn: uid === togo.uid });
@@ -358,7 +358,7 @@ test('a stranger gets one message until the other one answers', async () => {
     expect(await asOwner(`inbox/${togo.uid}/${chat}`)).toMatchObject({ uid: fuu.uid, name: 'Fuu', fairy: 'gyuki', unread: 1, last: { text: 'hello?', isOwn: false } });
 
     await sendPrivately(togo, fuu, 'hi!');
-    await sleep(600);
+    await sleep(1_100);
     await sendPrivately(fuu, togo, 'how are you?');
     expect(await asOwner(`inbox/${fuu.uid}/${chat}/isWaiting`)).toBeNull();
     expect(Object.values(await asOwner(`chats/${chat}/messages`)).map(message => (message as { text: string }).text)).toEqual(['hello?', 'hi!', 'how are you?']);
@@ -384,7 +384,7 @@ test('nobody can open many chats at once', async () => {
 
     for (const other of others) {
         results.push(await sender.call('sendPrivateMessage', { to: other.uid, text: 'hi', fairy: 'gyuki' }));
-        await sleep(600);
+        await sleep(1_100);
     }
 
     expect(results.slice(0, 5).every(result => 'ok' in result)).toBe(true);
@@ -496,7 +496,7 @@ test('an accepted invitation lets both write right away', async () => {
     await sendPrivately(togo, fuu, 'one');
     // The new chat itself counted as unread. The first message takes its place.
     expect(await asOwner(`inbox/${fuu.uid}/${chat}/unread`)).toBe(1);
-    await sleep(600);
+    await sleep(1_100);
     await sendPrivately(togo, fuu, 'two');
     await sendPrivately(fuu, togo, 'three');
 
@@ -511,7 +511,7 @@ test('an invitation also ends the wait for an answer', async () => {
     await sendPrivately(togo, fuu);
     await togo.call('acceptInvite', { code: await inviteOf(fuu) });
     expect(await asOwner(`inbox/${togo.uid}/${chatOf(fuu, togo)}/isWaiting`)).toBeNull();
-    await sleep(600);
+    await sleep(1_100);
     await sendPrivately(togo, fuu);
 });
 
@@ -558,7 +558,7 @@ test('notification settings are kept per device, and only its user can read them
 
     const [[id, device] = []] = Object.entries(await asOwner('devices'));
 
-    expect(device).toEqual({ uid: fuu.uid, endpoint: phone.subscription.endpoint, ...phone.subscription.keys, private: true, public: false, ts: expect.any(Number) });
+    expect(device).toEqual({ uid: fuu.uid, endpoint: phone.subscription.endpoint, ...phone.subscription.keys, private: true, public: false, reports: false, ts: expect.any(Number) });
     expect(await fuu.canRead(`devices/${id}`)).toBe(true);
     expect(await togo.canRead(`devices/${id}`)).toBe(false);
     expect(await fuu.canRead('devices')).toBe(false);
@@ -603,4 +603,41 @@ test('the admin removes a public message that nobody reported', async () => {
     expect(await member.call('moderate', { action: 'remove', id })).toEqual({ refused: 'admin-only' });
     await admin.call('moderate', { action: 'remove', id });
     expect(await asOwner(`messages/${id}`)).toBeNull();
+});
+
+test('a new name replaces the old one on all messages and in the lists of others', async () => {
+    const [togo, fuu] = await Promise.all([namedMember('Togo'), namedMember('Fuu')]);
+    const [publicId, privateId, other] = await Promise.all([send(togo), sendPrivately(togo, fuu), send(fuu)]);
+    const chat = chatOf(togo, fuu);
+
+    await togo.call('saveProfile', { name: 'Mimori' });
+
+    expect(await asOwner(`messages/${publicId}/name`)).toBe('Mimori');
+    expect(await asOwner(`chats/${chat}/messages/${privateId}/name`)).toBe('Mimori');
+    expect(await asOwner(`inbox/${fuu.uid}/${chat}/name`)).toBe('Mimori');
+    expect(await asOwner(`inbox/${togo.uid}/${chat}/name`)).toBe('Fuu');
+    expect(await asOwner(`messages/${other}/name`)).toBe('Fuu');
+});
+
+test('only admins can ask for notifications about reports', async () => {
+    const [member, admin] = await Promise.all([namedMember(), namedMember()]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+    await member.call('saveDevice', { subscription: subscriptionOf('member'), private: true, reports: true });
+    await admin.call('saveDevice', { subscription: subscriptionOf('admin'), reports: true });
+
+    const devices = Object.values<{ uid: string; reports: boolean }>(await asOwner('devices'));
+
+    expect(devices.find(({ uid }) => uid === member.uid)?.reports).toBe(false);
+    expect(devices.find(({ uid }) => uid === admin.uid)?.reports).toBe(true);
+});
+
+test('messages from before there were accounts have nobody to ban', async () => {
+    const admin = await namedMember();
+
+    await asOwner(`admins/${admin.uid}`, true);
+    await asOwner('messages/-Oaaaaaaaaaaaaaaaaaa', { uid: 'before-2027', name: 'Guest', fairy: 'kodama', text: 'old', ts: 1 });
+
+    expect(await admin.call('moderate', { action: 'ban', id: 'before-2027' })).toEqual({ refused: 'bad-request' });
+    expect(await asOwner('messages/-Oaaaaaaaaaaaaaaaaaa/text')).toBe('old');
 });

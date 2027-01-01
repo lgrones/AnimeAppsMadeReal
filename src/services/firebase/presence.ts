@@ -31,9 +31,30 @@ export const announcePresence = (uid: string) => {
     });
 };
 
-/** Has to run before switching accounts: afterwards the old entry is no longer ours to remove. */
-export const withdrawPresence = () => {
+const withdraw = () => {
     stopAnnouncing();
 
     if (auth.currentUser) void remove(entryOf(auth.currentUser.uid));
+};
+
+/** If a login fails or is cancelled, nobody has changed. */
+const restore = () => {
+    if (auth.currentUser) announcePresence(auth.currentUser.uid);
+};
+
+// All tabs of a browser share one account, so when one of them switches it, the others have to withdraw as well.
+const otherTabs = new BroadcastChannel('presence');
+
+otherTabs.addEventListener('message', ({ data }) => (data === 'withdraw' ? withdraw() : restore()));
+
+/** Has to run before switching accounts: afterwards the old entry is no longer ours to remove, and would stay forever. */
+export const withdrawPresence = () => {
+    withdraw();
+    otherTabs.postMessage('withdraw');
+};
+
+/** For when the account stays the same after all. */
+export const restorePresence = () => {
+    restore();
+    otherTabs.postMessage('restore');
 };

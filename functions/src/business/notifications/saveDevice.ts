@@ -2,12 +2,13 @@ import type { Caller } from '../../domain/caller.js';
 import { Device } from '../../domain/device.js';
 import { Refusal } from '../../domain/refusal.js';
 import { Database } from '../../services/database/index.js';
-import { requireRate, requireUnbanned } from '../access.js';
+import { isAdmin, requireRate, requireUnbanned } from '../access.js';
 
 interface DeviceInput {
     subscription?: unknown;
     private?: unknown;
     public?: unknown;
+    reports?: unknown;
 }
 
 /** Remembers what the caller wants to be told about on this device, or forgets the device if that is nothing. */
@@ -17,9 +18,9 @@ export const saveDevice = async (caller: Caller | null, input: DeviceInput) => {
     if (!address) throw new Refusal('bad-request');
 
     const id = Device.idFor(address.endpoint);
-    const topics = { private: input.private === true, public: input.public === true };
+    const topics = { private: input.private === true, public: input.public === true, reports: input.reports === true && (await isAdmin(uid)) };
 
-    if (!topics.private && !topics.public) {
+    if (!Object.values(topics).some(Boolean)) {
         const owner = await Database.read<string>(`devices/${id}/uid`);
 
         return owner === uid ? Database.write({ [`devices/${id}`]: null }) : undefined;

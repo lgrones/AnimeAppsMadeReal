@@ -1,22 +1,20 @@
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 
-/** Longer than the two clicks of a double-click are apart. */
-const DOUBLE_CLICK_MS = 600;
+/** About as far apart as two taps of a hasty finger. Any longer, and people notice that nothing happens. */
+const DOUBLE_TAP_MS = 250;
 
-/** false for a moment after `isShown` turns true, so the second half of a double-click can't confirm anything. */
-export const useSettled = (isShown = true): boolean => {
+/**
+ * Tells whether a click is meant for what has just appeared, or only the second half of a double-click on what opened
+ * it. A mouse counts its clicks, a finger doesn't.
+ */
+export const useSettled = () => {
     const [isSettled, setIsSettled] = useState(false);
 
     useEffect(() => {
-        if (!isShown) return;
+        const timer = setTimeout(() => setIsSettled(true), DOUBLE_TAP_MS);
 
-        const timer = setTimeout(() => setIsSettled(true), DOUBLE_CLICK_MS);
+        return () => clearTimeout(timer);
+    }, []);
 
-        return () => {
-            clearTimeout(timer);
-            setIsSettled(false);
-        };
-    }, [isShown]);
-
-    return isSettled;
+    return ({ detail }: MouseEvent) => isSettled && detail < 2;
 };

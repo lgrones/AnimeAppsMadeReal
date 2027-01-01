@@ -1,7 +1,7 @@
 import { type DataSnapshot, onValue, ref } from 'firebase/database';
 import type { Message } from '@domain/message';
 import { db } from './client';
-import { live } from '../live';
+import { type Live, live } from '../live';
 import { toMessages } from './messages';
 
 export interface ReportedMessage {
@@ -66,8 +66,10 @@ const collect = ({ reports, hidden, privateReports }: Lists, visible: DataSnapsh
     return found;
 };
 
+const NOTHING = live<ReportedMessage[]>([], () => () => {});
+
 /** Hidden messages first, then public ones with reports, then those from private chats. Follows the messages too, because they can still be edited. */
-export const reportedMessages = live<ReportedMessage[]>([], set => {
+const everythingReported = live<ReportedMessage[]>([], set => {
     const lists: Partial<Lists> = {};
     const followed = new Map<string, DataSnapshot | null>();
     const stops: (() => void)[] = [];
@@ -104,3 +106,6 @@ export const reportedMessages = live<ReportedMessage[]>([], set => {
 
     return () => stops.forEach(stop => stop());
 });
+
+/** What waits for an admin. Nobody else may read it. */
+export const reportedMessages = (isAdmin: boolean): Live<ReportedMessage[]> => (isAdmin ? everythingReported : NOTHING);

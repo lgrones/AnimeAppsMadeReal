@@ -1,6 +1,7 @@
 /* One --unit is one step of the 400 unit wide scene, in pixels. */
 /* clip: the stage is higher than the scene while the keyboard is open, and browsers would scroll "hidden" by themselves. */
-.scene { position: absolute; inset: 0; overflow: clip; }
+/* To the sides it only ends with the phone, because there can be a notch in between. */
+.scene { position: absolute; inset: 0; overflow: visible clip; }
 
 /* While the keyboard comes up, the stage is still further down than the scene reaches. It must not cover the header. */
 .scene[data-gliding] { overflow: visible; clip-path: inset(0 0 -100lvh); }
@@ -21,6 +22,11 @@
 .layer text { pointer-events: none; }
 
 .line { fill: #1f2426; stroke: #fff; stroke-width: 2px; paint-order: stroke; stroke-linejoin: round; }
+
+/* Takes up the room of a line that fades out, so that the name comes after it and doesn't fade. */
+.gap { visibility: hidden; }
+
+.emoji { stroke: none; }
 
 /* The anime has no names, because there every fairy has only one owner. */
 .name { fill: #1d3b46; stroke: none; font-size: 0.78em; }

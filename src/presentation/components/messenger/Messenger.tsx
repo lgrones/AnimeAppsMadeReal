@@ -6,12 +6,13 @@ import { Fairy } from '@domain/fairy';
 import type { Invitation } from '@domain/invite';
 import { type Partner, PrivateChat } from '@domain/privateChat';
 import { AcceptInviteDialog } from '@presentation/components/dialogs/AcceptInviteDialog';
+import { AdminScreen } from '@presentation/components/screens/AdminScreen';
 import { ChatsScreen } from '@presentation/components/screens/ChatsScreen';
 import { InviteScreen } from '@presentation/components/screens/InviteScreen';
 import { TabBar } from '@presentation/components/screens/TabBar';
 import { YouScreen } from '@presentation/components/screens/YouScreen';
 import { useLive } from '@presentation/useLive';
-import { Account, Chat } from '@services/firebase';
+import { Account, Chat, Moderation } from '@services/firebase';
 import { Conversation } from './Conversation';
 import styles from './Messenger.module.css';
 import { Stars } from './Stars';
@@ -19,7 +20,8 @@ import { useLinkedChat } from './useLinkedChat';
 import { useKeyboardInset } from './useKeyboardInset';
 import { useMarkRead } from './useMarkRead';
 import { usePendingInvite } from './usePendingInvite';
-import { usePlace } from './usePlace';
+import { startAt, usePlace } from './usePlace';
+import { usePublicUnread } from './usePublicUnread';
 
 const FAIRY_KEY = 'fairy';
 
@@ -54,7 +56,9 @@ export const Messenger = () => {
         if (ownUid) open({ kind: 'private', by: ownUid, partner: selected });
     };
 
-    useLinkedChat(chats, writeTo);
+    useLinkedChat(chats, selected => {
+        if (ownUid) startAt({ kind: 'private', by: ownUid, partner: selected });
+    });
 
     const selectFairy = (selected: Fairy) => {
         setFairy(selected);
@@ -66,19 +70,33 @@ export const Messenger = () => {
         setInvite(code);
     };
 
-    const partnerOnline = partner && onlineUsers.has(partner.uid) ? 'online' : null;
-    const unread = PrivateChat.countUnread(chats);
+    const isPartnerOnline = partner !== null && onlineUsers.has(partner.uid);
+
+    const online = partner
+        ? { label: isPartnerOnline ? 'online' : 'offline', isSomebody: isPartnerOnline }
+        : { label: `${onlineUsers.size} online`, isSomebody: true };
+
+    // While a chat is open, its own messages are being read.
+    const isInPublic = place.kind !== 'tab' && room === Chat.publicRoom;
+    const publicUnread = usePublicUnread(ownUid, isInPublic);
+    const unread = PrivateChat.countUnread(chats) + (isInPublic ? 0 : publicUnread);
+
+    const isAdmin = session.kind === 'member' && session.isAdmin;
+    const openReports = useLive(Moderation.reportedMessages(isAdmin)).length;
+    // Whoever is no admin any more lands on the first screen.
+    const tab = place.kind === 'tab' && place.tab === 'admin' && !isAdmin && session.kind !== 'loading' ? 'chats' : place.kind === 'tab' && place.tab;
 
     return (
         <main className="phone" style={keyboardInset}>
             <h1 className="visually-hidden">Yuuki Yuuna Messenger</h1>
             <Stars />
-            {place.kind === 'tab' ? (
+            {tab ? (
                 <div className={styles['page']}>
-                    {place.tab === 'chats' && <ChatsScreen session={session} chats={inbox} onlineCount={isConnected ? onlineUsers.size : null} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={enterCode} onInvite={() => switchTab('invite')} />}
-                    {place.tab === 'invite' && <InviteScreen session={session} />}
-                    {place.tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
-                    <TabBar current={place.tab} unread={unread} onSwitch={switchTab} />
+                    {tab === 'chats' && <ChatsScreen session={session} chats={inbox} onlineCount={isConnected ? onlineUsers.size : null} publicUnread={publicUnread} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={enterCode} onInvite={() => switchTab('invite')} />}
+                    {tab === 'invite' && <InviteScreen session={session} />}
+                    {tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
+                    {tab === 'admin' && <AdminScreen session={session} openReports={openReports} />}
+                    <TabBar current={tab} unread={unread} openReports={isAdmin ? openReports : null} onSwitch={switchTab} />
                 </div>
             ) : (
                 <div key={room.id} className={`${styles['page']} ${styles['chat']}`}>
@@ -89,7 +107,7 @@ export const Messenger = () => {
                         chat={chat}
                         isKnown={partner === null || inbox !== null}
                         unread={unread}
-                        online={partner ? partnerOnline : `${onlineUsers.size} online`}
+                        online={online}
                         isConnected={isConnected}
                         fairy={fairy}
                         onSelectFairy={selectFairy}

@@ -7,6 +7,7 @@ import type { Partner } from '@domain/privateChat';
 import { Session } from '@domain/session';
 import { useDraft } from '@presentation/components/messenger/useDraft';
 import { Moderation, type Room } from '@services/firebase';
+import { BanButton } from './BanButton';
 import { ConfirmButton } from './ConfirmButton';
 import { EditForm } from './EditForm';
 import styles from './MessageCard.module.css';
@@ -42,6 +43,7 @@ export const MessageCard = ({ message, room, session, onWriteTo, onRemoved }: Pr
     // An unfinished edit is still there when the dialog opens again.
     const isEditing = canEdit && (isOpen || draft.text !== '');
     const { id, uid, name, fairy } = message;
+    const canBan = isMember && session.isAdmin && !isOwn && Message.hasAccount(message);
     const canRemove = isMember && session.isAdmin && !isOwn && !room.isPrivate;
     const canWriteTo = !isOwn && !room.isPrivate && Session.canWrite(session) && Message.hasAccount(message);
 
@@ -91,6 +93,7 @@ export const MessageCard = ({ message, room, session, onWriteTo, onRemoved }: Pr
                             <p>It disappears for everyone.</p>
                         </ConfirmButton>
                     )}
+                    {canBan && <BanButton author={message} onBanned={onRemoved} />}
                 </footer>
             )}
             {isReported && <p className={styles['thanks']} role="status">Thank you! <button type="button" className="link" onClick={() => keepFocus(() => void report(false), reportRef)}>Undo</button></p>}

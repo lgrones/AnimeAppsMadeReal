@@ -73,6 +73,9 @@ body {
     overflow: clip;
     background: var(--sky);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* The notch, when the phone is held sideways. */
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
 }
 
 /* Beyond phone size the app is a phone in a dark room, scaled to the height of the window. */
@@ -91,13 +94,14 @@ body {
     }
 }
 
-/* A phone held sideways is wide too, but has no height to give away. There the app is a column without a frame. */
+/* A phone held sideways is wide too, but has no height to give away. There the app fills the screen, without a frame. */
 @media (min-width: 600px) and (max-height: 500px) {
     .phone {
         --height: 100dvh;
+        --width: min(100vw, 960px);
         --bar: 3.25rem;
         border-radius: 0;
-        box-shadow: 0 0 0 2px var(--edge), 0 0 6rem 1rem #4fa9b855;
+        box-shadow: none;
     }
 }
 
@@ -242,13 +246,13 @@ input::placeholder { color: var(--placeholder); opacity: 1; }
     gap: min(0.5rem, 10px);
     flex: none;
     height: calc(var(--bar) + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) min(0.4rem, 8px) 0;
+    padding: env(safe-area-inset-top, 0px) calc(min(0.4rem, 8px) + var(--safe-right)) 0 calc(min(0.4rem, 8px) + var(--safe-left));
     border-bottom: 2px solid var(--edge);
     background: var(--glass);
 }
 
 .glass-header > :is(button, a) { display: grid; flex: none; place-items: center; width: var(--tap); height: 2.75rem; padding: 0; border-color: transparent; background: none; color: inherit; }
-.glass-header > :is(h1, h2) { flex: 1; min-width: 0; overflow: hidden; font-size: var(--text-title); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.glass-header > :is(h1, h2) { flex: 1; min-width: 0; overflow: clip visible; font-size: var(--text-title); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
 /* An action with its name on it, where an icon alone would be a riddle. */
 .glass-header > .text-action { width: auto; height: 2.4rem; margin: 0.3rem 0.3rem 0.3rem auto; padding: 0 1rem; border-color: var(--edge); font-size: var(--text-small); }

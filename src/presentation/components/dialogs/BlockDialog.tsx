@@ -4,23 +4,18 @@ import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
 import { useAction } from './useAction';
 
+/** Asks before blocking. The way back is where the input was. */
 export const BlockDialog = ({ chat, onClose }: { chat: PrivateChat; onClose: () => void }) => {
     const { run, isBusy, error } = useAction();
-    const { partner, isBlocked } = chat;
+    const { partner } = chat;
 
-    const toggle = () => run(() => Chat.blockUser({ uid: partner.uid, isBlocked: !isBlocked }), onClose);
+    const block = () => run(() => Chat.blockUser({ uid: partner.uid, isBlocked: true }), onClose);
 
     return (
-        <Dialog title={partner.name} onClose={onClose}>
-            <p>
-                {isBlocked
-                    ? 'You blocked this person. Unblock them to write to each other again.'
-                    : 'After blocking, neither of you can write in this chat. You can undo it at any time.'}
-            </p>
-            {!isBlocked && <p className="hint">To report something, tap the message. The admin then sees that message, but nothing else from this chat.</p>}
-            <ActionButton className={isBlocked ? 'primary' : 'danger'} disabled={isBusy} onClick={toggle}>
-                {isBlocked ? 'Unblock' : 'Block'}
-            </ActionButton>
+        <Dialog title={`Block ${partner.name}?`} onClose={onClose}>
+            <p>After blocking, neither of you can write in this chat. You can undo it at any time.</p>
+            <p className="hint">To report something, tap the message. The admin then sees that message, but nothing else from this chat.</p>
+            <ActionButton className="danger" disabled={isBusy} onClick={block}>Block</ActionButton>
             {error && <p className="error" role="alert">{error}</p>}
         </Dialog>
     );

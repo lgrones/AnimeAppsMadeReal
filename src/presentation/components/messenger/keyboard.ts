@@ -21,10 +21,15 @@ const visibleHeight = (): number | null => {
 /** On a touch keyboard there is no Shift+Enter, so Enter breaks the line there and only the button sends. */
 const isTouch = (): boolean => matchMedia('(pointer: coarse)').matches;
 
-/** While composing Japanese, Enter confirms the characters. */
-const isSendKey = ({ key, shiftKey, isComposing }: KeyboardEvent): boolean => key === 'Enter' && !shiftKey && !isComposing && !isTouch();
+/**
+ * While somebody composes Japanese, keys like Enter and Escape belong to that. Safari says it is over one key too early,
+ * and only the old code 229 gives that key away: https://bugs.webkit.org/show_bug.cgi?id=165004
+ */
+const isComposing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+
+const isSendKey = (event: KeyboardEvent): boolean => event.key === 'Enter' && !event.shiftKey && !isComposing(event) && !isTouch();
 
 /** Android makes the page lower instead of covering it, and doesn't tell why. A field that is being written in is the only sign. */
 const mayBeOpen = (): boolean => visibleHeight() !== null || (isTouch() && isOwnField(document.activeElement));
 
-export const Keyboard = { isOwnField, isTouch, isSendKey, visibleHeight, mayBeOpen };
+export const Keyboard = { isOwnField, isTouch, isComposing, isSendKey, visibleHeight, mayBeOpen };

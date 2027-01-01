@@ -7,9 +7,11 @@ import { db, usesEmulators } from './client';
 export interface Topics {
     private: boolean;
     public: boolean;
+    /** Reported messages. Only for admins. */
+    reports: boolean;
 }
 
-const NOTHING: Topics = { private: false, public: false };
+const NOTHING: Topics = { private: false, public: false, reports: false };
 
 // Public. Keep in sync with functions/.env.aniapps-40fe8 and scripts/emulators.sh.
 const PUBLIC_KEY = usesEmulators
@@ -41,7 +43,7 @@ const loadTopics = async (uid: string): Promise<Topics> => {
     const device = await get(ref(db, `devices/${await idFor(subscription.endpoint)}`)).catch(() => null);
     const saved = device?.val();
 
-    return saved?.uid === uid ? { private: saved.private, public: saved.public } : NOTHING;
+    return saved?.uid === uid ? { private: saved.private, public: saved.public, reports: saved.reports === true } : NOTHING;
 };
 
 /** Everything on the page that shows the settings. */
@@ -81,12 +83,21 @@ const turnOff = async () => {
     }
 };
 
+/** Some browsers know notifications but have no service that could deliver them. */
+const subscribe = async (pushManager: PushManager) => {
+    try {
+        return await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUBLIC_KEY });
+    } catch (error) {
+        throw Object.assign(new Error('The browser could not subscribe to notifications', { cause: error }), { details: { reason: 'push-unavailable' } });
+    }
+};
+
 const turnOn = async (wanted: Topics) => {
     await navigator.serviceWorker.register('/sw.js');
 
     const { pushManager } = await navigator.serviceWorker.ready;
 
-    const subscription = (await pushManager.getSubscription()) ?? (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUBLIC_KEY }));
+    const subscription = (await pushManager.getSubscription()) ?? (await subscribe(pushManager));
 
     await saveDevice({ subscription: subscription.toJSON(), ...wanted });
 };
@@ -98,7 +109,7 @@ const reloadAll = () => Promise.all([...followers].map(({ reload }) => reload())
  * change right away, and goes back to what is really saved if it fails.
  */
 export const saveTopics = async (wanted: Topics) => {
-    const isOn = wanted.private || wanted.public;
+    const isOn = Object.values(wanted).some(Boolean);
 
     if (isOn && (await Notification.requestPermission()) !== 'granted') {
         await reloadAll();

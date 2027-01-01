@@ -1,13 +1,16 @@
 import { SendHorizontal } from 'lucide-react';
-import { type CSSProperties, type KeyboardEvent, type SubmitEvent, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type RefObject, type SubmitEvent, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import { Message } from '@domain/message';
 import { Refusal } from '@domain/refusal';
 import { Session } from '@domain/session';
+import { ActionButton } from '@presentation/components/dialogs/ActionButton';
+import { useAction } from '@presentation/components/dialogs/useAction';
 import type { Room } from '@services/firebase';
 import styles from './Composer.module.css';
 import { FairyPicker } from './FairyPicker';
 import { useDraft } from './useDraft';
+import { useGrowingField } from './useGrowingField';
 import { keepFinger } from './keepFinger';
 import { Keyboard } from './keyboard';
 
@@ -17,24 +20,24 @@ interface Props {
     placeholder: string;
     /** Shown instead of the input while nothing can be written. */
     lockReason: string | null;
+    /** Ends the lock. Missing if it is not up to this user. */
+    onUnlock?: () => Promise<unknown>;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
+    inputRef: RefObject<HTMLTextAreaElement | null>;
     onSent: () => void;
     onLogin: () => void;
 }
 
-export const Composer = ({ session, room, placeholder, lockReason, fairy, onSelectFairy, onSent, onLogin }: Props) => {
+export const Composer = ({ session, room, placeholder, lockReason, onUnlock, fairy, inputRef, onSelectFairy, onSent, onLogin }: Props) => {
     const { text, setText, restore } = useDraft(room.id);
     const [error, setError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
-    const inputRef = useRef<HTMLTextAreaElement>(null);
+    const unlocking = useAction();
     const left = Message.MAX_LENGTH - Message.length(text);
     const { badge } = Fairy.look(fairy);
 
-    const selectFairy = (selected: Fairy) => {
-        onSelectFairy(selected);
-        inputRef.current?.focus();
-    };
+    useGrowingField(inputRef, text);
 
     const send = async (event: SubmitEvent) => {
         event.preventDefault();
@@ -93,7 +96,11 @@ export const Composer = ({ session, room, placeholder, lockReason, fairy, onSele
     if (lockReason) {
         return (
             <div className={styles['composer']}>
-                <p className={styles['notice']}>{lockReason}</p>
+                <div className={styles['notice']}>
+                    <p>{lockReason}</p>
+                    {onUnlock && <ActionButton onClick={() => unlocking.run(onUnlock)}>Unblock</ActionButton>}
+                </div>
+                {unlocking.error && <p className={styles['error']} role="alert">{unlocking.error}</p>}
             </div>
         );
     }
@@ -102,7 +109,7 @@ export const Composer = ({ session, room, placeholder, lockReason, fairy, onSele
         <form ref={keepFinger} className={styles['composer']} onSubmit={send} data-glide="bar" style={{ '--badge': badge } as CSSProperties}>
             {error && <p className={styles['error']} role="alert">{error}</p>}
             <div className={styles['row']}>
-                <FairyPicker selected={fairy} onSelect={selectFairy} />
+                <FairyPicker selected={fairy} onSelect={onSelectFairy} />
                 <div className={styles['input']}>
                     <textarea
                         className={styles['field']}

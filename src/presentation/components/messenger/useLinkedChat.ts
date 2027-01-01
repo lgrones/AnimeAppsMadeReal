@@ -5,6 +5,7 @@ import { startAt } from './usePlace';
 // What notifications link to. Keep in sync with functions/src/business/notifications.
 const KEY = '#chat=';
 const PUBLIC = 'public';
+const REPORTS = '#reports';
 const CHANGED = 'linked-chat-changed';
 
 let waiting: string | null = null;
@@ -15,6 +16,7 @@ const setWaiting = (uid: string | null) => {
 };
 
 const takeFromAddress = () => {
+    if (location.hash === REPORTS) startAt({ kind: 'tab', tab: 'admin' });
     if (!location.hash.startsWith(KEY)) return;
 
     const linked = location.hash.slice(KEY.length);

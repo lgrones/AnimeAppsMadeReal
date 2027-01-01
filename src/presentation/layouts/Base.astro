@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import BrowserSupport from './BrowserSupport.astro';
 
 interface Props {
     title: string;
@@ -22,6 +23,8 @@ const picture = new URL('/assets/share.jpg', Astro.site);
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content" />
+        {/* Chrome on Android then makes text as large as the phone is set to. Everything here grows with it. */}
+        <meta name="text-scale" content="scale" />
         <meta name="theme-color" content="#3ed667" />
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
@@ -40,6 +43,28 @@ const picture = new URL('/assets/share.jpg', Astro.site);
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="apple-mobile-web-app-title" content="AniApps" />
         <title>{title}</title>
+        <BrowserSupport />
+        <script is:inline>
+            // iPhones only tell through this font how large their user wants text. At the usual setting it has 17px.
+            if (CSS.supports('font', '-apple-system-body') && matchMedia('(pointer: coarse)').matches) {
+                const root = document.documentElement;
+
+                const followTextSize = () => {
+                    const probe = document.createElement('span');
+
+                    probe.style.font = '-apple-system-body';
+                    root.append(probe);
+
+                    const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+
+                    probe.remove();
+                    root.style.fontSize = `${Math.min(2, Math.max(1, size / 17)) * 100}%`;
+                };
+
+                followTextSize();
+                document.addEventListener('visibilitychange', followTextSize);
+            }
+        </script>
     </head>
     <body>
         <slot />

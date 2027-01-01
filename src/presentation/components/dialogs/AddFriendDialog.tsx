@@ -6,7 +6,7 @@ import { Dialog } from './Dialog';
 import { useAction } from './useAction';
 
 /** Most likely a typo. The usual sentence is about links, which have none. */
-const OWN_SENTENCES = { 'invite-gone': 'There is no invitation with this code. Please check it for typos.' };
+const OWN_SENTENCES = { 'invite-gone': 'There is no invitation with this code. Please check for typos.' };
 
 interface Props {
     onEnter: (code: string, invitation: Invitation) => void;
