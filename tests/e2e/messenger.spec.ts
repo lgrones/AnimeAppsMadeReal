@@ -13,12 +13,13 @@ const expectNothingCutOff = async (page: Page) => {
     }
 };
 
+/** Everybody gets a few letters behind their name, because no name can exist twice. */
 const logIn = async (page: Page, name: string, { reload } = { reload: true }) => {
     if (reload) await page.goto('/');
 
     await page.getByRole('button', { name: 'Log in to write' }).click();
     await page.getByRole('button', { name: 'Continue as test user' }).click();
-    await page.getByLabel('Display name').fill(name);
+    await page.getByLabel('Display name').fill(unique(name));
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expectNothingCutOff(page);
@@ -412,7 +413,7 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     await fuu.getByRole('textbox', { name: 'Message' }).fill(first);
     await fuu.getByRole('button', { name: 'Send' }).click();
     await expect(arc(fuu, first)).toBeAttached();
-    await expect(fuu.getByText('Waiting for Togo to answer…')).toBeVisible();
+    await expect(fuu.getByText(/Waiting for Togo \w+ to answer…/)).toBeVisible();
 
     // Togo sees that something is waiting, but nothing of it in the public chat.
     await expect(togo.getByRole('button', { name: 'Back, 1 unread' })).toBeVisible();
@@ -436,7 +437,7 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
 
     await togo.getByRole('button', { name: 'Block Fuu' }).click();
     await togo.getByRole('dialog').getByRole('button', { name: 'Block' }).click();
-    await expect(togo.getByText('You blocked Fuu.')).toBeVisible();
+    await expect(togo.getByText(/^You blocked Fuu \w+\.$/)).toBeVisible();
     await expect(togo.getByRole('button', { name: 'Block Fuu' })).toHaveCount(0);
     await fuu.getByRole('textbox', { name: 'Message' }).fill('hey?');
     await fuu.getByRole('button', { name: 'Send' }).click();
@@ -470,11 +471,11 @@ test('an invitation link leads through the login into a private chat', async ({ 
     const link = await field.inputValue();
 
     await togo.goto(link);
-    await expect(togo.getByText('Fuu would like to write to you privately.')).toBeVisible();
+    await expect(togo.getByText(/Fuu \w+ would like to write to you privately\./)).toBeVisible();
     expect(togo.url()).not.toContain('invite');
     await togo.getByRole('button', { name: 'Log in to accept' }).click();
     await togo.getByRole('button', { name: 'Continue as test user' }).click();
-    await togo.getByLabel('Display name').fill('Togo');
+    await togo.getByLabel('Display name').fill(unique('Togo'));
     await togo.getByRole('button', { name: 'Save name' }).click();
     await togo.getByRole('button', { name: 'Accept' }).click();
     await expect(togo.getByRole('heading', { name: 'Fuu' })).toBeVisible();
@@ -565,7 +566,7 @@ test('the admin bans a reported user', async ({ page, browser }) => {
 
     await entry.getByRole('button', { name: 'Ban Troll' }).click();
     await page.waitForTimeout(700);
-    await page.getByRole('dialog', { name: 'Ban Troll?' }).getByRole('button', { name: 'Ban' }).click();
+    await page.getByRole('dialog', { name: /^Ban Troll \w+\?/ }).getByRole('button', { name: 'Ban' }).click();
     await expect(entry).toHaveCount(0);
     await expect(troll.getByText('This account can no longer write here.')).toBeVisible();
 });
@@ -664,7 +665,7 @@ test('a link from a notification opens the private chat, with the list behind it
     await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
     await fuu.getByRole('textbox', { name: 'Message' }).fill('psst');
     await fuu.getByRole('button', { name: 'Send' }).click();
-    await expect(fuu.getByText('Waiting for Togo to answer…')).toBeVisible();
+    await expect(fuu.getByText(/Waiting for Togo \w+ to answer…/)).toBeVisible();
 
     await fuu.goto('about:blank');
     await fuu.goto(`/#chat=${await uidOf(hello)}`);
@@ -1108,4 +1109,26 @@ test('after the first tap, going back leads from the start to the list of chats'
     await page.getByRole('heading', { name: 'Public chat' }).click();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Chats' })).toBeVisible();
+});
+
+test('admins have a badge, and nobody else can pass for one', async ({ page, browser }) => {
+    const [other, text, otherText] = [await logInAs(browser, 'Togo'), unique('I run this'), unique('me too')];
+
+    await logIn(page, 'Boss');
+    await Promise.all([send(page, text), send(other, otherText)]);
+    await expect(arc(other, text)).toBeAttached();
+    await expect(arc(other, text)).not.toContainText('Admin');
+
+    await fetch(`http://127.0.0.1:9000/admins/${await uidOf(text)}.json?ns=demo-aniapps-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
+    await expect(arc(other, text)).toContainText('Admin');
+    await expect(arc(other, otherText)).not.toContainText('Admin');
+
+    await other.getByRole('button', { name: 'Open history' }).click();
+    await expect(other.getByRole('article').filter({ hasText: text }).getByText('Admin', { exact: true })).toBeVisible();
+    await other.getByRole('button', { name: 'Close' }).click();
+
+    await goTo(other, 'You');
+    await other.getByLabel('Display name').fill('Togo • Admin');
+    await other.getByRole('button', { name: 'Save name' }).click();
+    await expect(other.getByRole('alert')).toContainText('This name is reserved.');
 });

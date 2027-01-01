@@ -1,5 +1,6 @@
 import type { Fairy } from '@domain/fairy';
 import type { Session } from '@domain/session';
+import { AdminBadge } from '@presentation/components/AdminBadge';
 import { ActionButton } from '@presentation/components/dialogs/ActionButton';
 import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
 import { LoginOptions } from '@presentation/components/dialogs/LoginOptions';
@@ -39,7 +40,7 @@ export const YouScreen = ({ session, fairy, onSelectFairy }: Props) => {
                     <Card>
                         <div className={styles['person']}>
                             <Avatar of={fairy} />
-                            <h3>{session.name}</h3>
+                            <h3>{session.name} <AdminBadge uid={session.uid} /></h3>
                         </div>
                         {session.isBanned ? <p>This account can no longer write here.</p> : <NameForm key={session.name} initialName={session.name ?? ''} savedName={session.name ?? ''} />}
                     </Card>

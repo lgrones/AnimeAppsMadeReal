@@ -62,7 +62,8 @@ const connect = async (kind: 'guest' | 'member') => {
     return { uid: user.uid, call, canRead, canWrite };
 };
 
-const namedMember = async (name = 'Fuu') => {
+/** Nobody can have the same name twice, so everybody without one of their own gets a number. */
+const namedMember = async (name = `Hero ${counter + 1}`) => {
     const member = await connect('member');
 
     expect(await member.call('saveProfile', { name })).not.toHaveProperty('refused');
@@ -117,7 +118,10 @@ test('visitors read messages but write nothing directly', async () => {
         expect(await visitor.canWrite(`presence/${visitor.uid}/${TAB}`, null)).toBe(true);
     }
 
-    for (const path of ['/', 'hidden', 'reports', 'bans', 'limits', 'anilist', 'profiles', `profiles/${member.uid}`]) {
+    // Everybody may know who the admins are, so that nobody else can pass for one.
+    expect(await guest.canRead('admins')).toBe(true);
+
+    for (const path of ['/', 'hidden', 'reports', 'bans', 'limits', 'anilist', 'names', 'profiles', `profiles/${member.uid}`]) {
         expect(await guest.canRead(path), path).toBe(false);
     }
 });
@@ -484,8 +488,8 @@ test('an accepted invitation lets both write right away', async () => {
     const chat = chatOf(fuu, togo);
 
     expect(await inviteOf(fuu)).toBe(code);
-    expect(await guest.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: false } });
-    expect(await fuu.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: true } });
+    expect(await guest.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: false, isFromAdmin: false } });
+    expect(await fuu.call('readInvite', { code })).toEqual({ ok: { name: 'Fuu', isOwn: true, isFromAdmin: false } });
     expect(await guest.call('acceptInvite', { code })).toEqual({ refused: 'login-required' });
     expect(await fuu.call('acceptInvite', { code })).toEqual({ refused: 'bad-request' });
     expect(await asOwner('chats')).toBeNull();
@@ -640,4 +644,43 @@ test('messages from before there were accounts have nobody to ban', async () => 
 
     expect(await admin.call('moderate', { action: 'ban', id: 'before-2027' })).toEqual({ refused: 'bad-request' });
     expect(await asOwner('messages/-Oaaaaaaaaaaaaaaaaaa/text')).toBe('old');
+});
+
+test('nobody gets a name that somebody else has, or one that looks like it', async () => {
+    const [fuu, other] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+
+    for (const name of ['Fuu', 'fuu', 'F u u', 'Fuu!']) expect(await other.call('saveProfile', { name }), name).toEqual({ refused: 'name-taken' });
+
+    expect(await asOwner(`profiles/${other.uid}/name`)).toBe('Togo');
+    expect(await fuu.call('saveProfile', { name: 'FUU' })).not.toHaveProperty('refused');
+
+    // Whoever moves on to another name leaves the old one to others.
+    expect(await fuu.call('saveProfile', { name: 'Inubouzaki' })).not.toHaveProperty('refused');
+    expect(await other.call('saveProfile', { name: 'Fuu' })).not.toHaveProperty('refused');
+    expect(await fuu.call('saveProfile', { name: 'Fuu' })).toEqual({ refused: 'name-taken' });
+
+    await other.call('deleteAccount');
+    expect(await fuu.call('saveProfile', { name: 'Fuu' })).not.toHaveProperty('refused');
+    expect(Object.values(await asOwner('names'))).toEqual([fuu.uid]);
+});
+
+test('two people who want the same name at once do not both get it', async () => {
+    const members = await Promise.all(Array.from({ length: 4 }, () => connect('member')));
+    const answers = await Promise.all(members.map(member => member.call('saveProfile', { name: 'Sonoko' })));
+
+    expect(answers.filter(answer => 'ok' in answer)).toHaveLength(1);
+});
+
+test('only admins can have a name that sounds like one, and only they are marked on invitations', async () => {
+    const [member, admin] = await Promise.all([namedMember(), namedMember('Boss')]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    for (const name of ['Admin', 'Boss • 4dmin', 'Moderator']) expect(await member.call('saveProfile', { name }), name).toEqual({ refused: 'name-reserved' });
+
+    expect(await admin.call('saveProfile', { name: 'Boss • Admin' })).not.toHaveProperty('refused');
+
+    const { ok } = await admin.call('createInvite');
+
+    expect(await member.call('readInvite', { code: ok?.code })).toEqual({ ok: { name: 'Boss • Admin', isOwn: false, isFromAdmin: true } });
 });

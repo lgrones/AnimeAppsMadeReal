@@ -13,6 +13,8 @@ const SENTENCES = {
     link: 'Links are not allowed here.',
     'login-required': 'Please log in first.',
     'name-required': 'Please choose a name first.',
+    'name-reserved': 'This name is reserved. Admins have a badge next to theirs.',
+    'name-taken': 'Somebody already has this name, or one that looks like it.',
     'not-answered': 'Please wait until they have answered your first message.',
     'not-yours': 'That only works with your own messages.',
     'own-account': 'You can not ban yourself.',

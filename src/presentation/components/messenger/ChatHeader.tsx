@@ -1,6 +1,7 @@
 import { ArrowLeft, Ban } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Unread } from '@domain/unread';
+import { AdminBadge } from '@presentation/components/AdminBadge';
 import { Avatar } from '@presentation/components/screens/Avatar';
 import styles from './ChatHeader.module.css';
 import { type Bell, BellButton } from './BellButton';
@@ -8,6 +9,8 @@ import { keepFinger } from './keepFinger';
 
 interface Props {
     title: string;
+    /** The other person in a private chat. */
+    partnerUid?: string;
     avatar: ComponentProps<typeof Avatar>['of'];
     /** Who is here right now. */
     online: { label: string; isSomebody: boolean };
@@ -23,7 +26,7 @@ interface Props {
 }
 
 /** Shows which chat this is, and leads back out of it. */
-export const ChatHeader = ({ title, avatar, online, isConnected, unread, bell, onBack, onBlock }: Props) => (
+export const ChatHeader = ({ title, partnerUid, avatar, online, isConnected, unread, bell, onBack, onBlock }: Props) => (
     <header ref={keepFinger} className="glass-header">
         <button type="button" className={styles['back']} aria-label={unread > 0 ? `Back, ${unread} unread` : 'Back'} onClick={onBack}>
             <ArrowLeft size={22} aria-hidden="true" />
@@ -31,7 +34,7 @@ export const ChatHeader = ({ title, avatar, online, isConnected, unread, bell, o
         </button>
         <Avatar of={avatar} />
         <div className={styles['about']}>
-            <h2>{title}</h2>
+            <h2>{title} {partnerUid && <AdminBadge uid={partnerUid} />}</h2>
             {isConnected ? <p className={styles['status']} data-online={online.isSomebody}>{online.label}</p> : <p className={styles['status']}>Connecting…</p>}
         </div>
         {bell && <BellButton bell={bell} chat={title} />}

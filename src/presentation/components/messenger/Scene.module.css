@@ -29,7 +29,9 @@
 .emoji { stroke: none; }
 
 /* The anime has no names, because there every fairy has only one owner. */
-.name { fill: #1d3b46; stroke: none; font-size: 0.78em; }
+.name { fill: #1d3b46; stroke: none; }
+.mark { fill: #fff; }
+.plate { stroke: #1d3b46; }
 
 /* Only the last message has a shadow. */
 .shadow { position: absolute; inset: 0; translate: calc(3 * var(--unit)) calc(4 * var(--unit)); stroke: #0004; pointer-events: none; }

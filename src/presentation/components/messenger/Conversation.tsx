@@ -66,6 +66,7 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
         <>
             <ChatHeader
                 title={partner?.name ?? 'Public chat'}
+                partnerUid={partner?.uid}
                 avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : 'everyone'}
                 online={online}
                 unread={unread}

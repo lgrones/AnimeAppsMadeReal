@@ -12,6 +12,8 @@
     background: linear-gradient(90deg, var(--from, #d6e9ec) 40%, var(--to, #8fb6bf));
     box-shadow: var(--shadow);
     color: var(--ink);
+    --admin: var(--ink);
+    --admin-ink: #fff;
     text-align: left;
 }
 

@@ -6,6 +6,8 @@
     background: linear-gradient(100deg, var(--from) 60%, var(--to));
     box-shadow: var(--shadow);
     color: var(--ink);
+    --admin: var(--ink);
+    --admin-ink: #fff;
     overflow-wrap: anywhere;
 }
 

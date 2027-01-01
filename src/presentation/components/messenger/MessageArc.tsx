@@ -19,6 +19,13 @@ const OVERLAP = 0.4;
 /** Arcs on the move are a little too thin. This much white below the next arc hides the gap between them. */
 const HIDDEN_EDGE = 12;
 
+/** Compared to the text of the message. */
+const NAME_SIZE = 0.78;
+const MARK_SIZE = 0.62;
+/** Between the name and the letters of the mark, with the round end of its plate in between. */
+const MARK_GAP = 8;
+const PLATE = 10;
+
 /** Emoji can't have the outline of the text, because Firefox then doesn't draw them at all. */
 const withPlainEmoji = (line: string) =>
     ArcText.splitEmoji(line).map((part, index) => (index % 2 === 1 ? <tspan key={index} className={styles['emoji']}>{part}</tspan> : part));
@@ -42,8 +49,32 @@ const Fade = ({ id, arc, color }: FadeProps) => {
     );
 };
 
+interface MarkProps {
+    arc: PlacedArc;
+    /** Everything in front of it on the last line. */
+    line: string;
+}
+
+/** The mark behind the name, on a plate that bends with the arc. A name can't look like that. */
+const Mark = ({ arc, line }: MarkProps) => {
+    const { message, mark, scale } = arc;
+    const from = (measureText(line) + measureText(Arc.NAME_GAP + message.name) * NAME_SIZE + MARK_GAP) * scale;
+    const size = Arc.TEXT_SIZE * MARK_SIZE * scale;
+    const plate = Arc.platePath(arc, arc.lines.length - 1, { from, to: from + measureText(mark) * MARK_SIZE * scale, size });
+    if (!plate) return null;
+
+    return (
+        <>
+            <path d={plate} className={styles['plate']} strokeWidth={PLATE * scale} strokeLinecap="round" />
+            <text className={styles['mark']} fontSize={size}>
+                <textPath href={`#arc${message.id}-${arc.lines.length - 1}`} startOffset={from}>{mark}</textPath>
+            </text>
+        </>
+    );
+};
+
 export const MessageArc = memo(({ arc, isOutermost, onSelect }: Props) => {
-    const { message, lines, isCut, scale, thickness } = arc;
+    const { message, lines, isCut, mark, scale, thickness } = arc;
     const id = `arc${message.id}`;
     const cap = Arc.capCenter(arc);
     const band = Arc.bandPath(arc);
@@ -76,9 +107,10 @@ export const MessageArc = memo(({ arc, isOutermost, onSelect }: Props) => {
                         <text className={styles['line']} {...look}>
                             <textPath href={`#${id}-${index}`}>
                                 {isFading ? <tspan className={styles['gap']}>{line}</tspan> : withPlainEmoji(line)}
-                                {isLast && <tspan className={styles['name']}>{Arc.NAME_GAP + message.name}</tspan>}
+                                {isLast && <tspan className={styles['name']} fontSize={`${NAME_SIZE}em`}>{Arc.NAME_GAP + message.name}</tspan>}
                             </textPath>
                         </text>
+                        {isLast && mark && <Mark arc={arc} line={line} />}
                     </g>
                 );
             })}

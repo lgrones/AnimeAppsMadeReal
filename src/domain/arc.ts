@@ -34,6 +34,8 @@ export interface Arc {
     lines: string[];
     /** Whether there is more text than these lines. */
     isCut: boolean;
+    /** What stands behind the name as a badge. Mostly nothing. */
+    mark: string;
     scale: number;
     thickness: number;
 }
@@ -68,12 +70,12 @@ export interface Point {
 /** Ends with an ellipsis, in place of a comma or period. */
 const withEllipsis = (line: string): string => `${line.replace(/[\s.,;:…、。]+$/u, '')}…`;
 
-const wrapped = (message: Message, scale: number, width: number, measure: Measure, maxLines = MAX_LINES): Arc => {
+const wrapped = (message: Message, mark: string, scale: number, width: number, measure: Measure, maxLines = MAX_LINES): Arc => {
     const all = ArcText.wrapEvenly(message.text, width / scale, measure);
     const isCut = all.length > maxLines;
     const lines = isCut ? [...all.slice(0, maxLines - 1), withEllipsis(all[maxLines - 1] ?? '')] : all;
 
-    return { message, lines, isCut, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
+    return { message, lines, isCut, mark, scale, thickness: (lines.length * LINE_HEIGHT + 2 * PADDING) * scale };
 };
 
 /** Whether no line reaches the top edge. */
@@ -89,28 +91,28 @@ const fits = (arc: PlacedArc, measure: Measure, name = ''): boolean =>
  * of them, but not two. The name should fit as well, if possible.
  */
 const fitNextToHub = (widest: Arc, text: TextLayout, measure: Measure): Arc | undefined => {
-    const { message, scale, lines, isCut } = widest;
+    const { message, mark, scale, lines, isCut } = widest;
 
     const candidates = NARROWER
-        .map(share => wrapped(message, scale, text.maxWidth * share, measure, isCut ? MAX_LINES : MAX_LINES + 1))
+        .map(share => wrapped(message, mark, scale, text.maxWidth * share, measure, isCut ? MAX_LINES : MAX_LINES + 1))
         // Nothing gets cut only because it stands next to the hub.
         .filter(arc => arc.isCut === isCut && arc.lines.length <= lines.length + 1);
 
     const fitting = (name: string) =>
         candidates.find(arc => fits({ ...arc, outerRadius: text.hubRadius + arc.thickness }, measure, name));
 
-    return fitting(NAME_GAP + message.name) ?? fitting('');
+    return fitting(NAME_GAP + message.name + mark) ?? fitting('');
 };
 
 /** Very long messages get smaller text on small screens, so that they fit when they are the newest one. */
-const create = (message: Message, text: TextLayout, measure: Measure): Arc => {
+const create = (message: Message, text: TextLayout, measure: Measure, mark = ''): Arc => {
     const { scale, maxWidth, maxRadius } = text;
-    const widest = wrapped(message, scale, maxWidth, measure);
+    const widest = wrapped(message, mark, scale, maxWidth, measure);
     const arc = fitNextToHub(widest, text, measure) ?? widest;
 
     if (fits({ ...arc, outerRadius: maxRadius }, measure) || scale <= SMALLEST_SCALE) return arc;
 
-    return create(message, { ...text, scale: Math.max(SMALLEST_SCALE, scale - 0.1) }, measure);
+    return create(message, { ...text, scale: Math.max(SMALLEST_SCALE, scale - 0.1) }, measure, mark);
 };
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
@@ -183,6 +185,17 @@ const lineEnds = (arc: PlacedArc, line: number, length: number): { start: Point;
     const angle = textAngle(arc);
 
     return { start: pointAt(radius, angle), end: pointAt(radius, Math.min(QUARTER, angle + length / radius)) };
+};
+
+/** A stroke behind a part of a line, through the middle of letters of this size. null if that part is beyond the top edge. */
+const platePath = (arc: PlacedArc, line: number, { from, to, size }: { from: number; to: number; size: number }): string | null => {
+    const angleOf = (length: number) => textAngle(arc) + length / lineRadius(arc, line);
+    if (angleOf(to) > QUARTER) return null;
+
+    const radius = lineRadius(arc, line) - 0.35 * size;
+    const [start, end] = [pointAt(radius, angleOf(from)), pointAt(radius, angleOf(to))];
+
+    return `M ${start.x} ${start.y} A ${radius} ${radius} 0 0 0 ${end.x} ${end.y}`;
 };
 
 /** The outer edge, right of the round start. */
@@ -259,5 +272,5 @@ const move = ({ x, y }: Point, { turn, scale }: Pose): Point => {
 };
 
 export const Arc = {
-    TEXT_SIZE, NAME_GAP, create, stack, outerRadiusOf, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineEnds, lineSpace,
+    TEXT_SIZE, NAME_GAP, create, stack, outerRadiusOf, isVisible, transition, poseAt, drawAt, move, capCenter, bandPath, edgePath, linePath, lineEnds, platePath, lineSpace,
 };

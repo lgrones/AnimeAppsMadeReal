@@ -55,7 +55,7 @@ export const AcceptInviteDialog = ({ code, known, session, onAccepted, onClose }
             {invite?.isOwn && <p>This is your own invitation. Send it to somebody else.</p>}
             {invite && !invite.isOwn && (
                 <>
-                    <p><strong>{invite.name}</strong> would like to write to you privately.</p>
+                    <p><strong>{invite.name}</strong>{invite.isFromAdmin && <> <span className="admin">Admin</span></>} would like to write to you privately.</p>
                     {isReady ? (
                         <ActionButton className="primary" disabled={isBusy} onClick={accept}>Accept</ActionButton>
                     ) : (
