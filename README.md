@@ -1,33 +1,77 @@
-# <img src="public/assets/logo.webp" width="30" height="30" /> [AniApps](https://www.aniapps.dev)
+<div align="center">
+  <img src="public/assets/logo.webp" alt="" width="72">
+  <h1>AniApps</h1>
+  <p><em>The messenger from the anime Yuuki Yuuna is a Hero, made real.</em></p>
+  <p>
+    <a href="https://www.aniapps.dev">Open the messenger</a> · <a href="https://www.aniapps.dev/about">Story</a> · <a href="#setup">Setup</a> · <a href="#code">Code</a>
+  </p>
+  <img src="preview.png" alt="The public chat, a private chat and the list of chats" width="750">
+</div>
 
-The messenger from the anime *Yuuki Yuuna is a Hero*, made real. Everyone can read along, and people who log in can write, in public or privately to each other.
+## Features
 
-## Run it
+- Messages curve around the corner, and every writer picks one of the five fairies, like in the anime.
+- Everyone can read the public chat. Writing needs a login with Google or AniList.
+- Private chats start from a public message, an invitation link or a code.
+- Notifications are set per device, and single chats can be muted.
+- Phones can add it to the home screen.
+- People can report messages and block each other. Admins can remove messages and ban users.
+
+## Setup
+
+You need Node 24, pnpm, Java and the Firebase CLI.
 
 ```sh
 pnpm install && pnpm --dir functions install
-pnpm emulators   # terminal 1: local Firebase, needs Java and the Firebase CLI
-pnpm dev         # terminal 2: https://localhost:4321
+
+# Terminal 1: local Firebase
+pnpm emulators
+
+# Terminal 2: https://localhost:4321
+pnpm dev
+
+# Sample messages, once both run. Replaces the local public chat
+node scripts/seed.mjs
 ```
 
-Development never touches the live chat. `node scripts/seed.mjs` adds sample messages, and the login dialog offers a test user.
+Development never touches the live chat. The login dialog offers a test user there.
 
-## Check it
+## Tests
 
 ```sh
-pnpm validate        # lint, types and unit tests
-pnpm test:emulator   # database rules and functions (stop `pnpm emulators` first)
-pnpm test:e2e        # Chromium, Firefox and WebKit, with both terminals above running
+# Lint, types and unit tests
+pnpm validate
+
+# Database rules and functions. Stop the emulators first
+pnpm test:emulator
+
+# Once, before the first browser tests
+pnpm exec playwright install
+
+# All three browsers, with both terminals running. Replaces the chat too
+pnpm test:e2e
 ```
 
-## How it is built
+## Code
 
-- **`src/`** is the Astro site. `domain` holds pure logic such as arc geometry, `services/firebase` is the only code that talks to Firebase, `presentation` is everything visible.
-- **`functions/src/`** is the server. `business` has one file per action. Browsers can't write messages themselves, so every rule lives here.
-- **`database.rules.json`** decides who may read what.
-- `.oxlintrc.json` enforces these boundaries.
+An Astro site with React, and Firebase behind it. Browsers can't write messages themselves. They ask the functions, so the rules for writing live there. The linter keeps the layers apart.
 
-## Moderate it
+| Where | What |
+|---|---|
+| `src/domain` | Pure logic, such as the geometry of the arcs |
+| `src/services` | The only code that talks to Firebase and the device |
+| `src/presentation` | Everything visible |
+| `functions/src/business` | The server, with one file per action |
+| `database.rules.json` | Who may read what |
 
-Admins are listed in the database under `admins/<uid>: true`. Add yourself in the Firebase console, then open `/admin`. There you can also remove public messages that nobody reported.
-The word lists are in `functions/src/domain/blockedWords.ts`.
+## Moderation
+
+Admins are listed in the database as `admins/<uid>: true`. Add yourself in the Firebase console, then open the page `/admin`.
+
+Blocked words are in [blockedWords.ts](functions/src/domain/blockedWords.ts).
+
+## Contact
+
+Feedback or ideas? Write to me on [AniList](https://anilist.co/user/Alzariel/) or by [e-mail](mailto:animeappsmadereal@gmail.com).
+
+A fan project, not affiliated with the makers of the series. The code is under the [MIT License](LICENSE).
