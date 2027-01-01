@@ -52,3 +52,20 @@ test('works while the browser blocks site data', async ({ page }) => {
     await input.fill('Hello');
     await expect(input).toHaveValue('Hello');
 });
+
+test('a browser that is too old says so, and the messenger does not start', async ({ page }) => {
+    const errors: Error[] = [];
+
+    page.on('pageerror', error => errors.push(error));
+
+    await page.addInitScript(() => {
+        CSS.supports = () => false;
+        Reflect.deleteProperty(Array.prototype, 'toReversed');
+    });
+
+    await page.goto('/');
+    await expect(page.getByText('Your browser is too old for the messenger.')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('main')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

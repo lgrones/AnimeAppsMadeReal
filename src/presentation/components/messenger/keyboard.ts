@@ -1,6 +1,9 @@
-/** Fields in dialogs are left to Safari, because dialogs don't shrink with the messenger. */
+/**
+ * Whether somebody can write in it, which a switch is not for, although it is an input too. Fields in dialogs are left to
+ * Safari, because dialogs don't shrink with the messenger.
+ */
 const isOwnField = (target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement =>
-    target instanceof Element && target.matches('input:not([readonly]), textarea:not([readonly])') && !target.closest('dialog');
+    target instanceof Element && target.matches('input:not([readonly], [type="checkbox"]), textarea:not([readonly])') && !target.closest('dialog');
 
 /**
  * On iOS the keyboard covers the page instead of shrinking it. Returns the height that is left, or null. Without
