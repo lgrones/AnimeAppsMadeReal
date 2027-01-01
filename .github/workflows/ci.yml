@@ -87,10 +87,15 @@ jobs:
 
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
+      # The dev server makes its https certificate with this. Otherwise it asks GitHub for it, which often refuses these machines.
+      - run: sudo apt-get install --yes mkcert
+
       # With fewer tests at a time than on a desktop. playwright.config.ts also gives them more time here, and a second try.
       - name: Run the tests
         run: |
           pnpm dev > dev.log 2>&1 &
+          curl --insecure --silent --show-error --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused https://localhost:4321 || { cat dev.log; exit 1; }
+
           scripts/emulators.sh "pnpm exec playwright test --project=${{ matrix.project }} --workers=${{ matrix.workers }} --shard=${{ matrix.part || '1/1' }} --reporter=list,github"
 
       - name: Keep screenshots and logs of a failure
