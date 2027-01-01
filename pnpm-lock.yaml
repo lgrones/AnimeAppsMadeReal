@@ -14,9 +14,6 @@ importers:
       '@fontsource/kiwi-maru':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource/m-plus-rounded-1c':
-        specifier: ^6.0.1
-        version: 6.0.1
       astro:
         specifier: ^7.5.5
         version: 7.5.5(@types/node@26.6.12)(yaml@2.9.1)
@@ -595,9 +592,6 @@ packages:
 
   '@fontsource/kiwi-maru@6.0.1':
     resolution: {integrity: sha512-/KIbuMYo8DHhPIWKjlm8AYIFcOEO0OxSWFNvOaqzhBcI/OWoAhkkvunEOdbu7MObgBLI60I7ulBWVzS7Z93hoA==}
-
-  '@fontsource/m-plus-rounded-1c@6.0.1':
-    resolution: {integrity: sha512-z44pgdg/APkq1muwc6tYxw57guxPu4kir7mRJ52OqarXUlbzgEIa7XZ6+05a/XaZugAv5KQtC4JicUK0/FK2Og==}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -3289,8 +3283,6 @@ snapshots:
   '@firebase/webchannel-wrapper@1.0.7': {}
 
   '@fontsource/kiwi-maru@6.0.1': {}
-
-  '@fontsource/m-plus-rounded-1c@6.0.1': {}
 
   '@grpc/grpc-js@1.14.7':
     dependencies:

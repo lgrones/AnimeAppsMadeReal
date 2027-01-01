@@ -13,9 +13,22 @@ interface Report {
     kept?: boolean;
 }
 
-export const reportMessage = async (caller: Caller | null, input: { id?: unknown }) => {
+const withdraw = async (id: string, uid: string) => {
+    await Database.write({ [`reports/${id}/by/${uid}`]: null });
+
+    const report = await Database.read<Report>(`reports/${id}`);
+
+    // Without reporters there is nothing to look at, and no reason to keep the text from before an edit.
+    if (report && !report.by && !report.kept) await Database.write({ [`reports/${id}`]: null });
+};
+
+/** Reports a message, or takes the caller's report back. What is hidden already stays hidden until an admin has looked at it. */
+export const reportMessage = async (caller: Caller | null, input: { id?: unknown; isReported?: unknown }) => {
     const uid = await requireUnbanned(caller);
     const id = requireId(input.id);
+
+    if (input.isReported === false) return withdraw(id, uid);
+
     const message = await Database.read<Message>(`messages/${id}`);
     if (!message) return;
     if (message.uid === uid) throw new Refusal('own-message');

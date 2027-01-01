@@ -1,25 +1,19 @@
 import { type ReactNode, useState } from 'react';
+import { ConfirmDialog, type Question } from './ConfirmDialog';
 
-interface Props {
+interface Props extends Question {
     label: ReactNode;
-    question: string;
     disabled?: boolean;
-    onConfirm: () => void;
 }
 
-/** Asks once more on a second click, for things that can't be undone. */
-export const ConfirmButton = ({ label, question, disabled, onConfirm }: Props) => {
+/** A button for something that can't be undone. It only asks, the button in the dialog does it. */
+export const ConfirmButton = ({ label, disabled, ...question }: Props) => {
     const [isAsking, setIsAsking] = useState(false);
 
     return (
-        <button
-            type="button"
-            className="danger"
-            disabled={disabled}
-            onBlur={() => setIsAsking(false)}
-            onClick={() => (isAsking ? onConfirm() : setIsAsking(true))}
-        >
-            {isAsking ? question : label}
-        </button>
+        <>
+            <button type="button" className="danger" disabled={disabled} onClick={() => setIsAsking(true)}>{label}</button>
+            {isAsking && <ConfirmDialog {...question} onClose={() => setIsAsking(false)} />}
+        </>
     );
 };

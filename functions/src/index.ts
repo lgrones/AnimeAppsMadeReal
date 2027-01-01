@@ -10,6 +10,7 @@ import { acceptInvite as acceptInviteUseCase } from './business/invites/acceptIn
 import { createInvite as createInviteUseCase } from './business/invites/createInvite.js';
 import { readInvite as readInviteUseCase } from './business/invites/readInvite.js';
 import { deleteMessage as deleteMessageUseCase } from './business/messages/deleteMessage.js';
+import { editMessage as editMessageUseCase } from './business/messages/editMessage.js';
 import { reportMessage as reportMessageUseCase } from './business/messages/reportMessage.js';
 import { sendMessage as sendMessageUseCase } from './business/messages/sendMessage.js';
 import { moderate as moderateUseCase } from './business/moderation/moderate.js';
@@ -18,6 +19,7 @@ import { notifyAboutPublicMessage } from './business/notifications/notifyAboutPu
 import { saveDevice as saveDeviceUseCase } from './business/notifications/saveDevice.js';
 import { blockUser as blockUserUseCase } from './business/privateChats/blockUser.js';
 import { deletePrivateMessage as deletePrivateMessageUseCase } from './business/privateChats/deletePrivateMessage.js';
+import { editPrivateMessage as editPrivateMessageUseCase } from './business/privateChats/editPrivateMessage.js';
 import { reportPrivateMessage as reportPrivateMessageUseCase } from './business/privateChats/reportPrivateMessage.js';
 import { sendPrivateMessage as sendPrivateMessageUseCase } from './business/privateChats/sendPrivateMessage.js';
 import type { Caller } from './domain/caller.js';
@@ -51,11 +53,15 @@ export const sendMessage = endpoint(sendMessageUseCase);
 
 export const deleteMessage = endpoint(deleteMessageUseCase);
 
+export const editMessage = endpoint(editMessageUseCase);
+
 export const reportMessage = endpoint(reportMessageUseCase);
 
 export const sendPrivateMessage = endpoint(sendPrivateMessageUseCase);
 
 export const deletePrivateMessage = endpoint(deletePrivateMessageUseCase);
+
+export const editPrivateMessage = endpoint(editPrivateMessageUseCase);
 
 export const reportPrivateMessage = endpoint(reportPrivateMessageUseCase);
 

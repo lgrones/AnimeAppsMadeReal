@@ -17,7 +17,6 @@
   "dependencies": {
     "@astrojs/react": "^7.1.11",
     "@fontsource/kiwi-maru": "^6.0.1",
-    "@fontsource/m-plus-rounded-1c": "^6.0.1",
     "astro": "^7.5.5",
     "firebase": "^13.5.1",
     "lucide-react": "^1.98.0",

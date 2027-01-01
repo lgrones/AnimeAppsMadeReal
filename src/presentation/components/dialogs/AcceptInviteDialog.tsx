@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
+import type { Invitation } from '@domain/invite';
 import type { Partner } from '@domain/privateChat';
 import { Refusal } from '@domain/refusal';
 import type { Session } from '@domain/session';
 import { Invites } from '@services/firebase';
+import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
 import { LoginDialog } from './LoginDialog';
 import { useAction } from './useAction';
 
 interface Props {
     code: string;
+    /** What is known about it already, because the code was typed. */
+    known: Invitation | null;
     session: Session;
     onAccepted: (partner: Partner) => void;
     onClose: () => void;
 }
 
 /** Asks before accepting, because that shows the inviter who opened their link. */
-export const AcceptInviteDialog = ({ code, session, onAccepted, onClose }: Props) => {
-    const [invite, setInvite] = useState<{ name: string; isOwn: boolean } | null>(null);
+export const AcceptInviteDialog = ({ code, known, session, onAccepted, onClose }: Props) => {
+    const [invite, setInvite] = useState(known);
     const [problem, setProblem] = useState<string | null>(null);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const { run, isBusy, error } = useAction();
@@ -53,7 +57,7 @@ export const AcceptInviteDialog = ({ code, session, onAccepted, onClose }: Props
                 <>
                     <p><strong>{invite.name}</strong> would like to write to you privately.</p>
                     {isReady ? (
-                        <button type="button" className="primary" disabled={isBusy} onClick={accept}>Accept</button>
+                        <ActionButton className="primary" disabled={isBusy} onClick={accept}>Accept</ActionButton>
                     ) : (
                         <button type="button" className="primary" disabled={session.kind === 'loading'} onClick={() => setIsLoggingIn(true)}>
                             {session.kind === 'member' ? 'Choose a name to accept' : 'Log in to accept'}

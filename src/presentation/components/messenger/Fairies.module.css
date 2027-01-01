@@ -53,7 +53,7 @@
     z-index: 1;
     translate: -50%;
     color: var(--label);
-    font: 800 calc(var(--size) * 0.16 * var(--unit)) / 1.2 'M PLUS Rounded 1c';
+    font: 800 calc(var(--size) * 0.16 * var(--unit)) / 1.2 'Hero Names';
     white-space: nowrap;
     -webkit-text-stroke: calc(2.5 * var(--unit)) #2f5560;
     paint-order: stroke fill;

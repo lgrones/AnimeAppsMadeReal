@@ -35,9 +35,9 @@ const LOAD_AHEAD = 20;
 
 const arcCache = new Map<string, Arc>();
 
-/** Breaking text into lines is slow, so it happens only once per message and text size. */
+/** Breaking text into lines is slow, so it happens only once per text and size. */
 const arcOf = (message: Message, text: TextLayout): Arc => {
-    const key = `${message.id} ${text.scale} ${text.maxRadius} ${text.hubRadius}`;
+    const key = `${message.id} ${text.scale} ${text.maxRadius} ${text.hubRadius} ${message.text}`;
     const arc = arcCache.get(key) ?? Arc.create(message, text, measureText);
 
     arcCache.set(key, arc);
@@ -68,14 +68,16 @@ export const Scene = ({ size, messages, endId, onScrollTo, onSelectMessage, onOp
     const progress = position ? Scroll.shareOf(track, position) : playback.progress;
 
     const { arcs, start, end } = useMemo(() => {
-        const [before, after] = [from, to].map(list => list.map(message => arcOf(message, text))) as [Arc[], Arc[]];
+        // What is on screen may have been edited since it arrived.
+        const current = new Map(messages.map(message => [message.id, message]));
+        const [before, after] = [from, to].map(list => list.map(message => arcOf(current.get(message.id) ?? message, text))) as [Arc[], Arc[]];
 
         return {
             arcs: Arc.transition(before, after, hubRadius, maxRadius, isScrolling),
             start: Arc.outerRadiusOf(before, hubRadius, maxRadius),
             end: Arc.outerRadiusOf(after, hubRadius, maxRadius),
         };
-    }, [from, to, isScrolling, text, hubRadius, maxRadius]);
+    }, [from, to, messages, isScrolling, text, hubRadius, maxRadius]);
 
     const lift = isCovered ? SceneModel.lift(start + (end - start) * progress, visibleHeight) : 0;
 

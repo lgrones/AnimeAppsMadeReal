@@ -12,6 +12,9 @@ const {
     description = 'The messenger from the anime Yuuki Yuuna is a Hero, made real. Read along, or log in and write.',
     isPrivate = false,
 } = Astro.props;
+
+const address = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), Astro.site);
+const picture = new URL('/assets/share.jpg', Astro.site);
 ---
 
 <!doctype html>
@@ -23,6 +26,14 @@ const {
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={address} />
+        <meta property="og:image" content={picture} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Colorful messages that curve around a corner, and the fairies that deliver them" />
+        <meta name="twitter:card" content="summary_large_image" />
+        {!isPrivate && <link rel="canonical" href={address} />}
         {isPrivate && <meta name="robots" content="noindex" />}
         <link rel="icon" href="/assets/icons/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -4,7 +4,7 @@ import { Keyboard } from './keyboard';
 export interface Size {
     width: number;
     height: number;
-    /** The height without a keyboard. */
+    /** The height without a keyboard, and with a single line in the composer. */
     fullHeight: number;
 }
 
@@ -15,6 +15,14 @@ export const measureNow = () => {
     for (const measure of measurements) measure();
 };
 
+/** How much higher than usual the bar below the element is, because of a long draft or an error. */
+const growthOfBarBelow = (element: HTMLElement): number => {
+    const bar = element.nextElementSibling;
+    if (!(bar instanceof HTMLElement)) return 0;
+
+    return Math.max(0, bar.offsetHeight - Number.parseFloat(getComputedStyle(bar).minHeight));
+};
+
 /** Measures an element and keeps up with changes. null until the first measurement. */
 export const useElementSize = () => {
     const [size, setSize] = useState<Size | null>(null);
@@ -23,10 +31,11 @@ export const useElementSize = () => {
 
         const measure = () => {
             const { clientWidth: width, clientHeight: height } = element;
+            const ownHeight = Math.round(height + growthOfBarBelow(element));
 
             setSize(previous => {
                 const isSame = previous?.width === width;
-                const fullHeight = Keyboard.visibleHeight() === null || !isSame ? height : previous.fullHeight;
+                const fullHeight = isSame && Keyboard.mayBeOpen() ? Math.max(previous.fullHeight, ownHeight) : ownHeight;
 
                 return isSame && previous.height === height && previous.fullHeight === fullHeight ? previous : { width, height, fullHeight };
             });

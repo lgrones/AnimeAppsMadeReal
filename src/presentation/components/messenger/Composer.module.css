@@ -9,7 +9,7 @@
     min-height: calc(var(--bar) + var(--safe-bottom));
     padding: 0.4rem 0 calc(0.4rem + var(--safe-bottom));
     border-top: 2px solid var(--edge);
-    background: #14241fcc;
+    background: var(--glass);
     color: #fff;
     text-align: center;
 }
@@ -26,14 +26,14 @@
     padding: 0.35rem 0.8rem;
     border: 0;
     border-radius: 0.4rem;
-    background: #f9f9f9;
-    color: #37393b;
-    font-size: 1rem;
+    background: var(--field);
+    color: var(--field-ink);
+    font-size: var(--text);
 }
 
 /* The white box holds the text, the counter and the send button. */
 .row { display: flex; align-items: flex-end; gap: 0.8rem; margin: 0 0.7rem; }
-.input { display: flex; flex: 1; align-items: flex-end; min-width: 0; border-radius: 0.4rem; background: #f9f9f9; box-shadow: inset 0 -3px 0 var(--badge); }
+.input { display: flex; flex: 1; align-items: flex-end; min-width: 0; border-radius: 0.4rem; background: var(--field); box-shadow: inset 0 -3px 0 var(--badge); }
 .input:has(.field:focus-visible) { outline: 3px solid var(--badge); box-shadow: none; }
 /* Grows with its lines, up to six of them. */
 .input .field {
@@ -52,7 +52,8 @@
     field-sizing: content;
 }
 .field:focus-visible { outline: none; box-shadow: none; }
-.field::placeholder { color: #5f6669; opacity: 1; }
+/* On one line, also with a long name in it. Otherwise the empty field would be higher than usual. */
+.field::placeholder { overflow: hidden; color: var(--placeholder); opacity: 1; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Only text, so it doesn't look like something to tap or type into. */
 .notice { display: grid; place-items: center; background: none; color: inherit; }
@@ -62,7 +63,7 @@
 
 .send { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent); }
 
-.counter { color: #5f6669; font-size: 0.9rem; line-height: 2.75rem; font-variant-numeric: tabular-nums; }
+.counter { color: var(--placeholder); font-size: var(--text-small); line-height: 2.75rem; font-variant-numeric: tabular-nums; }
 .counter[data-over='true'] { color: var(--danger); }
 
-.error { width: fit-content; margin: 0.5rem auto; padding: 0 1rem; color: var(--alert); font-size: 0.95rem; }
+.error { width: fit-content; margin: 0.5rem auto; padding: 0 1rem; color: var(--alert); font-size: var(--text-small); }

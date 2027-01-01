@@ -14,7 +14,7 @@ import { Composer } from './Composer';
 import styles from './Messenger.module.css';
 import { Scene } from './Scene';
 import { useElementSize } from './useElementSize';
-import { useMute } from './useMute';
+import { useBell } from './useBell';
 
 type OpenDialog = { kind: 'login' } | { kind: 'block' } | { kind: 'history' } | { kind: 'message'; message: Message };
 
@@ -25,10 +25,13 @@ interface Props {
     partner: Partner | null;
     /** The private chat, null as long as nobody has written in it. */
     chat: PrivateChat | null;
+    /** Whether the list of private chats has arrived. Until then, nobody knows if there is one. */
+    isKnown: boolean;
     /** In all private chats together. */
     unread: number;
     /** Who is here right now, null if nobody is. */
     online: string | null;
+    isConnected: boolean;
     fairy: Fairy;
     onSelectFairy: (fairy: Fairy) => void;
     onBack: () => void;
@@ -36,17 +39,19 @@ interface Props {
 }
 
 /** One chat with everything that belongs to it. Has to be keyed by room, so that nothing moves on to another chat. */
-export const Conversation = ({ session, room, partner, chat, unread, online, fairy, onSelectFairy, onBack, onWriteTo }: Props) => {
+export const Conversation = ({ session, room, partner, chat, isKnown, unread, online, isConnected, fairy, onSelectFairy, onBack, onWriteTo }: Props) => {
     const { messages, hasOlder } = useLive(room.feed);
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const [endId, setEndId] = useState<string | null>(null);
     const [sceneRef, size] = useElementSize();
 
-    const mute = useMute(session, chat);
+    const bell = useBell(session, room.isPrivate, chat);
 
     const close = () => setDialog(null);
 
     const newest = messages?.at(-1);
+    const lockReason = chat && PrivateChat.lockReason(chat);
+    const isEmpty = isKnown && messages?.length === 0;
 
     return (
         <>
@@ -55,9 +60,9 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
                 avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : 'everyone'}
                 online={online}
                 unread={unread}
-                isMuted={chat?.isMuted ?? false}
+                isConnected={isConnected}
+                bell={bell}
                 onBack={onBack}
-                onMute={mute}
                 onBlock={chat ? () => setDialog({ kind: 'block' }) : undefined}
             />
             <div className={styles['scene']} ref={sceneRef}>
@@ -74,12 +79,13 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
                         />
                     </Suspense>
                 )}
+                {isEmpty && !lockReason && <p className={`note ${styles['empty']}`}>{partner ? `Say hello to ${partner.name}!` : 'Nobody has written yet. Yours could be the first message!'}</p>}
             </div>
             <Composer
                 session={session}
                 room={room}
                 placeholder={partner ? `Write to ${partner.name}` : 'Write a message'}
-                lockReason={chat && PrivateChat.lockReason(chat)}
+                lockReason={lockReason}
                 fairy={fairy}
                 onSelectFairy={onSelectFairy}
                 onSent={() => setEndId(null)}
@@ -93,7 +99,7 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
                 <HistoryDialog messages={messages ?? []} hasOlder={hasOlder} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />
             )}
             {dialog?.kind === 'message' && (
-                <MessageDialog message={dialog.message} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />
+                <MessageDialog message={messages?.find(({ id }) => id === dialog.message.id) ?? dialog.message} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />
             )}
         </>
     );

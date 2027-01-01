@@ -18,15 +18,15 @@ const toChat = (snapshot: DataSnapshot): PrivateChat => {
     };
 };
 
-const NO_CHATS = live<PrivateChat[]>([], () => () => {});
+const NO_CHATS = live<PrivateChat[] | null>([], () => () => {});
 
-const inboxes = new Map<string, Live<PrivateChat[]>>();
+const inboxes = new Map<string, Live<PrivateChat[] | null>>();
 
-/** All private chats of a member, newest first. Guests have none. */
-export const inbox = (uid: string | null): Live<PrivateChat[]> => {
+/** All private chats of a member, newest first, null until the first answer from the server. Guests have none. */
+export const inbox = (uid: string | null): Live<PrivateChat[] | null> => {
     if (!uid) return NO_CHATS;
 
-    const found = inboxes.get(uid) ?? live<PrivateChat[]>([], set =>
+    const found = inboxes.get(uid) ?? live<PrivateChat[] | null>(null, set =>
         onValue(ref(db, `inbox/${uid}`), snapshot => {
             const chats: PrivateChat[] = [];
 

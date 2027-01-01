@@ -1,5 +1,6 @@
 import type { Session } from '@domain/session';
 import { Account } from '@services/firebase';
+import { ActionButton } from './ActionButton';
 import { NameForm } from './NameForm';
 import { useAction } from './useAction';
 
@@ -12,12 +13,12 @@ export const LoginOptions = ({ session, onDone }: { session: Session; onDone?: (
 
     return (
         <>
-            <button type="button" className="primary" disabled={isBusy} onClick={() => run(Account.loginWithGoogle)}>Continue with Google</button>
+            <ActionButton className="primary" disabled={isBusy} onClick={() => run(Account.loginWithGoogle)}>Continue with Google</ActionButton>
             {Account.hasAnilistLogin && (
                 <button type="button" className="primary" disabled={isBusy} onClick={Account.startAnilistLogin}>Continue with AniList</button>
             )}
             {loginAsTestUser && (
-                <button type="button" disabled={isBusy} onClick={() => run(() => loginAsTestUser(crypto.randomUUID()))}>Continue as test user</button>
+                <ActionButton disabled={isBusy} onClick={() => run(() => loginAsTestUser(crypto.randomUUID()))}>Continue as test user</ActionButton>
             )}
             {error && <p className="error" role="alert">{error}</p>}
         </>

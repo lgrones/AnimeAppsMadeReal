@@ -11,7 +11,7 @@
     background: var(--glass);
 }
 
-.bar button { display: grid; justify-items: center; gap: 0.1rem; padding: 0; border: 0; border-radius: 0.8rem; background: none; font-size: 0.78rem; line-height: 1.2; }
+.bar button { display: grid; justify-items: center; gap: 0.1rem; padding: 0; border: 0; border-radius: 0.8rem; background: none; font-size: var(--text-tiny); line-height: 1.2; }
 
 .icon { position: relative; display: grid; place-items: center; width: 3.6rem; height: 1.85rem; border-radius: 99px; transition: background 0.15s; }
 

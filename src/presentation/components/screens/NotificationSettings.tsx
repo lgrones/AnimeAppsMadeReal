@@ -14,7 +14,7 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
     const topics = useLive(Notifications.topics(uid));
     const [isBlocked, setIsBlocked] = useState(Notifications.isBlocked);
     const isMissingFromHomeScreen = useLive(Device.installWay) === 'ios-menu';
-    const { run, isBusy, error } = useAction();
+    const { run, error } = useAction();
 
     const change = (next: Topics) =>
         run(async () => {
@@ -28,8 +28,8 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
                 <h3>Notifications</h3>
                 <p className="hint">
                     {isMissingFromHomeScreen
-                        ? 'On iPhone and iPad, these only work once the messenger is on your home screen.'
-                        : 'This browser can not show notifications.'}
+                        ? 'Add the messenger to your home screen first.'
+                        : 'This browser can not show any.'}
                 </p>
             </>
         );
@@ -37,7 +37,7 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
 
     return (
         <>
-            <h3>Notifications</h3>
+            <h3>Notifications on this device</h3>
             {TOPICS.map(({ topic, label }) => (
                 <label key={topic} className="switch">
                     {label}
@@ -45,17 +45,12 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
                         type="checkbox"
                         role="switch"
                         checked={topics?.[topic] ?? false}
-                        disabled={!topics || isBusy || isBlocked}
+                        disabled={!topics || isBlocked}
                         onChange={event => topics && change({ ...topics, [topic]: event.target.checked })}
                     />
                 </label>
             ))}
-            <p className="hint">
-                {isBlocked
-                    ? 'Your browser blocks notifications from this site. You can allow them in its settings, then reload.'
-                    : 'Only for this device, while the messenger is closed or in the background. You might have to allow notifications in your browser first.'}
-            </p>
-            {topics?.private && <p className="hint">The bell at the top of a private chat mutes only that one.</p>}
+            {isBlocked && <p className="hint">Blocked in the settings of your browser.</p>}
             {error && <p className="error" role="alert">{error}</p>}
         </>
     );

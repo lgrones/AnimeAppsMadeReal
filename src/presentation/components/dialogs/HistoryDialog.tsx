@@ -2,6 +2,7 @@ import type { Message } from '@domain/message';
 import type { Partner } from '@domain/privateChat';
 import type { Session } from '@domain/session';
 import type { Room } from '@services/firebase';
+import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
 import styles from './HistoryDialog.module.css';
 import { MessageCard } from './MessageCard';
@@ -24,6 +25,6 @@ export const HistoryDialog = ({ messages, hasOlder, room, session, onWriteTo, on
                 <li key={message.id}><MessageCard message={message} room={room} session={session} onWriteTo={onWriteTo} /></li>
             ))}
         </ol>
-        {hasOlder && <button type="button" onClick={room.loadOlder}>Show older messages</button>}
+        {hasOlder && <ActionButton onClick={room.loadOlder}>Show older messages</ActionButton>}
     </Dialog>
 );

@@ -1,11 +1,19 @@
-import { onDisconnect, onValue, ref, remove, set as write } from 'firebase/database';
+import { onDisconnect, onValue, push, ref, remove, set as write } from 'firebase/database';
 import { auth, db } from './client';
 import { live } from '../live';
+
+/** Whether the server can be reached right now. */
+export const isConnected = live(false, set => onValue(ref(db, '.info/connected'), snapshot => set(snapshot.val() === true)));
 
 /** The uids of everyone who has the messenger open. */
 export const onlineUsers = live<ReadonlySet<string>>(new Set(), set =>
     onValue(ref(db, 'presence'), snapshot => set(new Set(Object.keys(snapshot.val() ?? {})))),
 );
+
+/** Every open tab and device has an entry of its own. Somebody is online until the last one is gone. */
+const CONNECTION = push(ref(db, 'presence')).key;
+
+const entryOf = (uid: string) => ref(db, `presence/${uid}/${CONNECTION}`);
 
 let stopAnnouncing = () => {};
 
@@ -13,7 +21,7 @@ let stopAnnouncing = () => {};
 export const announcePresence = (uid: string) => {
     stopAnnouncing();
 
-    const own = ref(db, `presence/${uid}`);
+    const own = entryOf(uid);
 
     stopAnnouncing = onValue(ref(db, '.info/connected'), snapshot => {
         if (snapshot.val() !== true) return;
@@ -27,5 +35,5 @@ export const announcePresence = (uid: string) => {
 export const withdrawPresence = () => {
     stopAnnouncing();
 
-    if (auth.currentUser) void remove(ref(db, `presence/${auth.currentUser.uid}`));
+    if (auth.currentUser) void remove(entryOf(auth.currentUser.uid));
 };

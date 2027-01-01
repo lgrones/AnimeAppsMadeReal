@@ -10,9 +10,9 @@
     min-height: 2.6rem;
     padding: 0.3rem 0.7rem;
     border: 2px solid var(--edge);
-    background: #14241fe6;
+    background: var(--glass-dense);
     color: #fff;
-    font-size: 0.9rem;
+    font-size: var(--text-small);
     animation: appear 0.2s ease-out;
 }
 

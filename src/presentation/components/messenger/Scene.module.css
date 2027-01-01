@@ -29,7 +29,7 @@
 .shadow { position: absolute; inset: 0; translate: calc(3 * var(--unit)) calc(4 * var(--unit)); stroke: #0004; pointer-events: none; }
 
 .hub { cursor: pointer; outline: none; }
-.hub text { fill: #fff; font: 800 14px 'M PLUS Rounded 1c'; letter-spacing: 1px; }
+.hub text { fill: #fff; font: 800 14px 'Hero Names'; letter-spacing: 1px; }
 /* Beats the rule for outlines above. */
 .layer .hub .arrow { fill: #6fd6f7; }
 .hub:hover .tab { filter: brightness(1.06) saturate(1.2); }

@@ -1,0 +1,11 @@
+/*
+ * M PLUS Rounded 1c (SIL Open Font License) with nothing but the names of the heroes and 履歴. All of it would be
+ * a hundred times as much. For other characters, get a new file from Google Fonts, which takes them as `text`:
+ * https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=風東郷樹友奈夏凛履歴
+ */
+@font-face {
+    font-family: 'Hero Names';
+    font-weight: 800;
+    font-display: swap;
+    src: url('./fonts/hero-names.woff2') format('woff2');
+}

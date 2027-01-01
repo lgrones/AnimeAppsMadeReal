@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import type { Fairy } from '@domain/fairy';
+import type { Invitation } from '@domain/invite';
 import { functions } from './client';
 
 const call = <Input, Output = null>(name: string) => {
@@ -10,25 +11,31 @@ const call = <Input, Output = null>(name: string) => {
 
 export type ModerationAction =
     | { action: 'pause' | 'resume' }
-    | { action: 'keep' | 'remove' | 'ban' | 'unban'; id: string };
+    /** With the text the admin has looked at. */
+    | { action: 'keep'; id: string; text: string }
+    | { action: 'remove' | 'ban' | 'unban'; id: string };
 
 export const sendMessage = call<{ text: string; fairy: Fairy }, { id: string }>('sendMessage');
 
 export const deleteMessage = call<{ id: string }>('deleteMessage');
 
-export const reportMessage = call<{ id: string }>('reportMessage');
+export const editMessage = call<{ id: string; text: string }>('editMessage');
+
+export const reportMessage = call<{ id: string; isReported: boolean }>('reportMessage');
 
 export const sendPrivateMessage = call<{ to: string; text: string; fairy: Fairy }, { id: string }>('sendPrivateMessage');
 
 export const deletePrivateMessage = call<{ chat: string; id: string }>('deletePrivateMessage');
 
-export const reportPrivateMessage = call<{ chat: string; id: string }>('reportPrivateMessage');
+export const editPrivateMessage = call<{ chat: string; id: string; text: string }>('editPrivateMessage');
+
+export const reportPrivateMessage = call<{ chat: string; id: string; isReported: boolean }>('reportPrivateMessage');
 
 export const blockUser = call<{ uid: string; isBlocked: boolean }>('blockUser');
 
 export const createInvite = call<{ renew: boolean }, { code: string }>('createInvite');
 
-export const readInvite = call<{ code: string }, { name: string; isOwn: boolean }>('readInvite');
+export const readInvite = call<{ code: string }, Invitation>('readInvite');
 
 export const acceptInvite = call<{ code: string }, { uid: string; name: string }>('acceptInvite');
 

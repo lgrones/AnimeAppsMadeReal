@@ -8,7 +8,7 @@ import { keepMessage } from './keepMessage.js';
 import { removeMessage } from './removeMessage.js';
 
 /** Everything the admin page can do, behind one admin check. */
-export const moderate = async (caller: Caller | null, input: { action?: unknown; id?: unknown }) => {
+export const moderate = async (caller: Caller | null, input: { action?: unknown; id?: unknown; text?: unknown }) => {
     const admin = await requireAdmin(caller);
 
     switch (input.action) {
@@ -17,7 +17,7 @@ export const moderate = async (caller: Caller | null, input: { action?: unknown;
         case 'resume':
             return Database.write({ 'settings/paused': null });
         case 'keep':
-            return keepMessage(requireId(input.id));
+            return keepMessage(requireId(input.id), input.text);
         case 'remove':
             return removeMessage(requireId(input.id));
         case 'ban':

@@ -22,7 +22,19 @@ const switchAccount = async (login: () => Promise<unknown>) => {
     }
 };
 
-export const loginWithGoogle = () => switchAccount(() => signInWithPopup(auth, new GoogleAuthProvider()));
+/** Somebody who closes the login window has changed their mind. That is nothing to complain about. */
+const CHANGED_MIND = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
+
+export const loginWithGoogle = async () => {
+    try {
+        await switchAccount(() => signInWithPopup(auth, new GoogleAuthProvider()));
+    } catch (error) {
+        const code = error instanceof Error && 'code' in error ? String(error.code) : '';
+        if (CHANGED_MIND.includes(code)) return;
+
+        throw code === 'auth/popup-blocked' ? Object.assign(new Error('The login window was blocked', { cause: error }), { details: { reason: 'popup-blocked' } }) : error;
+    }
+};
 
 /** AniList only sends people back to the real site, so this can't work in dev. */
 export const hasAnilistLogin = !usesEmulators;

@@ -47,6 +47,13 @@ describe('wrapping', () => {
         expect(ArcText.wrapEvenly('Roger that.', 325, measure)).toEqual(['Roger that.']);
     });
 
+    test('emoticons stay in one piece, sentences may break', () => {
+        for (const run of ['ヾ(≧▽≦*)o', '(•̀ᴗ•́)و', '👍👍']) expect(ArcText.staysWhole(run), run).toBe(true);
+        for (const run of ['cool!', 'naïve', '"2027"', ' ', 'これから仲良くしてくださいね。']) expect(ArcText.staysWhole(run), run).toBe(false);
+
+        expect(ArcText.runsOf('a  b\nc').join('')).toBe('a  b\nc');
+    });
+
     test('never starts a line with closing punctuation', () => {
         const lines = ArcText.wrap('これから仲良くしてくださいね。よろしくお願いします。', 14 * 15, measure);
 
@@ -280,4 +287,19 @@ test('with the keyboard open the newest message ends right above it, at its full
 
     expect(maxRadius - Scene.lift(maxRadius, 280)).toBe(280 - Scene.KEYBOARD_GAP);
     expect(Scene.lift(100, 280)).toBe(0);
+});
+
+test('a scene that is too low for the stars has none, instead of trails that end above their start', () => {
+    for (const height of [60, 110, 200, 290]) {
+        const layout = Scene.layout(320, height);
+
+        for (const { y } of Scene.contrailStars(layout)) expect(y).toBeLessThan(layout.height);
+    }
+
+    expect(Scene.contrailStars(Scene.layout(390, 700))).toHaveLength(2);
+});
+
+test('Japanese messages are marked as such, emoticons alone are not Japanese', () => {
+    for (const text of ['これから…', 'カリン', '友奈 is here']) expect(Message.languageOf({ text }), text).toBe('ja');
+    for (const text of ['well…', '(•̀ᴗ•́)و', 'ヾ(≧▽≦*)o'.slice(1)]) expect(Message.languageOf({ text }), text).toBeUndefined();
 });

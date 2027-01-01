@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Arc, type PlacedArc } from '@domain/arc';
-import type { Message } from '@domain/message';
+import { Message } from '@domain/message';
 import styles from './Scene.module.css';
 
 interface Props {
@@ -34,7 +34,7 @@ export const MessageArc = memo(({ arc, isOutermost, onSelect }: Props) => {
             {lines.map((line, index) => (
                 <g key={index}>
                     <path id={`${id}-${index}`} d={Arc.linePath(arc, index)} />
-                    <text className={styles['line']} fontSize={Arc.TEXT_SIZE * scale}>
+                    <text className={styles['line']} lang={Message.languageOf(message)} fontSize={Arc.TEXT_SIZE * scale}>
                         <textPath href={`#${id}-${index}`}>
                             {line}
                             {index === lines.length - 1 && <tspan className={styles['name']}>{Arc.NAME_GAP + message.name}</tspan>}

@@ -12,6 +12,8 @@ export interface Message {
     fairy: Fairy;
     text: string;
     ts: number;
+    /** Missing if the text was never changed. */
+    isEdited?: boolean;
 }
 
 const MINUTE = 60_000;

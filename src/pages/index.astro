@@ -1,9 +1,23 @@
 ---
 import { Messenger } from '@presentation/components/messenger/Messenger';
+import { Stars } from '@presentation/components/messenger/Stars';
 import Base from '@presentation/layouts/Base.astro';
 ---
 
 <Base title="Yuuki Yuuna Messenger · AniApps">
-    <Messenger client:only="react" />
-    <noscript>The messenger needs JavaScript.</noscript>
+    <Messenger client:only="react">
+        {/* The same sky and bars, until the messenger has loaded and takes their place. */}
+        <div slot="fallback" class="phone" aria-hidden="true">
+            <Stars />
+            <div class="glass-header"></div>
+            <div class="bottom"></div>
+        </div>
+    </Messenger>
+    <noscript><p class="note no-script">The messenger needs JavaScript.</p></noscript>
 </Base>
+
+<style>
+    .bottom { position: absolute; inset: auto 0 0; height: calc(var(--bar) + var(--safe-bottom)); border-top: 2px solid var(--edge); background: var(--glass); }
+
+    .no-script { position: fixed; inset: 45% 0 auto; width: fit-content; margin: 0 auto; }
+</style>

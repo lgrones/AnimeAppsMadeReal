@@ -53,7 +53,7 @@ const textLayout = (pixelWidth: number, height: number, hubRadius: number, maxRa
     };
 };
 
-/** A short scene (phone with open keyboard) gets smaller fairies and a smaller hub, so messages stay visible. */
+/** A low scene (a phone held sideways) gets smaller fairies and a smaller hub, so messages stay visible. */
 const layout = (pixelWidth: number, pixelHeight: number): SceneLayout => {
     const height = (pixelHeight / pixelWidth) * WIDTH;
     const fairyScale = clamp((height - 200) / 350, 0.45, 1);
@@ -100,7 +100,8 @@ const arcsEnd = (x: number, maxRadius: number): number => Math.sqrt(Math.max(0, 
 
 /**
  * The stars that leave a trail. One stands in the gap between the first two fairies, the other one in the
- * corner between the arcs, the right edge and the last fairy, which its trail passes behind.
+ * corner between the arcs, the right edge and the last fairy, which its trail passes behind. In very low
+ * scenes they can be out of sight, and then there is nothing to draw.
  */
 const contrailStars = (layout: SceneLayout): Point[] => {
     const radius = FAIRY_RADIUS * layout.fairyScale;
@@ -114,7 +115,7 @@ const contrailStars = (layout: SceneLayout): Point[] => {
     return [
         { x: left, y: arcsEnd(left, layout.maxRadius + 24) },
         { x: right, y: (arcsEnd(right, layout.maxRadius) + last.y - radius) / 2 },
-    ];
+    ].filter(({ y }) => y < layout.height);
 };
 
 export const Scene = { WIDTH, FAIRY_RADIUS, SPEAKER_SCALE, layout, placeCenter, fairyCenter, contrailStars, lift, clamp, KEYBOARD_GAP };

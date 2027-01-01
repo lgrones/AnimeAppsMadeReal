@@ -24,42 +24,45 @@ export const toMessages = (snapshot: DataSnapshot): Message[] => {
 
 export interface PagedFeed {
     feed: Live<MessageFeed>;
-    loadOlder: () => void;
+    /** Done once they have arrived. */
+    loadOlder: () => Promise<void>;
 }
 
 /** Follows the newest messages stored under `path`, and more of them on request. */
 export const followMessages = (path: string): PagedFeed => {
     let limit = PAGE;
 
-    let restart = () => {};
+    let restart = async () => {};
 
     const feed = live<MessageFeed>({ messages: null, hasOlder: false }, set => {
-        const listen = () =>
+        const listen = (onAnswer = () => {}) =>
             onValue(query(ref(db, path), orderByKey(), limitToLast(limit)), snapshot => {
                 const messages = toMessages(snapshot);
 
                 set({ messages, hasOlder: messages.length === limit });
+                onAnswer();
             });
 
         let stop = listen();
 
-        restart = () => {
-            const stopPrevious = stop;
+        restart = () =>
+            new Promise(resolve => {
+                const stopPrevious = stop;
 
-            stop = listen();
-            stopPrevious();
-        };
+                stop = listen(resolve);
+                stopPrevious();
+            });
 
         return () => stop();
     });
 
-    const loadOlder = () => {
+    const loadOlder = async () => {
         const { messages, hasOlder } = feed.get();
         const isLoading = (messages?.length ?? 0) < limit;
         if (!hasOlder || isLoading) return;
 
         limit += PAGE;
-        restart();
+        await restart();
     };
 
     return { feed, loadOlder };

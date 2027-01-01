@@ -9,6 +9,7 @@ import styles from './Composer.module.css';
 import { FairyPicker } from './FairyPicker';
 import { useDraft } from './useDraft';
 import { keepFinger } from './keepFinger';
+import { Keyboard } from './keyboard';
 
 interface Props {
     session: Session;
@@ -22,13 +23,8 @@ interface Props {
     onLogin: () => void;
 }
 
-const COUNTER_FROM = Message.MAX_LENGTH - 40;
-
-/** On a touch keyboard there is no Shift+Enter, so Enter breaks the line there and only the button sends. */
-const hasTouchKeyboard = () => matchMedia('(pointer: coarse)').matches;
-
 export const Composer = ({ session, room, placeholder, lockReason, fairy, onSelectFairy, onSent, onLogin }: Props) => {
-    const [text, setText] = useDraft(room.id);
+    const { text, setText, restore } = useDraft(room.id);
     const [error, setError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -48,20 +44,27 @@ export const Composer = ({ session, room, placeholder, lockReason, fairy, onSele
         setIsSending(true);
         setError(null);
 
+        // Right away and not once the server has answered, because people already write the next message by then.
+        setText('');
+
         try {
             await room.send({ text, fairy });
-            setText('');
             onSent();
         } catch (reason) {
+            restore(text);
             setError(Refusal.explain(reason));
         } finally {
             setIsSending(false);
         }
     };
 
+    const write = (next: string) => {
+        setText(next);
+        setError(null);
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        // While composing Japanese, Enter confirms the characters.
-        if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || hasTouchKeyboard()) return;
+        if (!Keyboard.isSendKey(event.nativeEvent)) return;
 
         event.preventDefault();
         event.currentTarget.form?.requestSubmit();
@@ -105,20 +108,21 @@ export const Composer = ({ session, room, placeholder, lockReason, fairy, onSele
                         className={styles['field']}
                         ref={inputRef}
                         value={text}
-                        onChange={event => setText(event.target.value)}
+                        onChange={event => write(event.target.value)}
                         onKeyDown={onKeyDown}
                         rows={1}
                         placeholder={placeholder}
                         aria-label="Message"
                         autoComplete="off"
-                        enterKeyHint={hasTouchKeyboard() ? 'enter' : 'send'}
+                        enterKeyHint={Keyboard.isTouch() ? 'enter' : 'send'}
                     />
-                    {text.length >= COUNTER_FROM && <span className={styles['counter']} data-over={left < 0}>{left}</span>}
-                    {text.trim() && (
+                    {left < Message.COUNT_FROM && <span className={styles['counter']} data-over={left < 0}>{left}</span>}
+                    {(isSending || text.trim()) && (
                         <button
                             type="submit"
                             className={styles['send']}
-                            aria-label="Send"
+                            aria-busy={isSending}
+                            aria-label={isSending ? 'Sending' : 'Send'}
                             disabled={isSending || left < 0}
                             // The focus stays in the field. Otherwise phones close the keyboard after every message.
                             onMouseDown={event => event.preventDefault()}

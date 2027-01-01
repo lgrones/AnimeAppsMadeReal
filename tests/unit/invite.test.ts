@@ -8,12 +8,22 @@ test('every code the server creates works as link, as code and when typed carele
 
         expect(ServerInvite.isCode(code)).toBe(true);
 
-        for (const text of [code, Invite.format(code), ` ${Invite.format(code).toLowerCase()} `, Invite.link('https://www.aniapps.dev', code)]) {
+        const spelled = `${code.slice(0, 4)}-${code.slice(4)}`;
+
+        for (const text of [code, spelled, ` ${spelled.toLowerCase()} `, Invite.link('https://www.aniapps.dev', code)]) {
             expect(Invite.parse(text), text).toBe(code);
         }
 
         expect(Invite.fromHash(new URL(Invite.link('https://www.aniapps.dev', code)).hash)).toBe(code);
     }
+});
+
+test('a code that is still being typed keeps what counts', () => {
+    expect(Invite.clean('ab')).toBe('AB');
+    expect(Invite.clean(' abcd-23')).toBe('ABCD23');
+    expect(Invite.clean('ＡＢcd')).toBe('ABCD');
+    expect(Invite.clean('O0I1')).toBe('');
+    expect(Invite.clean('ABCD-2345-6')).toBe('ABCD2345');
 });
 
 test('anything else is no code', () => {

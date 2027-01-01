@@ -18,7 +18,7 @@
     padding: 1px;
     border-radius: 50%;
     background: #fff;
-    color: #14241f;
+    color: var(--ink);
     transition: rotate 0.2s;
 }
 

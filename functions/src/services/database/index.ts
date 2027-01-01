@@ -22,6 +22,12 @@ const change = async <T>(path: string, next: (current: T | null) => T | null): P
     return result.committed ? result.snapshot.val() : null;
 };
 
+/** Like `change`, but never creates anything: what was deleted in the meantime stays deleted. */
+const changeExisting = async <T>(path: string, next: (current: T) => T): Promise<void> => {
+    // The first call may get null only because nothing is loaded yet. Then the database calls again with what is there.
+    await getDatabase().ref(path).transaction((current: T | null) => current && next(current));
+};
+
 /** All entries under `path` whose `field` has this value, by id. */
 const entriesWhere = async <T>(path: string, field: string, value: string | boolean): Promise<Record<string, T>> => {
     const found = await getDatabase().ref(path).orderByChild(field).equalTo(value).get();
@@ -47,4 +53,4 @@ const newId = (): string => {
     return key;
 };
 
-export const Database = { read, readLast, write, add, change, entriesWhere, idsWhere, newId, now: ServerValue.TIMESTAMP, oneMore: ServerValue.increment(1) };
+export const Database = { read, readLast, write, add, change, changeExisting, entriesWhere, idsWhere, newId, now: ServerValue.TIMESTAMP, oneMore: ServerValue.increment(1) };

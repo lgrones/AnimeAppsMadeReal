@@ -18,4 +18,13 @@ const visibleHeight = (): number | null => {
     return isOpen ? Math.round(viewport.height) : null;
 };
 
-export const Keyboard = { isOwnField, visibleHeight };
+/** On a touch keyboard there is no Shift+Enter, so Enter breaks the line there and only the button sends. */
+const isTouch = (): boolean => matchMedia('(pointer: coarse)').matches;
+
+/** While composing Japanese, Enter confirms the characters. */
+const isSendKey = ({ key, shiftKey, isComposing }: KeyboardEvent): boolean => key === 'Enter' && !shiftKey && !isComposing && !isTouch();
+
+/** Android makes the page lower instead of covering it, and doesn't tell why. A field that is being written in is the only sign. */
+const mayBeOpen = (): boolean => visibleHeight() !== null || (isTouch() && isOwnField(document.activeElement));
+
+export const Keyboard = { isOwnField, isTouch, isSendKey, visibleHeight, mayBeOpen };

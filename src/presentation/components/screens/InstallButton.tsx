@@ -18,7 +18,7 @@ export const InstallButton = () => {
                     <p>Then the messenger opens like any other app, without the bars of the browser.</p>
                     {way === 'ios-menu' ? (
                         <ol>
-                            <li>Tap the share button of your browser, the square with an arrow pointing up. It may be behind “…”.</li>
+                            <li>Tap the share button of your browser, the square with an arrow pointing up. It may be behind three dots.</li>
                             <li>Scroll down and choose “Add to Home Screen”.</li>
                             <li>Tap “Add”.</li>
                         </ol>

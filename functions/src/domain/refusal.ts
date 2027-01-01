@@ -2,7 +2,7 @@ import type { TextProblem } from './text.js';
 
 export type RefusalReason =
     | TextProblem
-    | 'admin-only' | 'anilist-failed' | 'bad-request' | 'banned' | 'blocked' | 'invite-gone' | 'login-required'
+    | 'admin-only' | 'anilist-failed' | 'bad-request' | 'banned' | 'blocked' | 'edited-meanwhile' | 'invite-gone' | 'login-required'
     | 'name-required' | 'not-answered' | 'not-yours' | 'own-account' | 'own-message' | 'paused' | 'too-fast'
     | 'too-many-chats' | 'unknown-user';
 

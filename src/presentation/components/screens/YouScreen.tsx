@@ -1,5 +1,6 @@
 import type { Fairy } from '@domain/fairy';
 import type { Session } from '@domain/session';
+import { ActionButton } from '@presentation/components/dialogs/ActionButton';
 import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
 import { LoginOptions } from '@presentation/components/dialogs/LoginOptions';
 import { NameForm } from '@presentation/components/dialogs/NameForm';
@@ -39,7 +40,7 @@ export const YouScreen = ({ session, fairy, onSelectFairy }: Props) => {
                             <Avatar of={fairy} />
                             <h3>{session.name}</h3>
                         </div>
-                        {session.isBanned ? <p>This account can no longer write here.</p> : <NameForm key={session.name} initialName={session.name ?? ''} />}
+                        {session.isBanned ? <p>This account can no longer write here.</p> : <NameForm key={session.name} initialName={session.name ?? ''} savedName={session.name ?? ''} />}
                     </Card>
                     {!session.isBanned && (
                         <>
@@ -53,9 +54,12 @@ export const YouScreen = ({ session, fairy, onSelectFairy }: Props) => {
                     )}
                     <Card>
                         {session.isAdmin && <a className="button" href="/admin">Moderation</a>}
-                        <button type="button" disabled={isBusy} onClick={() => run(Account.logout)}>Log out</button>
+                        <ActionButton disabled={isBusy} onClick={() => run(Account.logout)}>Log out</ActionButton>
                         {!session.isBanned && (
-                            <ConfirmButton label="Delete account" question="Delete account and all your messages?" disabled={isBusy} onConfirm={() => run(Account.remove)} />
+                            <ConfirmButton label="Delete account" title="Delete account?" action="Delete everything" cancel="Keep my account" disabled={isBusy} onConfirm={Account.remove}>
+                                <p>This deletes your account, your name, all your messages and your private chats, for the other people too.</p>
+                                <p>It happens right away and can't be undone.</p>
+                            </ConfirmButton>
                         )}
                         {error && <p className="error" role="alert">{error}</p>}
                     </Card>

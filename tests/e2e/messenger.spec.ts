@@ -38,6 +38,7 @@ const send = async (page: Page, text: string) => {
     await input.fill(text);
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(input).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Sending' })).toHaveCount(0);
 };
 
 /** Leaves the open chat, if there is one, and switches to one of the main screens. */
@@ -235,7 +236,7 @@ test('history opens by keyboard, loads older messages and deletes own ones', asy
     await expect(arc(page, text)).toBeAttached({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Open history' }).press('Enter');
 
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'History' });
     const [phone, box] = [await page.getByRole('main').boundingBox(), await dialog.boundingBox()];
 
     expect(phone && box && box.x > phone.x && box.x + box.width < phone.x + phone.width).toBe(true);
@@ -244,8 +245,16 @@ test('history opens by keyboard, loads older messages and deletes own ones', asy
 
     const angles = await noteAngles(page);
 
+    // Changing one's mind only closes the question, not the history below it.
     await own.getByRole('button', { name: 'Delete' }).click();
-    await own.getByRole('button', { name: 'Really delete?' }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog', { name: 'Delete message?' })).toHaveCount(0);
+    await expect(own).toBeVisible();
+
+    await own.getByRole('button', { name: 'Delete' }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole('dialog', { name: 'Delete message?' }).getByRole('button', { name: 'Delete' }).click();
     await expect(own).toHaveCount(0);
 
     // Its arc sweeps out instead of just being gone.
@@ -478,11 +487,31 @@ test('an invitation link leads through the login into a private chat', async ({ 
 
     // The same as a typed code, and only once per person.
     await goTo(togo, 'Chats');
-    await togo.getByRole('button', { name: 'Enter a code' }).click();
-    await togo.getByLabel('Code or link').fill('abcd');
+    await togo.getByRole('button', { name: 'Add a friend' }).click();
+    await togo.getByRole('button', { name: 'Invite them yourself' }).click();
+    await expect(togo.getByLabel('Your link')).toBeVisible();
+    await expect(togo.getByRole('dialog')).toHaveCount(0);
+    await goTo(togo, 'Chats');
+    await togo.getByRole('button', { name: 'Add a friend' }).click();
+
+    const code = link.split('=')[1] ?? '';
+    const codeField = togo.getByLabel("Your friend's code");
+
+    await expect(codeField).toBeFocused();
+    await codeField.pressSequentially(`${code.slice(0, 4).toLowerCase()}-`);
+    await expect(togo.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    // With a typo in the third box. What was typed stays, and only that letter has to be replaced.
+    await codeField.fill(`${code.slice(0, 2)}${code[2] === 'X' ? 'Y' : 'X'}${code.slice(3)}`);
     await togo.getByRole('button', { name: 'Continue' }).click();
-    await expect(togo.getByRole('alert')).toBeVisible();
-    await togo.getByLabel('Code or link').fill(link.split('=')[1]?.toLowerCase() ?? '');
+    await expect(togo.getByRole('alert')).toContainText('check it for typos');
+
+    const box = await codeField.boundingBox();
+
+    await codeField.click({ position: { x: ((box?.width ?? 0) * 2.4) / 8, y: 10 } });
+    await expect(togo.locator('[data-next]').nth(2)).toHaveAttribute('data-next', 'true');
+    await togo.keyboard.type((code[2] ?? '').toLowerCase());
+    await expect(codeField).toHaveValue(code);
+    await expect(togo.getByRole('alert')).toHaveCount(0);
     await togo.getByRole('button', { name: 'Continue' }).click();
     await togo.getByRole('button', { name: 'Accept' }).click();
     await expect(arc(togo, texts[1] ?? '')).toBeAttached();
@@ -501,7 +530,7 @@ test('the admin bans a reported user', async ({ page, browser }) => {
     const reported = reporter.getByRole('article').filter({ hasText: text });
 
     await reported.getByRole('button', { name: 'Report' }).click();
-    await expect(reported.getByRole('button', { name: 'Reported, thank you' })).toBeVisible();
+    await expect(reported.getByText('Thank you!')).toBeVisible();
 
     const adminText = unique('admin here');
 
@@ -509,10 +538,27 @@ test('the admin bans a reported user', async ({ page, browser }) => {
     await fetch(`http://127.0.0.1:9000/admins/${await uidOf(adminText)}.json?ns=demo-aniapps-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
     await page.goto('/admin');
 
-    const entry = page.locator('section > div').filter({ hasText: text });
+    await expect(page.locator('section > div').filter({ hasText: text })).toBeVisible();
+
+    // The open page follows when the author changes the text.
+    const edited = unique('still annoying');
+
+    await troll.getByRole('button', { name: 'Open history' }).click();
+    await troll.getByRole('article').filter({ hasText: text }).getByRole('button', { name: 'Edit' }).click();
+    await troll.getByRole('textbox', { name: 'Edit message' }).fill(edited);
+    // Edits count as messages for the limit, and the last one may just have been sent.
+    await troll.waitForTimeout(2_100);
+    await troll.getByRole('button', { name: 'Save' }).click();
+    await expect(troll.getByRole('textbox', { name: 'Edit message' })).toHaveCount(0);
+    await troll.getByRole('button', { name: 'Close' }).click();
+
+    const entry = page.locator('section > div').filter({ hasText: `Before it was edited: “${text}”` });
+
+    await expect(entry.getByRole('article')).toContainText(edited);
 
     await entry.getByRole('button', { name: 'Ban Troll' }).click();
-    await entry.getByRole('button', { name: 'Ban and remove all their messages?' }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole('dialog', { name: 'Ban Troll?' }).getByRole('button', { name: 'Ban' }).click();
     await expect(entry).toHaveCount(0);
     await expect(troll.getByText('This account can no longer write here.')).toBeVisible();
 });
@@ -524,8 +570,11 @@ test('logging out and deleting the account', async ({ page }) => {
 
     await send(page, text);
     await goTo(page, 'You');
-    await page.getByRole('button', { name: 'Delete account' }).click();
-    await page.getByRole('button', { name: 'Delete account and all your messages?' }).click();
+
+    // A double-click only opens the question.
+    await page.getByRole('button', { name: 'Delete account' }).dblclick();
+    await page.waitForTimeout(1_000);
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     expect(await uidOf(text)).toBe('');
 });
@@ -542,7 +591,8 @@ test('the admin removes a message that nobody reported', async ({ page, browser 
     const entry = page.getByRole('article').filter({ hasText: text });
 
     await entry.getByRole('button', { name: 'Remove' }).click();
-    await entry.getByRole('button', { name: 'Really remove?' }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole('dialog', { name: 'Remove message?' }).getByRole('button', { name: 'Remove' }).click();
     await expect(entry).toHaveCount(0);
     await expect(arc(author, text)).toHaveCount(0);
     expect(await uidOf(text)).toBe('');
@@ -639,4 +689,249 @@ test('a saved login that is worthless turns into a visit as guest', async ({ pag
     await page.reload();
     await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
     await expect(page.locator('svg textPath').first()).toBeVisible();
+});
+
+test('what is typed while a message is on its way stays', async ({ page }) => {
+    await logIn(page, 'Fuu');
+
+    let answer = () => {};
+    const answered = new Promise<void>(resolve => { answer = resolve; });
+
+    await page.route('**/sendMessage', async route => {
+        await answered;
+        await route.continue();
+    });
+
+    const input = page.getByRole('textbox', { name: 'Message' });
+
+    await input.fill(unique('first'));
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(input).toHaveValue('');
+    await input.pressSequentially('second');
+    answer();
+    await expect(page.getByRole('button', { name: 'Sending' })).toHaveCount(0);
+    await expect(input).toHaveValue('second');
+
+    // What could not be sent comes back, in front of what was typed since. The reason goes once the text changes.
+    await page.unroute('**/sendMessage');
+    await page.route('**/sendMessage', route => route.abort());
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(input).toHaveValue('second');
+    await input.press('End');
+    await input.pressSequentially('!');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('closing one of two tabs leaves the other one online', async ({ page, context }) => {
+    await logIn(page, 'Fuu');
+
+    const text = unique('two tabs');
+
+    await send(page, text);
+
+    const uid = await uidOf(text);
+
+    const countTabs = async () => {
+        const response = await fetch(`http://127.0.0.1:9000/presence/${uid}.json?ns=demo-aniapps-default-rtdb`, { headers: { Authorization: 'Bearer owner' } });
+
+        return Object.keys((await response.json()) ?? {}).length;
+    };
+
+    const second = await context.newPage();
+
+    await second.goto('/');
+    await expect.poll(countTabs).toBe(2);
+    await second.close();
+    await expect.poll(countTabs).toBe(1);
+});
+
+test('a keyboard that makes the page lower does not make the fairies smaller', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Only phones have such a keyboard');
+
+    await logIn(page, 'Fuu');
+    await expect(page.locator('svg textPath').last()).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const widths = () => page.locator('[data-sender]').evaluateAll(fairies => fairies.map(fairy => Math.round(fairy.getBoundingClientRect().width)));
+    const [before, size] = [await widths(), page.viewportSize() ?? { width: 0, height: 0 }];
+    const input = page.getByRole('textbox', { name: 'Message' });
+
+    // A long draft takes away height as well.
+    await input.fill('a\nb\nc\nd\ne');
+    await page.waitForTimeout(300);
+    expect(await widths()).toEqual(before);
+
+    await input.fill('');
+    await input.focus();
+    await page.setViewportSize({ width: size.width, height: size.height - 300 });
+    await page.waitForTimeout(300);
+    expect(await widths()).toEqual(before);
+
+    // The newest message is still in sight, above the field. Safari's own check for that always fails for text in an SVG.
+    // A new message may just be on its way in.
+    const isInSight = async () => {
+        const [message, field] = [await page.locator('svg g g > text').last().boundingBox(), await input.boundingBox()];
+
+        return message !== null && field !== null && message.y > 0 && message.y + message.height < field.y;
+    };
+
+    await expect.poll(isInSight).toBe(true);
+});
+
+test('the public chat has a bell for members', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'The others ask differently, or have no notifications here');
+
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Notifications from Public chat' })).toHaveCount(0);
+    await logIn(page, 'Fuu');
+
+    const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
+
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+
+    // This browser refuses without asking, and the messenger says so.
+    await bell.click();
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('does not allow notifications');
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a muted chat shows that right away, without waiting for the server', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
+
+    // A browser that allows notifications, without a real push service behind it.
+    await page.addInitScript(() => {
+        let subscription: object | null = null;
+
+        const pushManager = {
+            getSubscription: async () => subscription,
+            subscribe: async () => {
+                subscription = {
+                    endpoint: 'https://fcm.googleapis.com/fcm/send/test',
+                    toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/test', keys: { p256dh: 'x'.repeat(87), auth: 'y'.repeat(22) } }),
+                    unsubscribe: async () => { subscription = null; },
+                };
+
+                return subscription;
+            },
+        };
+
+        const registration = { pushManager, getNotifications: async () => [] };
+
+        Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+        Notification.requestPermission = async () => 'granted';
+        Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => registration, getRegistration: async () => registration, ready: Promise.resolve(registration) } });
+    });
+
+    await logIn(page, 'Fuu');
+
+    const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
+
+    await page.route('**/saveDevice', async route => {
+        await new Promise(resolve => { setTimeout(resolve, 2_000); });
+        await route.abort();
+    });
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 });
+
+    // It could not be saved, so the bell tells the truth again.
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('That did not work');
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+
+    // Two changes in a row, and the last one counts.
+    await page.unroute('**/saveDevice');
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(1_500);
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await bell.click();
+    await bell.click();
+    await page.waitForTimeout(1_500);
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a report counts right away and can be taken back', async ({ page, browser }) => {
+    const text = unique('not that bad');
+
+    await Promise.all([logIn(page, 'Karin'), logInAs(browser, 'Troll').then(troll => send(troll, text))]);
+    await page.getByRole('button', { name: 'Open history' }).click();
+
+    const card = page.getByRole('article').filter({ hasText: text });
+    const thanks = card.getByText('Thank you!');
+
+    // The second half of a double-click doesn't take it back.
+    await card.getByRole('button', { name: 'Report' }).dblclick();
+    await expect(thanks).toBeVisible();
+
+    // Still known after the list was closed.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Open history' }).click();
+    await card.getByRole('button', { name: 'Undo' }).click();
+    await expect(thanks).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Report' })).toBeFocused();
+
+    // What the server refuses is not shown as reported.
+    await page.route('**/reportMessage', route => route.abort());
+    await card.getByRole('button', { name: 'Report' }).click();
+    await expect(card.getByRole('alert')).toBeVisible();
+    await expect(thanks).toHaveCount(0);
+});
+
+test('an edited message changes for everybody, in the chat and in the history', async ({ page, browser }) => {
+    const reader = await logInAs(browser, 'Karin');
+
+    await logIn(page, 'Fuu');
+
+    const [text, better] = [unique('with a tpyo'), unique('without a typo')];
+
+    await send(page, text);
+    await expect(arc(reader, text)).toBeAttached();
+    await page.getByRole('button', { name: 'Open history' }).click();
+
+    const own = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'Edit' }) }).first();
+
+    await own.getByRole('button', { name: 'Edit' }).click();
+
+    const field = page.getByRole('textbox', { name: 'Edit message' });
+
+    await expect(field).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    // Escape only leaves the field.
+    await field.fill('never mind');
+    await field.press('Escape');
+    await expect(field).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'History' })).toBeVisible();
+    await expect(own).toContainText(text);
+    await expect(own.getByRole('button', { name: 'Edit' })).toBeFocused();
+
+    // A tap beside the dialog closes it, but the edit goes on where it was.
+    await own.getByRole('button', { name: 'Edit' }).click();
+    await field.fill('half of a tho');
+    await page.waitForTimeout(700);
+    await page.mouse.click(4, 300);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open history' }).click();
+    await expect(field).toHaveValue('half of a tho');
+    await expect(field).not.toBeFocused();
+
+    await field.fill('www.example.com');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('alert')).toContainText('Links are not allowed');
+    await field.fill(better);
+    await page.waitForTimeout(2_100);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(field).toHaveCount(0);
+    await expect(own).toContainText(better);
+    await expect(own).toContainText('edited');
+
+    for (const reading of [page, reader]) {
+        await expect(arc(reading, better)).toBeAttached();
+        await expect(arc(reading, text)).toHaveCount(0);
+    }
 });

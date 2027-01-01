@@ -1,5 +1,7 @@
 .screen { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
-.screen > header h2 { padding-left: 0.6rem; font-size: 1.25rem; line-height: 2.75rem; }
+/* With large text, the button moves below the title. */
+.screen > header { flex-wrap: wrap; height: auto; min-height: calc(var(--bar) + env(safe-area-inset-top, 0px)); }
+.screen > header h2 { flex: 1 0 auto; padding-left: 0.6rem; line-height: 2.75rem; }
 
 .content { display: grid; flex: 1; align-content: start; gap: 0.8rem; min-height: 0; padding: 1rem 0.7rem; overflow-y: auto; }

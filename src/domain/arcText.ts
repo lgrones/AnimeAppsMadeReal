@@ -13,10 +13,16 @@ const isClosing = (text: string): boolean => /^[\p{Pe}\p{Pf}.,!?:;…、。！�
 /** Only Japanese may break inside a run without spaces. Everything else, like ヾ(≧▽≦*)o, stays in one piece. */
 const isJapanese = (run: string): boolean => /[\p{Script=Han}ぁ-んァ-ヶ]{2}/u.test(run);
 
+/** Text and the spaces between it, in turns. */
+const runsOf = (text: string): string[] => text.split(/(\s+)/).filter(Boolean);
+
+/** Browsers would break something like ヾ(≧▽≦*)o in the middle. Plain words they keep together by themselves. */
+const staysWhole = (run: string): boolean => /[^\s\p{Script=Latin}\p{N}\p{P}]/u.test(run) && !isJapanese(run);
+
 const splitRun = (run: string): string[] => (isJapanese(run) ? Array.from(words.segment(run), part => part.segment) : [run]);
 
 const piecesOf = (text: string): string[] =>
-    text.split(/(\s+)/).filter(Boolean).flatMap(splitRun).reduce<string[]>((pieces, piece) => {
+    runsOf(text).flatMap(splitRun).reduce<string[]>((pieces, piece) => {
         const previous = pieces.at(-1);
         if (previous?.trim() && isClosing(piece)) return [...pieces.slice(0, -1), previous + piece];
 
@@ -67,4 +73,4 @@ const wrapParagraph = (text: string, maxWidth: number, measure: Measure): string
 const wrapEvenly = (text: string, maxWidth: number, measure: Measure): string[] =>
     text.split('\n').flatMap(paragraph => wrapParagraph(paragraph, maxWidth, measure));
 
-export const ArcText = { wrap, wrapEvenly };
+export const ArcText = { wrap, wrapEvenly, runsOf, staysWhole };

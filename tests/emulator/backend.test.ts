@@ -7,6 +7,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const PROJECT = 'demo-aniapps';
 const NAMESPACE = `${PROJECT}-default-rtdb`;
+/** An id as Firebase makes them, for one open tab. */
+const TAB = '-Oabcdefghijklmnopqr';
+
 const apps: FirebaseApp[] = [];
 let counter = 0;
 
@@ -106,9 +109,12 @@ test('visitors read messages but write nothing directly', async () => {
         expect(await visitor.canWrite(`messages/${id}/text`, 'hacked')).toBe(false);
         expect(await visitor.canWrite(`admins/${visitor.uid}`, true)).toBe(false);
         expect(await visitor.canWrite('settings/paused', true)).toBe(false);
-        expect(await visitor.canWrite('presence/someone-else', true)).toBe(false);
+        expect(await visitor.canWrite(`presence/someone-else/${TAB}`, true)).toBe(false);
         expect(await visitor.canWrite(`presence/${visitor.uid}`, 'junk')).toBe(false);
-        expect(await visitor.canWrite(`presence/${visitor.uid}`, true)).toBe(true);
+        expect(await visitor.canWrite(`presence/${visitor.uid}/${TAB}`, 'junk')).toBe(false);
+        expect(await visitor.canWrite(`presence/${visitor.uid}/junk`, true)).toBe(false);
+        expect(await visitor.canWrite(`presence/${visitor.uid}/${TAB}`, true)).toBe(true);
+        expect(await visitor.canWrite(`presence/${visitor.uid}/${TAB}`, null)).toBe(true);
     }
 
     for (const path of ['/', 'hidden', 'reports', 'bans', 'limits', 'anilist', 'profiles', `profiles/${member.uid}`]) {
@@ -172,20 +178,104 @@ test('three different reporters hide a message, and the admin can bring it back 
 
     expect(await author.call('reportMessage', { id })).toEqual({ refused: 'own-message' });
 
-    for (const reporter of [a, a, a, b]) await reporter.call('reportMessage', { id });
+    for (const reporter of [a, a, a, b]) await reporter.call('reportMessage', { id, isReported: true });
+
+    // Taken back, so that the next report is only the second one.
+    await a.call('reportMessage', { id, isReported: false });
+    expect(Object.keys((await asOwner(`reports/${id}/by`)) as object)).toEqual([b.uid]);
+    await a.call('reportMessage', { id, isReported: true });
 
     expect(await asOwner(`messages/${id}`)).not.toBeNull();
     await c.call('reportMessage', { id });
     expect(await asOwner(`messages/${id}`)).toBeNull();
     expect(await asOwner(`hidden/${id}`)).not.toBeNull();
 
-    expect(await a.call('moderate', { action: 'keep', id })).toEqual({ refused: 'admin-only' });
-    await admin.call('moderate', { action: 'keep', id });
+    expect(await a.call('moderate', { action: 'keep', id, text: 'hello' })).toEqual({ refused: 'admin-only' });
+    await admin.call('moderate', { action: 'keep', id, text: 'hello' });
 
     for (const reporter of [a, b, c]) await reporter.call('reportMessage', { id });
 
     expect(await asOwner(`messages/${id}`)).not.toBeNull();
     expect(await asOwner(`hidden/${id}`)).toBeNull();
+});
+
+test('only the author can edit a message, and the new text has to follow the same rules', async () => {
+    const [author, other] = await Promise.all([namedMember(), namedMember()]);
+    const id = await send(author, 'helo');
+
+    expect(await other.call('editMessage', { id, text: 'hacked' })).toEqual({ refused: 'not-yours' });
+    expect(await author.call('editMessage', { id, text: 'see www.example.com' })).toEqual({ refused: 'link' });
+    expect(await author.call('editMessage', { id, text: ' ' })).toEqual({ refused: 'empty' });
+    expect(await asOwner(`messages/${id}`)).toMatchObject({ text: 'helo' });
+
+    const before = await asOwner(`messages/${id}`);
+
+    await sleep(2_100);
+    await author.call('editMessage', { id, text: ' hello  there ' });
+    expect(await asOwner(`messages/${id}`)).toEqual({ ...before, text: 'hello there', isEdited: true });
+
+    await asOwner('settings/paused', true);
+    expect(await author.call('editMessage', { id, text: 'paused' })).toEqual({ refused: 'paused' });
+    await asOwner('settings/paused', false);
+
+    await asOwner(`bans/${author.uid}`, { name: 'Fuu', ts: 1 });
+    expect(await author.call('editMessage', { id, text: 'banned' })).toEqual({ refused: 'banned' });
+    await asOwner(`bans/${author.uid}`, null);
+
+    // What is gone stays gone.
+    await author.call('deleteMessage', { id });
+    await author.call('editMessage', { id, text: 'back again' });
+    expect(await asOwner(`messages/${id}`)).toBeNull();
+});
+
+test('an edit hides nothing from the admin, and ends the protection of a kept message', async () => {
+    const [author, reporter, admin] = await Promise.all([namedMember(), namedMember(), namedMember()]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    const id = await send(author, 'rude');
+
+    await reporter.call('reportMessage', { id, isReported: true });
+    await sleep(2_100);
+    await author.call('editMessage', { id, text: 'nice' });
+    await sleep(2_100);
+    await author.call('editMessage', { id, text: 'even nicer' });
+    expect(await asOwner(`reports/${id}`)).toMatchObject({ original: 'rude', by: { [reporter.uid]: expect.any(Number) } });
+
+    // Nothing is left of it once nobody reports the message any more.
+    await reporter.call('reportMessage', { id, isReported: false });
+    expect(await asOwner(`reports/${id}`)).toBeNull();
+
+    // The admin page may still show the text from before the last edit.
+    expect(await admin.call('moderate', { action: 'keep', id, text: 'nice' })).toEqual({ refused: 'edited-meanwhile' });
+    expect(await asOwner(`reports/${id}`)).toBeNull();
+    await admin.call('moderate', { action: 'keep', id, text: 'even nicer' });
+    expect(await asOwner(`reports/${id}`)).toEqual({ kept: true });
+    await sleep(2_100);
+    await author.call('editMessage', { id, text: 'rude again' });
+    expect(await asOwner(`reports/${id}`)).toBeNull();
+});
+
+test('an edited private message changes for both, also in their lists, but not for somebody who was blocked', async () => {
+    const [fuu, togo] = await Promise.all([namedMember('Fuu'), namedMember('Togo')]);
+    const chat = chatOf(fuu, togo);
+    const first = await sendPrivately(fuu, togo, 'frist');
+    const last = await sendPrivately(togo, fuu, 'lsat');
+
+    expect(await fuu.call('editPrivateMessage', { chat, id: last, text: 'hacked' })).toEqual({ refused: 'not-yours' });
+
+    await sleep(600);
+    await fuu.call('editPrivateMessage', { chat, id: first, text: 'first' });
+    expect(await asOwner(`chats/${chat}/messages/${first}`)).toMatchObject({ text: 'first', isEdited: true });
+    expect(await asOwner(`inbox/${togo.uid}/${chat}/last`)).toMatchObject({ text: 'lsat' });
+
+    await sleep(600);
+    await togo.call('editPrivateMessage', { chat, id: last, text: 'last' });
+
+    for (const { uid } of [fuu, togo]) expect(await asOwner(`inbox/${uid}/${chat}/last`)).toMatchObject({ messageId: last, text: 'last', isOwn: uid === togo.uid });
+
+    await togo.call('blockUser', { uid: fuu.uid, isBlocked: true });
+    expect(await fuu.call('editPrivateMessage', { chat, id: first, text: 'let me in' })).toEqual({ refused: 'blocked' });
 });
 
 test('a ban removes the messages and blocks sending, renaming and re-registering', async () => {
@@ -348,10 +438,13 @@ test('the admin sees only reported private messages and can keep, remove or ban'
     expect(await troll.call('reportPrivateMessage', { chat, id: first })).toEqual({ refused: 'own-message' });
 
     await victim.call('reportPrivateMessage', { chat, id: first });
+    await victim.call('reportPrivateMessage', { chat, id: first, isReported: false });
+    expect(await asOwner(`privateReports/${first}`)).toBeNull();
+    await victim.call('reportPrivateMessage', { chat, id: first, isReported: true });
     expect(await admin.canRead('privateReports')).toBe(true);
     expect(await asOwner('privateReports')).toEqual({ [first]: { chat, message: expect.objectContaining({ text: 'rude', uid: troll.uid }) } });
 
-    await admin.call('moderate', { action: 'keep', id: first });
+    await admin.call('moderate', { action: 'keep', id: first, text: 'rude' });
     expect(await asOwner('privateReports')).toBeNull();
     expect(await asOwner(`chats/${chat}/messages/${first}`)).not.toBeNull();
 

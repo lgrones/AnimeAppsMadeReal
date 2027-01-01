@@ -44,7 +44,11 @@ const loadTopics = async (uid: string): Promise<Topics> => {
     return saved?.uid === uid ? { private: saved.private, public: saved.public } : NOTHING;
 };
 
-const reloads = new Set<() => Promise<void>>();
+/** Everything on the page that shows the settings. */
+const followers = new Set<{ show: (topics: Topics) => void; reload: () => Promise<void> }>();
+
+/** One change after the other, so that the last one wins. Never fails itself. */
+let saving: Promise<unknown> = Promise.resolve();
 
 const followed = new Map<string, Live<Topics | null>>();
 
@@ -53,10 +57,12 @@ export const topics = (uid: string): Live<Topics | null> => {
     const found = followed.get(uid) ?? live<Topics | null>(null, set => {
         const reload = () => loadTopics(uid).then(set, (error: unknown) => console.error('Could not load the notification settings', error));
 
-        reloads.add(reload);
-        void reload();
+        const follower = { show: set, reload };
 
-        return () => reloads.delete(reload);
+        followers.add(follower);
+        void saving.then(reload);
+
+        return () => followers.delete(follower);
     });
 
     followed.set(uid, found);
@@ -75,20 +81,44 @@ const turnOff = async () => {
     }
 };
 
-const subscribe = async () => {
+const turnOn = async (wanted: Topics) => {
     await navigator.serviceWorker.register('/sw.js');
 
     const { pushManager } = await navigator.serviceWorker.ready;
 
-    return (await pushManager.getSubscription()) ?? pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUBLIC_KEY });
+    const subscription = (await pushManager.getSubscription()) ?? (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUBLIC_KEY }));
+
+    await saveDevice({ subscription: subscription.toJSON(), ...wanted });
 };
 
-/** Changes nothing if the user does not allow notifications. Has to be called right after a click. */
-export const saveTopics = async (wanted: Topics) => {
-    if (!wanted.private && !wanted.public) await turnOff();
-    else if ((await Notification.requestPermission()) === 'granted') await saveDevice({ subscription: (await subscribe()).toJSON(), ...wanted });
+const reloadAll = () => Promise.all([...followers].map(({ reload }) => reload()));
 
-    await Promise.all([...reloads].map(reload => reload()));
+/**
+ * Changes nothing if the user does not allow notifications. Has to be called right after a click. The page shows the
+ * change right away, and goes back to what is really saved if it fails.
+ */
+export const saveTopics = async (wanted: Topics) => {
+    const isOn = wanted.private || wanted.public;
+
+    if (isOn && (await Notification.requestPermission()) !== 'granted') {
+        await reloadAll();
+
+        return;
+    }
+
+    for (const { show } of followers) show(wanted);
+
+    const save = saving.then(() => (isOn ? turnOn(wanted) : turnOff()));
+    const settled = save.catch(() => {});
+
+    saving = settled;
+
+    try {
+        await save;
+    } finally {
+        // With another change on its way, this would only bring back the past.
+        if (saving === settled) await reloadAll();
+    }
 };
 
 /** For logging out. The server forgets devices it can't reach, so a failure here is no reason to stay logged in. */

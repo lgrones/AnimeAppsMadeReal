@@ -6,11 +6,11 @@ import {
 } from './login';
 import { bans, isPaused, reportedMessages } from './moderation';
 import { clearNotifications, isBlocked, isSupported, saveTopics, topics } from './notifications';
-import { onlineUsers } from './presence';
+import { isConnected, onlineUsers } from './presence';
 import { privateRoom, publicRoom } from './rooms';
 import { session } from './session';
 
-export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers };
+export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers, isConnected };
 
 export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 

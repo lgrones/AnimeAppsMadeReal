@@ -1,5 +1,6 @@
 import type { PrivateChat } from '@domain/privateChat';
 import { Chat } from '@services/firebase';
+import { ActionButton } from './ActionButton';
 import { Dialog } from './Dialog';
 import { useAction } from './useAction';
 
@@ -17,9 +18,9 @@ export const BlockDialog = ({ chat, onClose }: { chat: PrivateChat; onClose: () 
                     : 'After blocking, neither of you can write in this chat. You can undo it at any time.'}
             </p>
             {!isBlocked && <p className="hint">To report something, tap the message. The admin then sees that message, but nothing else from this chat.</p>}
-            <button type="button" className={isBlocked ? 'primary' : 'danger'} disabled={isBusy} onClick={toggle}>
+            <ActionButton className={isBlocked ? 'primary' : 'danger'} disabled={isBusy} onClick={toggle}>
                 {isBlocked ? 'Unblock' : 'Block'}
-            </button>
+            </ActionButton>
             {error && <p className="error" role="alert">{error}</p>}
         </Dialog>
     );

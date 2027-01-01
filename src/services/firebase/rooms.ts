@@ -1,6 +1,6 @@
 import type { Fairy } from '@domain/fairy';
 import { PrivateChat } from '@domain/privateChat';
-import { deleteMessage, deletePrivateMessage, reportMessage, reportPrivateMessage, sendMessage, sendPrivateMessage } from './calls';
+import { deleteMessage, deletePrivateMessage, editMessage, editPrivateMessage, reportMessage, reportPrivateMessage, sendMessage, sendPrivateMessage } from './calls';
 import { live } from '../live';
 import { followMessages, type PagedFeed } from './messages';
 
@@ -10,7 +10,9 @@ export interface Room extends PagedFeed {
     isPrivate: boolean;
     send: (message: { text: string; fairy: Fairy }) => Promise<unknown>;
     deleteMessage: (id: string) => Promise<unknown>;
-    reportMessage: (id: string) => Promise<unknown>;
+    editMessage: (id: string, text: string) => Promise<unknown>;
+    /** Reports a message, or takes the report back. */
+    reportMessage: (id: string, isReported: boolean) => Promise<unknown>;
 }
 
 export const publicRoom: Room = {
@@ -19,10 +21,11 @@ export const publicRoom: Room = {
     isPrivate: false,
     send: sendMessage,
     deleteMessage: id => deleteMessage({ id }),
-    reportMessage: id => reportMessage({ id }),
+    editMessage: (id, text) => editMessage({ id, text }),
+    reportMessage: (id, isReported) => reportMessage({ id, isReported }),
 };
 
-const EMPTY: PagedFeed = { feed: live({ messages: [], hasOlder: false }, () => () => {}), loadOlder: () => {} };
+const EMPTY: PagedFeed = { feed: live({ messages: [], hasOlder: false }, () => () => {}), loadOlder: async () => {} };
 
 const privateRooms = new Map<string, Room>();
 
@@ -37,7 +40,8 @@ export const privateRoom = (ownUid: string, partnerUid: string, exists: boolean)
         isPrivate: true,
         send: message => sendPrivateMessage({ to: partnerUid, ...message }),
         deleteMessage: id => deletePrivateMessage({ chat, id }),
-        reportMessage: id => reportPrivateMessage({ chat, id }),
+        editMessage: (id, text) => editPrivateMessage({ chat, id, text }),
+        reportMessage: (id, isReported) => reportPrivateMessage({ chat, id, isReported }),
     };
 
     privateRooms.set(key, room);

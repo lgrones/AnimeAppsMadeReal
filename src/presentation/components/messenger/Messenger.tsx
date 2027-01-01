@@ -1,7 +1,9 @@
 import '@fontsource/kiwi-maru/500.css';
-import '@fontsource/m-plus-rounded-1c/800.css';
+import '@presentation/styles/heroNames.css';
+import '@presentation/styles/lowDots.css';
 import { useState } from 'react';
 import { Fairy } from '@domain/fairy';
+import type { Invitation } from '@domain/invite';
 import { type Partner, PrivateChat } from '@domain/privateChat';
 import { AcceptInviteDialog } from '@presentation/components/dialogs/AcceptInviteDialog';
 import { ChatsScreen } from '@presentation/components/screens/ChatsScreen';
@@ -30,12 +32,15 @@ const rememberedFairy = (): Fairy => {
 export const Messenger = () => {
     const session = useLive(Account.session);
     const ownUid = session.kind === 'member' ? session.uid : null;
-    const chats = useLive(Chat.inbox(ownUid));
+    const inbox = useLive(Chat.inbox(ownUid));
+    const chats = inbox ?? [];
     const onlineUsers = useLive(Chat.onlineUsers);
+    const isConnected = useLive(Chat.isConnected);
     const [fairy, setFairy] = useState(rememberedFairy);
     const keyboardInset = useKeyboardInset();
     const { place, open, switchTab, back } = usePlace();
     const [invite, setInvite] = usePendingInvite();
+    const [typed, setTyped] = useState<{ code: string; invitation: Invitation } | null>(null);
 
     // While the login is still loading, the private chat stays open instead of showing the public one for a moment.
     const opened = place.kind === 'private' && (session.kind === 'loading' || place.by === ownUid) ? place : null;
@@ -56,6 +61,11 @@ export const Messenger = () => {
         localStorage.setItem(FAIRY_KEY, selected);
     };
 
+    const enterCode = (code: string, invitation: Invitation) => {
+        setTyped({ code, invitation });
+        setInvite(code);
+    };
+
     const partnerOnline = partner && onlineUsers.has(partner.uid) ? 'online' : null;
     const unread = PrivateChat.countUnread(chats);
 
@@ -65,7 +75,7 @@ export const Messenger = () => {
             <Stars />
             {place.kind === 'tab' ? (
                 <div className={styles['page']}>
-                    {place.tab === 'chats' && <ChatsScreen session={session} chats={chats} onlineCount={onlineUsers.size} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={setInvite} />}
+                    {place.tab === 'chats' && <ChatsScreen session={session} chats={inbox} onlineCount={isConnected ? onlineUsers.size : null} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={enterCode} onInvite={() => switchTab('invite')} />}
                     {place.tab === 'invite' && <InviteScreen session={session} />}
                     {place.tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
                     <TabBar current={place.tab} unread={unread} onSwitch={switchTab} />
@@ -77,8 +87,10 @@ export const Messenger = () => {
                         room={room}
                         partner={partner}
                         chat={chat}
+                        isKnown={partner === null || inbox !== null}
                         unread={unread}
                         online={partner ? partnerOnline : `${onlineUsers.size} online`}
+                        isConnected={isConnected}
                         fairy={fairy}
                         onSelectFairy={selectFairy}
                         onBack={back}
@@ -90,6 +102,7 @@ export const Messenger = () => {
                 <AcceptInviteDialog
                     key={invite}
                     code={invite}
+                    known={typed?.code === invite ? typed.invitation : null}
                     session={session}
                     onAccepted={inviter => {
                         setInvite(null);
