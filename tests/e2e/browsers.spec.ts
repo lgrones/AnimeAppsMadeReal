@@ -69,3 +69,30 @@ test('a browser that is too old says so, and the messenger does not start', asyn
     await expect(page.getByRole('main')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+test('the way back from AniList says what is going on, from the start', async ({ page }) => {
+    let answer = () => {};
+
+    const isAnswered = new Promise<void>(resolve => { answer = resolve; });
+
+    await page.addInitScript(() => sessionStorage.setItem('anilist-state', 'test'));
+    await page.route('**/anilistLogin', async route => {
+        await isAnswered;
+        await route.abort();
+    });
+
+    // Without its scripts, the page is what people see until those have loaded.
+    const html = await (await page.request.get('/anilist')).text();
+
+    expect(html).toContain('Logging you in…');
+
+    const asked = page.waitForRequest('**/anilistLogin');
+
+    await page.goto('/anilist?code=test&state=test');
+    await asked;
+    await expect(page.getByText('Logging you in…')).toBeVisible();
+
+    answer();
+    await expect(page.getByRole('alert')).toContainText('That did not work');
+    await expect(page.getByText('Logging you in…')).toHaveCount(0);
+});
