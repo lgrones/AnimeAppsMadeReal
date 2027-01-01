@@ -1,21 +1,18 @@
 ---
+import { SiteLinks } from '@presentation/components/dialogs/SiteLinks';
 import { Messenger } from '@presentation/components/messenger/Messenger';
 import Base from '@presentation/layouts/Base.astro';
 ---
 
 <Base title="Yuuki Yuuna Messenger · AniApps">
-    <nav class="site-links" aria-label="About this site">
-        <a href="/about">About</a>
-        <a href="/privacy">Privacy</a>
-        <a href="https://github.com/lgrones/AnimeAppsMadeReal">Source code</a>
-    </nav>
+    <div class="beside"><SiteLinks /></div>
     <Messenger client:only="react" />
     <noscript>The messenger needs JavaScript.</noscript>
 </Base>
 
 <style>
-    /* Only where there is room beside the messenger. The account dialog has the same links. */
-    nav { display: none; }
-    @media (min-width: 1100px) { nav { display: flex; position: fixed; left: 1.5rem; bottom: 1rem; } }
-    nav a { color: #b9d8ea; }
+    /* Only where there is room beside the messenger. The You screen has the same links. */
+    .beside { display: none; }
+    @media (min-width: 1100px) { .beside { display: block; position: fixed; left: 1.5rem; bottom: 1rem; } }
+    .beside :global(a) { color: #b9d8ea; }
 </style>

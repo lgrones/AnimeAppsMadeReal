@@ -2,6 +2,7 @@ import type { Session } from '@domain/session';
 import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
 import { MessageCard } from '@presentation/components/dialogs/MessageCard';
 import { useAction } from '@presentation/components/dialogs/useAction';
+import { Card } from '@presentation/components/screens/Screen';
 import { useLive } from '@presentation/useLive';
 import { Account, Chat, Moderation, type ModerationAction, type ReportedMessage } from '@services/firebase';
 import styles from './AdminPage.module.css';
@@ -19,7 +20,7 @@ const PublicMessages = ({ session }: { session: Session }) => {
     const { messages, hasOlder } = useLive(Chat.publicRoom.feed);
 
     return (
-        <section className={styles['section']}>
+        <section className="panel stack">
             <h2>Public chat</h2>
             {messages?.length === 0 && <p>No messages yet.</p>}
             {messages?.toReversed().map(message => <MessageCard key={message.id} message={message} room={Chat.publicRoom} session={session} />)}
@@ -38,15 +39,15 @@ const Queue = ({ session }: { session: Session }) => {
 
     return (
         <>
-            {error && <p className="error" role="alert">{error}</p>}
-            <section className={styles['section']}>
+            {error && <Card><p className="error" role="alert">{error}</p></Card>}
+            <section className="panel stack">
                 <h2>Writing</h2>
                 <p>{isPaused ? 'Paused. Only you can write.' : 'Open. Everyone who is logged in can write.'}</p>
                 <button type="button" disabled={isBusy} onClick={() => act({ action: isPaused ? 'resume' : 'pause' })}>
                     {isPaused ? 'Open the chat again' : 'Pause the chat'}
                 </button>
             </section>
-            <section className={styles['section']}>
+            <section className="panel stack">
                 <h2>Reported messages</h2>
                 {reported.length === 0 && <p>Nothing to review.</p>}
                 {reported.map(({ message, reports, place }) => (
@@ -62,7 +63,7 @@ const Queue = ({ session }: { session: Session }) => {
                     </div>
                 ))}
             </section>
-            <section className={styles['section']}>
+            <section className="panel stack">
                 <h2>Banned</h2>
                 {bans.length === 0 && <p>Nobody.</p>}
                 {bans.map(({ uid, name }) => (
@@ -79,8 +80,8 @@ const Queue = ({ session }: { session: Session }) => {
 
 export const AdminPage = () => {
     const session = useLive(Account.session);
-    if (session.kind === 'loading') return <p>Loading…</p>;
-    if (session.kind === 'guest' || !session.isAdmin) return <p>This page is only for the admin. <a href="/">Back to the messenger</a></p>;
+    if (session.kind === 'loading') return <Card><p>Loading…</p></Card>;
+    if (session.kind === 'guest' || !session.isAdmin) return <Card><p>This page is only for the admin. <a href="/">Back to the messenger</a></p></Card>;
 
     return <Queue session={session} />;
 };

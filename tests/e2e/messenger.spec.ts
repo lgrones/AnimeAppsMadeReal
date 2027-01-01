@@ -539,8 +539,7 @@ test('the admin removes a message that nobody reported', async ({ page, browser 
     await fetch(`http://127.0.0.1:9000/admins/${await uidOf(adminText)}.json?ns=demo-aniapps-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
     await page.goto('/admin');
 
-    // The page around the list is an article too.
-    const entry = page.getByRole('article').getByRole('article').filter({ hasText: text });
+    const entry = page.getByRole('article').filter({ hasText: text });
 
     await entry.getByRole('button', { name: 'Remove' }).click();
     await entry.getByRole('button', { name: 'Really remove?' }).click();

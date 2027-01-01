@@ -60,7 +60,7 @@ export const Messenger = () => {
     const unread = PrivateChat.countUnread(chats);
 
     return (
-        <main className={styles['messenger']} style={keyboardInset}>
+        <main className="phone" style={keyboardInset}>
             <h1 className="visually-hidden">Yuuki Yuuna Messenger</h1>
             <Stars />
             {place.kind === 'tab' ? (

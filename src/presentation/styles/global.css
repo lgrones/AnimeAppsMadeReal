@@ -40,6 +40,35 @@ body {
     body { background: #1a3635 radial-gradient(70rem 45rem at 50% 55%, #315273, #1c3049 60%, #101c28) fixed; }
 }
 
+/* The whole app, and the frame around it. The pages beside the messenger use it too. */
+.phone {
+    /* The dialogs use these too, to stay inside the phone. */
+    --width: 100vw;
+    --height: 100dvh;
+    position: fixed;
+    inset: 0;
+    /* Unlike with `hidden`, browsers can't scroll this to what lies below the composer, e.g. to show the cursor. */
+    overflow: clip;
+    background: var(--sky);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Beyond phone size the app is a phone in a dark room, scaled to the height of the window. */
+@media (min-width: 600px) {
+    .phone {
+        --height: min(100dvh - 3rem, 1300px);
+        /* The shape of current phones. In low windows it gets wider than that, to stay as wide as the smallest phones. */
+        --width: max(20rem, var(--height) * 9 / 19.5);
+        inset: 0;
+        margin: auto;
+        width: var(--width);
+        height: var(--height);
+        border-radius: 1.4rem;
+        /* From the lit edge of the screen to the metal frame. */
+        box-shadow: 0 0 0 2px var(--edge), 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
+    }
+}
+
 h1, h2, h3, p { margin: 0; }
 
 a { color: var(--mint); }
