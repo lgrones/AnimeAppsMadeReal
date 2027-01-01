@@ -31,7 +31,7 @@ const rememberedFairy = (): Fairy => {
     return Fairy.isFairy(saved) ? saved : (Fairy.ALL[Math.floor(Math.random() * Fairy.ALL.length)] ?? 'gyuki');
 };
 
-export const Messenger = () => {
+const Started = () => {
     const session = useLive(Account.session);
     const ownUid = session.kind === 'member' ? session.uid : null;
     const inbox = useLive(Chat.inbox(ownUid));
@@ -132,3 +132,6 @@ export const Messenger = () => {
         </main>
     );
 };
+
+/** In a browser that is too old it would only crash. BrowserSupport.astro finds that out, and index.astro tells the visitor. */
+export const Messenger = () => ('outdated' in document.documentElement.dataset ? null : <Started />);

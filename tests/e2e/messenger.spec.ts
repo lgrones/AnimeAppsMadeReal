@@ -809,19 +809,19 @@ test('the public chat has a bell for members', async ({ page, browserName }) => 
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('a muted chat shows that right away, without waiting for the server', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
+/** A browser that allows notifications, without a real push service behind it. */
+const pretendToHaveNotifications = (page: Page) =>
+    page.addInitScript(() => {
+        const endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
 
-    // A browser that allows notifications, without a real push service behind it.
-    await page.addInitScript(() => {
         let subscription: object | null = null;
 
         const pushManager = {
             getSubscription: async () => subscription,
             subscribe: async () => {
                 subscription = {
-                    endpoint: 'https://fcm.googleapis.com/fcm/send/test',
-                    toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/test', keys: { p256dh: 'x'.repeat(87), auth: 'y'.repeat(22) } }),
+                    endpoint,
+                    toJSON: () => ({ endpoint, keys: { p256dh: 'x'.repeat(87), auth: 'y'.repeat(22) } }),
                     unsubscribe: async () => { subscription = null; },
                 };
 
@@ -830,12 +830,18 @@ test('a muted chat shows that right away, without waiting for the server', async
         };
 
         const registration = { pushManager, getNotifications: async () => [] };
+        const notification = { permission: 'granted', requestPermission: async () => 'granted' };
 
-        Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
-        Notification.requestPermission = async () => 'granted';
+        // WebKit has none of these here.
+        Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true });
+        Object.defineProperty(window, 'Notification', { value: notification, configurable: true });
         Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => registration, getRegistration: async () => registration, ready: Promise.resolve(registration) } });
     });
 
+test('a muted chat shows that right away, without waiting for the server', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
+
+    await pretendToHaveNotifications(page);
     await logIn(page, 'Fuu');
 
     const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
@@ -1131,4 +1137,21 @@ test('admins have a badge, and nobody else can pass for one', async ({ page, bro
     await other.getByLabel('Display name').fill('Togo • Admin');
     await other.getByRole('button', { name: 'Save name' }).click();
     await expect(other.getByRole('alert')).toContainText('This name is reserved.');
+});
+
+test('a switch can be turned on and off with a tap', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Only phones have a touch screen here');
+
+    await pretendToHaveNotifications(page);
+    await logIn(page, 'Fuu');
+    await goTo(page, 'You');
+
+    const toggle = page.getByRole('switch', { name: 'Public chat' });
+
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).not.toBeChecked();
+    await toggle.tap();
+    await expect(toggle).toBeChecked();
+    await toggle.tap();
+    await expect(toggle).not.toBeChecked();
 });
