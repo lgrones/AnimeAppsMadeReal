@@ -1,4 +1,4 @@
-import { UserRound, UsersRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Fairy } from '@domain/fairy';
 import styles from './Avatar.module.css';
@@ -9,11 +9,9 @@ interface Props {
 }
 
 export const Avatar = ({ of }: Props) => {
-    if (of === null || of === 'everyone') {
-        const Icon = of ? UsersRound : UserRound;
+    if (of === null) return <span className={styles['avatar']} aria-hidden="true"><UserRound size="50%" /></span>;
 
-        return <span className={styles['avatar']} data-everyone={of !== null} aria-hidden="true"><Icon size="50%" /></span>;
-    }
+    if (of === 'everyone') return <span className={styles['avatar']} data-everyone aria-hidden="true"><img src="/assets/hero-club.svg" alt="" /></span>;
 
     const { icon, badge } = Fairy.look(of);
 
