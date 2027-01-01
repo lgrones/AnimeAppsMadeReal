@@ -82,6 +82,6 @@ Blocked words are in [blockedWords.ts](functions/src/domain/blockedWords.ts).
 
 ## Contact
 
-Feedback or ideas? Write to me on [AniList](https://anilist.co/user/Alzariel/) or by [e-mail](mailto:animeappsmadereal@gmail.com).
+Feedback or ideas? Write to me on [AniList](https://anilist.co/user/Alzariel/) or [open an issue](https://github.com/lgrones/AnimeAppsMadeReal/issues).
 
 A fan project, not affiliated with the makers of the series. The code is under the [MIT License](LICENSE).
