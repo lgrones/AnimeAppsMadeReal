@@ -57,7 +57,10 @@ const goTo = async (page: Page, tab: 'Chats' | 'Invite' | 'You' | 'Admin') => {
 };
 
 /** A message on its arc. It may be wrapped, and then the lines follow each other without a space in the page's text. */
-const arc = (page: Page, text: string) => page.locator('svg:has(textPath)', { hasText: new RegExp(text.replaceAll(' ', '\\s*')) });
+/** Where a line breaks on an arc, the space is gone. With wide letters that also happens to short texts. */
+const onArc = (text: string) => new RegExp(text.replaceAll(' ', '\\s*'));
+
+const arc = (page: Page, text: string) => page.locator('svg:has(textPath)', { hasText: onArc(text) });
 
 /** Notes the angle of every turning arc in every frame. */
 const noteAngles = async (page: Page) => {
@@ -81,8 +84,8 @@ const noteAngles = async (page: Page) => {
         /** The last angle an arc was seen at before it stood still or was gone. */
         last: (text: string) =>
             page.evaluate(
-                searched => Object.entries((window as unknown as { angles: Record<string, number> }).angles).find(([content]) => content.includes(searched))?.[1],
-                text,
+                searched => Object.entries((window as unknown as { angles: Record<string, number> }).angles).find(([content]) => searched.test(content))?.[1],
+                onArc(text),
             ),
     };
 };
@@ -159,7 +162,7 @@ test('three people writing at once do not cut off each other', async ({ page: re
     for (const text of texts) await expect(arc(reader, text)).toBeAttached({ timeout: 15_000 });
 
     // They are in place once they are not turned anymore. Messages of other tests may still be moving.
-    for (const text of texts) await expect(reader.locator('svg[style*="rotate"]', { hasText: text })).toHaveCount(0);
+    for (const text of texts) await expect(reader.locator('svg[style*="rotate"]', { hasText: onArc(text) })).toHaveCount(0);
 
     // An animation that is cut off jumps to its end.
     for (const text of texts) expect((await angles.last(text)) ?? 'never swept in', text).toBeGreaterThan(-15);
@@ -345,15 +348,12 @@ test('the chat follows a trackpad and snaps to a message once it rests', async (
     await page.mouse.move((box?.x ?? 0) + 100, 300);
 
     const between = page.locator('svg[class*="layer"]:not([opacity="1"])');
-    let wasBetween = false;
 
-    for (let step = 0; step < 30; step += 1) {
-        await page.mouse.wheel(0, -5);
+    const wasBetween = between.first().waitFor({ state: 'attached' });
 
-        wasBetween ||= (await between.count()) > 0;
-    }
-
-    expect(wasBetween).toBe(true);
+    // All at once. With a pause after every step, a slow machine would let the chat come to rest each time.
+    await Promise.all(Array.from({ length: 30 }, () => page.mouse.wheel(0, -5)));
+    await wasBetween;
     await expect(between).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Back to the newest message|new message/ })).toBeVisible();
 });
@@ -527,6 +527,9 @@ test('an invitation link leads through the login into a private chat', async ({ 
 });
 
 test('the admin bans a reported user', async ({ page, browser }) => {
+    // Three people log in, one after the other for the most part.
+    test.slow();
+
     const troll = await logInAs(browser, 'Troll');
     const text = unique('annoying');
 
@@ -615,6 +618,8 @@ test('About and Privacy lead back to where they were opened', async ({ page }) =
         const entries = await page.evaluate(() => history.length);
 
         await page.getByRole('region', { name: 'You' }).getByRole('link', { name }).click();
+        // Until the page has loaded, the link only leads to the public chat.
+        await page.waitForURL(`/${name.toLowerCase()}`);
         await page.getByRole('link', { name: 'Back to the messenger' }).click();
         await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible();
 
