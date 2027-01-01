@@ -17,6 +17,8 @@
 - Phones can add it to the home screen.
 - People can report messages and block each other. Admins can remove messages and ban users.
 
+Planned, if there is demand: group chats with friends.
+
 ## Setup
 
 You need Node 24, pnpm, Java and the Firebase CLI.
