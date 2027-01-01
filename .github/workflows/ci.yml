@@ -1,17 +1,18 @@
-# Checks every push. It deploys nothing and needs no secrets: the emulators never reach the live chat.
+# Checks every pull request. Merging it into main checks once more and then deploys. The tests never reach the live chat.
 name: CI
 
 on:
+  pull_request:
   push:
-  workflow_dispatch:
+    branches: [main]
 
 permissions:
   contents: read
 
-# A newer push makes the checks of the last one pointless.
+# A newer push makes the checks of the last one pointless. On main they wait for each other, so no deploy is cut off.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -37,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/emulators
+      - uses: ./.github/actions/firebase
 
       - run: pnpm test:emulator
 
@@ -57,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/emulators
+      - uses: ./.github/actions/firebase
 
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
@@ -77,3 +78,35 @@ jobs:
             dev.log
             *-debug.log
           retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: [check, backend, browsers]
+    # Skipped until the access is set up, see the README.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment:
+      name: production
+      url: https://www.aniapps.dev
+
+    permissions:
+      contents: read
+      # Google checks with this that it is really this repository asking. So there is no key that could leak.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/firebase
+
+      - run: pnpm build
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.DEPLOY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_ACCOUNT }}
+
+      # All at once, because they belong together. Without --force, it stops instead of deleting functions that are gone here.
+      - run: firebase deploy --project aniapps-40fe8 --only database,functions,hosting --non-interactive

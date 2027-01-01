@@ -52,7 +52,13 @@ pnpm exec playwright install
 pnpm test:e2e
 ```
 
-GitHub runs all of them on every push. It doesn't deploy anything.
+GitHub runs all of them for every pull request.
+
+## Deploy
+
+Merging into `main` deploys the site, the functions and the database rules, once all tests have passed there too.
+
+The access is set in the repository variables `DEPLOY_ACCOUNT` and `DEPLOY_PROVIDER`. Without them, nothing is deployed. The functions find their secrets in Google's Secret Manager, so GitHub never sees them.
 
 ## Code
 

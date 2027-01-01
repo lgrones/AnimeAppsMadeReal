@@ -1,5 +1,5 @@
-name: Set up the Firebase emulators
-description: Java and the Firebase CLI, which downloads the emulators on first use
+name: Set up Firebase
+description: The Firebase CLI, and Java for the emulators, which it downloads on first use
 
 runs:
   using: composite
