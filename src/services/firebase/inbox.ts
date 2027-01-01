@@ -4,7 +4,7 @@ import { db } from './client';
 import { type Live, live } from '../live';
 
 const toChat = (snapshot: DataSnapshot): PrivateChat => {
-    const { uid, name, fairy, last, since, unread, isWaiting, isBlocked } = snapshot.val();
+    const { uid, name, fairy, last, since, unread, isWaiting, isBlocked, isMuted } = snapshot.val();
 
     return {
         id: snapshot.key ?? '',
@@ -14,6 +14,7 @@ const toChat = (snapshot: DataSnapshot): PrivateChat => {
         unread: unread ?? 0,
         isWaiting: isWaiting === true,
         isBlocked: isBlocked === true,
+        isMuted: isMuted === true,
     };
 };
 
@@ -41,5 +42,8 @@ export const inbox = (uid: string | null): Live<PrivateChat[]> => {
 
     return found;
 };
+
+/** For all devices of this member. */
+export const mute = (uid: string, chatId: string, isMuted: boolean) => write(ref(db, `inbox/${uid}/${chatId}/isMuted`), isMuted || null);
 
 export const markRead = (uid: string, chatId: string) => write(ref(db, `inbox/${uid}/${chatId}/unread`), 0);

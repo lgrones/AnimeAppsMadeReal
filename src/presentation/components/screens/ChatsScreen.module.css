@@ -28,6 +28,9 @@
 .online { display: flex; flex: none; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
 .online::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #14803f; }
 
+/* Keeps its size next to a long name. */
+.muted { flex: none; }
+
 /* The edge keeps it visible on a band that is just as pink. */
 .unread { flex: none; box-shadow: 0 0 0 2px var(--edge); }
 

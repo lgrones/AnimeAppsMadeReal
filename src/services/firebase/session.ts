@@ -1,4 +1,4 @@
-import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import { type User, onAuthStateChanged, signInAnonymously, signOut } from 'firebase/auth';
 import { onValue, ref } from 'firebase/database';
 import type { Session } from '@domain/session';
 import { auth, db } from './client';
@@ -29,6 +29,17 @@ const followMember = (uid: string, set: (session: Session) => void) => {
     return () => stops.forEach(stop => stop());
 };
 
+/** Logs out if the saved login is worthless, e.g. after the emulators were restarted. Firebase would try it again forever. */
+const dropInvalidLogin = async (user: User) => {
+    try {
+        await user.getIdToken();
+    } catch (error) {
+        const isInvalid = error instanceof Error && 'code' in error && error.code === 'auth/invalid-refresh-token';
+
+        if (isInvalid && auth.currentUser === user) await signOut(auth);
+    }
+};
+
 export const session = live<Session>({ kind: 'loading' }, set => {
     let stopFollowing = () => {};
 
@@ -44,6 +55,7 @@ export const session = live<Session>({ kind: 'loading' }, set => {
             return;
         }
 
+        void dropInvalidLogin(user);
         announcePresence(user.uid);
 
         if (user.isAnonymous) {

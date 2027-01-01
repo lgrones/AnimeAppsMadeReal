@@ -19,6 +19,8 @@ export interface PrivateChat {
     /** The other person has not answered the first message yet. */
     isWaiting: boolean;
     isBlocked: boolean;
+    /** Sends no notifications. New messages still count as unread. */
+    isMuted: boolean;
 }
 
 /** The chat of two people always has the same id. Keep in sync with functions/src/domain/privateChat.ts. */

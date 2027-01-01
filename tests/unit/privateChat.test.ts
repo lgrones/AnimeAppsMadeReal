@@ -26,7 +26,7 @@ test('new chats are limited per hour, however slowly they are started', () => {
 });
 
 test('the list explains why nothing can be written', () => {
-    const chat: PrivateChat = { id: 'a_b', partner: { uid: 'b', name: 'Togo', fairy: null }, last: null, since: 0, unread: 0, isWaiting: true, isBlocked: false };
+    const chat: PrivateChat = { id: 'a_b', partner: { uid: 'b', name: 'Togo', fairy: null }, last: null, since: 0, unread: 0, isWaiting: true, isBlocked: false, isMuted: false };
 
     expect(PrivateChat.lockReason(chat)).toBe('Waiting for Togo to answer…');
     expect(PrivateChat.lockReason({ ...chat, isBlocked: true })).toBe('You blocked Togo.');

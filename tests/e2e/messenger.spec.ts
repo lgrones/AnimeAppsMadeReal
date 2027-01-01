@@ -615,3 +615,28 @@ test('a link from a notification opens the private chat, with the list behind it
     await fuu.goBack();
     await expect(fuu.getByRole('heading', { name: 'Chats' })).toBeVisible();
 });
+
+test('a saved login that is worthless turns into a visit as guest', async ({ page }) => {
+    await logIn(page, 'Fuu');
+
+    // Like after a restart of the emulators: the login has run out, and nobody knows it anymore.
+    await page.evaluate(() => new Promise<void>(resolve => {
+        const opening = indexedDB.open('firebaseLocalStorageDb');
+
+        opening.onsuccess = () => {
+            const logins = opening.result.transaction('firebaseLocalStorage', 'readwrite').objectStore('firebaseLocalStorage');
+            const reading = logins.getAll();
+
+            reading.onsuccess = () => {
+                const [login] = reading.result;
+
+                Object.assign(login.value.stsTokenManager, { expirationTime: 0, refreshToken: 'gone' });
+                logins.put(login).onsuccess = () => resolve();
+            };
+        };
+    }));
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
+    await expect(page.locator('svg textPath').first()).toBeVisible();
+});

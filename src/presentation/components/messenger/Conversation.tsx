@@ -14,6 +14,7 @@ import { Composer } from './Composer';
 import styles from './Messenger.module.css';
 import { Scene } from './Scene';
 import { useElementSize } from './useElementSize';
+import { useMute } from './useMute';
 
 type OpenDialog = { kind: 'login' } | { kind: 'block' } | { kind: 'history' } | { kind: 'message'; message: Message };
 
@@ -41,6 +42,8 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
     const [endId, setEndId] = useState<string | null>(null);
     const [sceneRef, size] = useElementSize();
 
+    const mute = useMute(session, chat);
+
     const close = () => setDialog(null);
 
     const newest = messages?.at(-1);
@@ -52,7 +55,9 @@ export const Conversation = ({ session, room, partner, chat, unread, online, fai
                 avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : 'everyone'}
                 online={online}
                 unread={unread}
+                isMuted={chat?.isMuted ?? false}
                 onBack={onBack}
+                onMute={mute}
                 onBlock={chat ? () => setDialog({ kind: 'block' }) : undefined}
             />
             <div className={styles['scene']} ref={sceneRef}>

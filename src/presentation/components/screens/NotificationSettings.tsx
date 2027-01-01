@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAction } from '@presentation/components/dialogs/useAction';
 import { useLive } from '@presentation/useLive';
 import { Device } from '@services/device';
@@ -11,25 +11,14 @@ const TOPICS: { topic: keyof Topics; label: string }[] = [
 
 /** What this device tells its user about while the messenger is closed. */
 export const NotificationSettings = ({ uid }: { uid: string }) => {
-    const [topics, setTopics] = useState<Topics | null>(null);
+    const topics = useLive(Notifications.topics(uid));
     const [isBlocked, setIsBlocked] = useState(Notifications.isBlocked);
     const isMissingFromHomeScreen = useLive(Device.installWay) === 'ios-menu';
     const { run, isBusy, error } = useAction();
 
-    useEffect(() => {
-        let isCurrent = true;
-
-        Notifications.load(uid).then(
-            saved => isCurrent && setTopics(saved),
-            (reason: unknown) => console.error('Could not load the notification settings', reason),
-        );
-
-        return () => { isCurrent = false; };
-    }, [uid]);
-
     const change = (next: Topics) =>
         run(async () => {
-            setTopics(await Notifications.save(next));
+            await Notifications.save(next);
             setIsBlocked(Notifications.isBlocked());
         });
 
@@ -64,8 +53,9 @@ export const NotificationSettings = ({ uid }: { uid: string }) => {
             <p className="hint">
                 {isBlocked
                     ? 'Your browser blocks notifications from this site. You can allow them in its settings, then reload.'
-                    : 'Only for this device, while the messenger is closed or in the background.'}
+                    : 'Only for this device, while the messenger is closed or in the background. You might have to allow notifications in your browser first.'}
             </p>
+            {topics?.private && <p className="hint">The bell at the top of a private chat mutes only that one.</p>}
             {error && <p className="error" role="alert">{error}</p>}
         </>
     );

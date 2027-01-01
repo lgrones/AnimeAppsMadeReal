@@ -23,6 +23,10 @@
           "unread": {
             ".write": "auth != null && auth.uid === $uid && data.parent().child('uid').exists()",
             ".validate": "newData.val() === 0"
+          },
+          "isMuted": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().child('uid').exists()",
+            ".validate": "newData.val() === true"
           }
         }
       }

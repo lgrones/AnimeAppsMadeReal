@@ -9,7 +9,7 @@ export const notifyAboutPrivateMessage = async (chatId: string, message: Message
 
     const members = await Database.read<Record<string, true>>(`chats/${chatId}/members`);
     const recipient = Object.keys(members ?? {}).find(uid => uid !== message.uid);
-    if (!recipient) return;
+    if (!recipient || (await Database.read(`inbox/${recipient}/${chatId}/isMuted`))) return;
 
     const devices = await Database.entriesWhere<Device>('devices', 'uid', recipient);
     const listening = Object.fromEntries(Object.entries(devices).filter(([, device]) => device.private));

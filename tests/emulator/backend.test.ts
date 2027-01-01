@@ -252,6 +252,10 @@ test('only the two people in a private chat can read it, and nobody can write it
     expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/unread`, 5)).toBe(false);
     expect(await togo.canWrite(`inbox/${togo.uid}/made-up/unread`, 0)).toBe(false);
     expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/unread`, 0)).toBe(true);
+    expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/isMuted`, true)).toBe(true);
+    expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/isMuted`, 'junk')).toBe(false);
+    expect(await togo.canWrite(`inbox/${togo.uid}/${chat}/isMuted`, null)).toBe(true);
+    expect(await fuu.canWrite(`inbox/${togo.uid}/${chat}/isMuted`, true)).toBe(false);
 });
 
 test('a stranger gets one message until the other one answers', async () => {

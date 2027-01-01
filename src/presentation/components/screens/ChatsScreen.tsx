@@ -1,3 +1,4 @@
+import { BellOff } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Fairy } from '@domain/fairy';
 import { type Partner, PrivateChat } from '@domain/privateChat';
@@ -57,6 +58,7 @@ export const ChatsScreen = ({ session, chats, onlineCount, onOpen, onOpenPublic,
                                 <span>{chat.partner.name}</span>
                                 <span>{PrivateChat.preview(chat)}</span>
                             </span>
+                            {chat.isMuted && <BellOff className={styles['muted']} size={18} role="img" aria-label="muted" />}
                             {chat.unread > 0 && <span className={`badge ${styles['unread']}`}>{chat.unread}<span className="visually-hidden"> unread</span></span>}
                         </button>
                     </li>
