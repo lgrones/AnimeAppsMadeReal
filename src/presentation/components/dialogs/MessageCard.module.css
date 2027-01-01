@@ -1,0 +1,61 @@
+/* A message band from the chat, with room for more text and buttons. */
+.card {
+    padding: 0.6rem min(0.9rem, 16px);
+    border: 2px solid var(--edge);
+    border-radius: 1.25rem;
+    background: linear-gradient(100deg, var(--from) 60%, var(--to));
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+/* A question can open inside the card. Its dialog must not look like a part of it, so everything here is about children. */
+.card > p:first-of-type { white-space: pre-line; }
+
+/* Emoticons and the like move to the next line in one piece. */
+.whole { display: inline-block; max-width: 100%; }
+
+.card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; font-size: var(--text-small); }
+.when { font-size: var(--text-tiny); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+
+/* Light on the color of the fairy. Dark glass would be heavier than the message. */
+.actions > button { padding: 0.3rem 0.9rem; border-color: transparent; background: #ffffffb3; color: var(--ink); font-size: var(--text-small); }
+.actions > button:hover:not(:disabled, [aria-disabled='true']) { border-color: transparent; background: #fff; }
+.actions > button:global(.danger) { color: var(--danger); }
+/* A report that was sent keeps the focus, so its button isn't really disabled. */
+.actions > button:is(:disabled, [aria-disabled='true']) { opacity: 1; background: #ffffff66; cursor: default; }
+.actions > button[aria-disabled='true']:hover { border-color: transparent; }
+.actions > button[aria-disabled='true']:active { scale: none; }
+
+/* Below the buttons, so that nothing moves away from under the finger. */
+.card > .thanks { margin-top: 0.4rem; font-size: var(--text-small); }
+.thanks > button { color: inherit; }
+
+.edit > .actions, .edit > p[role='alert'] { margin-top: 0; }
+
+/* Where the text was, and just as big. */
+.edit > textarea {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    max-height: 10.25rem;
+    margin-top: 0.3rem;
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--field);
+    color: var(--field-ink);
+    font: inherit;
+    line-height: 1.5;
+    resize: none;
+    field-sizing: content;
+}
+
+.edit > textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; box-shadow: none; }
+.left { margin-left: auto; font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+.left[data-over='true'] { color: var(--danger); }
+
+.card > p[role='alert'] { margin-top: 0.4rem; }
+.card > p[role='alert'], .edit > p[role='alert'] { width: fit-content; padding: 0.2rem 0.7rem; border-radius: 0.4rem; background: var(--glass-dense); }

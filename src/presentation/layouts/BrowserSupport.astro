@@ -1,0 +1,41 @@
+---
+/*
+ * Has to run before everything else. Supported is what Vite supports by default: Chrome and Edge 111, Firefox 114 and
+ * Safari 16.4. Browsers without color-mix() are older than that, and index.astro tells them so.
+ */
+---
+
+<script is:inline>
+    (function () {
+        const root = document.documentElement;
+
+        // Blocked cookies also block these, and then even looking at them fails. What is remembered is gone after the visit.
+        for (const name of ['localStorage', 'sessionStorage']) {
+            try {
+                window[name].getItem('');
+            } catch {
+                const memory = Object.create({
+                    getItem(key) { return Object.hasOwn(this, key) ? this[key] : null; },
+                    setItem(key, value) { this[key] = String(value); },
+                    removeItem(key) { delete this[key]; },
+                });
+
+                Object.defineProperty(window, name, { value: memory, configurable: true });
+            }
+        }
+
+        if (!CSS.supports('color', 'color-mix(in srgb, red, blue)')) {
+            root.dataset.outdated = '';
+
+            return;
+        }
+
+        // Only missing in Firefox 114.
+        const add = (name, value) => {
+            if (!(name in Array.prototype)) Object.defineProperty(Array.prototype, name, { value, writable: true, configurable: true });
+        };
+
+        add('toSorted', function (compare) { return [...this].sort(compare); });
+        add('toReversed', function () { return [...this].reverse(); });
+    })();
+</script>

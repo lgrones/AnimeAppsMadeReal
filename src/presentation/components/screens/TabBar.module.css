@@ -1,0 +1,22 @@
+/* The same dark glass as the top bar and the composer. */
+.bar {
+    position: relative;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    flex: none;
+    align-items: center;
+    height: calc(var(--bar) + var(--safe-bottom));
+    padding: 0 calc(0.4rem + var(--safe-right)) var(--safe-bottom) calc(0.4rem + var(--safe-left));
+    border-top: 2px solid var(--edge);
+    background: var(--glass);
+}
+
+.bar button { display: grid; justify-items: center; gap: 0.1rem; padding: 0; border: 0; border-radius: 0.8rem; background: none; font-size: var(--text-tiny); line-height: 1.2; }
+
+.icon { position: relative; display: grid; place-items: center; width: 3.6rem; height: 1.85rem; border-radius: 99px; transition: background 0.15s; }
+
+.bar button:hover .icon { background: #ffffff1f; }
+.bar button[aria-current] .icon { background: var(--mint); color: var(--ink); }
+
+.unread { position: absolute; top: -0.25rem; left: 55%; }

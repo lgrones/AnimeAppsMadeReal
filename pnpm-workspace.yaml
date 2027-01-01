@@ -1,0 +1,5 @@
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 1440
+allowBuilds:
+  '@firebase/util': false
+  protobufjs: false

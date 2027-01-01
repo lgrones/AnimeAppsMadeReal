@@ -1,0 +1,20 @@
+.thread {
+    position: absolute;
+    inset: 0;
+    transform-origin: calc(var(--x) * var(--unit)) calc(var(--y) * var(--unit));
+    stroke: #f2fbf8;
+    stroke-width: 2;
+    pointer-events: none;
+    /* Same timing as the fairies, see Fairies.module.css. */
+    animation: follow 0.75s ease-in-out var(--delay) infinite alternate;
+    will-change: transform;
+}
+
+@keyframes follow {
+    from { transform: matrix(1, 0, 0, 1, 0, 0); }
+    to { transform: matrix(1, var(--lean), 0, var(--stretch), 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .thread { animation: none; }
+}

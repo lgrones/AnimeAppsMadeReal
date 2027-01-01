@@ -1,0 +1,281 @@
+:root {
+    /* Everything lies on dark glass with a pale edge, like the bars in the anime. The edge is the lit one of the phone around it. */
+    --glass: #14241fcc;
+    /* For small text right on the colors of the fairies, and where nothing can be blurred. */
+    --glass-dense: #14241ff0;
+    /* For glass that blurs what is behind it. Clearer, because the blur already keeps text readable. */
+    --glass-frosted: #14241fad;
+    /* Behind dialogs. Only a little darker, or the glass would look black. */
+    --glass-thin: #14241f4d;
+    --edge: #9fd6cf;
+    --mint: #bdfbd4;
+    --cyan: #86e3fe;
+    --soft: #c3dcd5;
+    --alert: #ffb4ae;
+    /* On white fields and on the colors of the fairies. */
+    --field: #f9f9f9;
+    --field-ink: #37393b;
+    --placeholder: #5f6669;
+    --ink: #1d3b46;
+    --accent: #14708c;
+    --danger: #a01f24;
+    /* Who is here: the dot on dark glass, its text, and the dot on a light band. */
+    --online: #5fe08a;
+    --online-text: #a9e8d3;
+    --online-dark: #14803f;
+    /* Everything that lies on the sky casts the same one. */
+    --shadow: 3px 4px 0 #0003;
+    /* The colors of the public chat, from the disc with the history. Also for the titles of dialogs. */
+    --band: linear-gradient(90deg, var(--mint) 40%, var(--cyan));
+    /* All sizes of text. Only the scene has its own, because it grows with the screen. */
+    --text-title: 1.25rem;
+    --text-heading: 1.1rem;
+    --text: 1rem;
+    --text-small: 0.875rem;
+    --text-tiny: 0.8rem;
+    /* The height of the bars at the top and bottom of the app, without the space for notches. Where the home bar adds no space below, they need more of their own. */
+    --bar: clamp(3.75rem, 4.35rem - env(safe-area-inset-bottom, 0px), 4.35rem);
+    --sky: linear-gradient(#3bcb6a, #38bc71, #36ad77, #349e7f, #338f85, #30808d);
+    color-scheme: light;
+    font-family: 'Low Dots', 'Kiwi Maru', system-ui, sans-serif;
+    font-weight: 500;
+    /* The font has nothing bolder than this. Made up by the browser, bold kanji turn into blots. */
+    font-synthesis-weight: none;
+    color: #fff;
+    scrollbar-color: #ffffff66 transparent;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    /* On phones this only shows around the keyboard while it moves. It continues the composer. */
+    background: #1a3635;
+    line-height: 1.5;
+}
+
+@media (min-width: 600px) {
+    body { background: #1a3635 radial-gradient(70rem 45rem at 50% 55%, #315273, #1c3049 60%, #101c28) fixed; }
+}
+
+/* The whole app, and the frame around it. The pages beside the messenger use it too. */
+.phone {
+    /* The dialogs use these too, to stay inside the phone. */
+    --width: 100vw;
+    --height: 100dvh;
+    /* What is no text grows less with large text, to leave it more room. At the usual size these are 2.75rem and 1.1rem. */
+    --tap: min(2.75rem, max(44px, var(--width) * 0.12));
+    --side: min(1.1rem, 20px);
+    position: fixed;
+    inset: 0;
+    /* Unlike with `hidden`, browsers can't scroll this to what lies below the composer, e.g. to show the cursor. */
+    overflow: clip;
+    background: var(--sky);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* The notch, when the phone is held sideways. */
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* Beyond phone size the app is a phone in a dark room, scaled to the height of the window. */
+@media (min-width: 600px) {
+    .phone {
+        --height: min(100dvh - 3rem, 1300px);
+        /* The shape of current phones. In low windows it gets wider than that, to stay as wide as the smallest phones. */
+        --width: max(20rem, var(--height) * 9 / 19.5);
+        inset: 0;
+        margin: auto;
+        width: var(--width);
+        height: var(--height);
+        border-radius: 1.4rem;
+        /* From the lit edge of the screen to the metal frame. */
+        box-shadow: 0 0 0 2px var(--edge), 0 0 0 9px #4c7a86, 0 0 0 11px #16303c, 0 0 0 18px #2d5566, 0 0 0 19px #10222e, 0 0 6rem 1rem #4fa9b855;
+    }
+}
+
+/* A phone held sideways is wide too, but has no height to give away. There the app fills the screen, without a frame. */
+@media (min-width: 600px) and (max-height: 500px) {
+    .phone {
+        --height: 100dvh;
+        --width: min(100vw, 960px);
+        --bar: 3.25rem;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+/* In Japanese, the dots of "…" belong in the middle of the line. */
+:lang(ja) { font-family: 'Kiwi Maru', system-ui, sans-serif; }
+
+h1, h2, h3, p { margin: 0; }
+
+a { color: var(--mint); }
+
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--accent); }
+
+button, .button, input { font: inherit; color: inherit; }
+
+button, .button {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    border: 2px solid var(--edge);
+    border-radius: 99px;
+    background: var(--glass);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+button, .button { transition: background 0.15s, border-color 0.15s, scale 0.1s; }
+button:hover:not(:disabled), .button:hover { border-color: var(--mint); }
+button:active:not(:disabled), .button:active { scale: 0.97; }
+button:disabled { opacity: 0.55; cursor: default; }
+button.primary { background: var(--mint); color: var(--ink); }
+button.danger { border-color: color-mix(in srgb, var(--alert) 55%, transparent); background: #ffb4ae14; color: var(--alert); }
+button.danger:hover:not(:disabled) { border-color: var(--alert); background: #ffb4ae26; }
+
+/* At work: a ring in place of the label. Only after a moment, because most things are faster than that. */
+button[aria-busy='true'] { position: relative; opacity: 1; animation: hide-label 0.01s 0.15s forwards; }
+button[aria-busy='true'] > svg { animation: fade-out 0.01s 0.15s forwards; }
+
+button[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 1.15em;
+    height: 1.15em;
+    margin: auto;
+    border: 2px solid;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite, fade-in 0.01s 0.15s backwards;
+}
+
+@keyframes hide-label {
+    to { -webkit-text-fill-color: transparent; }
+}
+
+@keyframes fade-out {
+    to { opacity: 0; }
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+}
+
+@keyframes turn {
+    to { rotate: 1turn; }
+}
+
+/* On touch screens it would stay like this after a tap. */
+@media (hover: hover) {
+    button.primary:hover:not(:disabled) { border-color: #fff; background: #dcffe8; }
+}
+
+/* Looks like a link in a sentence, but stays inside the app. Easier to tap than its line is high, without moving the lines apart. */
+button.link { margin: -0.4rem 0; padding: 0.4rem 0; border: 0; border-radius: 0.2rem; background: none; color: var(--mint); text-align: start; text-decoration: underline; }
+
+/* White with a stripe below, like the field for messages. 16px or more keeps iOS from zooming in. */
+input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.8rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--field);
+    box-shadow: inset 0 -3px 0 var(--mint);
+    color: var(--field-ink);
+    font-size: var(--text);
+}
+
+/* A switch. The whole line turns it on and off. */
+.stack .switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.25rem; cursor: pointer; }
+
+.switch input {
+    flex: none;
+    width: 3.2rem;
+    min-height: 1.9rem;
+    margin: 0;
+    padding: 0.2rem;
+    border: 2px solid var(--edge);
+    border-radius: 99px;
+    background: none;
+    box-shadow: none;
+    appearance: none;
+    cursor: inherit;
+    transition: background 0.15s;
+}
+
+.switch input::before { content: ''; display: block; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--edge); transition: translate 0.15s, background 0.15s; }
+.switch input:checked { background: var(--mint); }
+.switch input:checked::before { background: var(--ink); translate: 1.3rem 0; }
+.switch:has(:disabled) { opacity: 0.55; cursor: default; }
+
+input:focus-visible { outline: 3px solid var(--mint); outline-offset: 0; box-shadow: none; }
+input::placeholder { color: var(--placeholder); opacity: 1; }
+
+.error { color: var(--alert); }
+.hint { font-size: var(--text-small); color: var(--soft); }
+
+/* A side note right on the sky. The glass keeps it readable. */
+.note { justify-self: center; padding: 0.35rem 0.9rem; border-radius: 1rem; background: var(--glass); color: var(--soft); font-size: var(--text-small); text-align: center; text-wrap: pretty; }
+
+/* Glass above something busy, like the arcs. */
+.frosted { background: var(--glass-dense); }
+
+/* Older iPhones can't blur this way. They keep the denser glass, or the text would be hard to read. */
+@supports (backdrop-filter: blur(1px)) {
+    .frosted { background: var(--glass-frosted); backdrop-filter: blur(14px) saturate(1.3); }
+}
+
+/* A sheet of glass for text and forms, which would be hard to read on the sky. */
+.panel { padding: 1rem var(--side); border: 2px solid var(--edge); border-radius: 1.25rem; background: var(--glass); box-shadow: var(--shadow); }
+
+/* Text, forms and buttons below each other. */
+.stack, .stack form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.stack label { display: grid; gap: 0.25rem; }
+.stack h3 { font-size: var(--text-heading); font-weight: 500; }
+:where(.stack) ol { display: grid; gap: 0.5rem; margin: 0; padding-left: 1.4rem; }
+
+/* The top of a screen of the app, made of the same dark glass as the composer. */
+.glass-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: min(0.5rem, 10px);
+    flex: none;
+    height: calc(var(--bar) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) calc(min(0.4rem, 8px) + var(--safe-right)) 0 calc(min(0.4rem, 8px) + var(--safe-left));
+    border-bottom: 2px solid var(--edge);
+    background: var(--glass);
+}
+
+.glass-header > :is(button, a) { display: grid; flex: none; place-items: center; width: var(--tap); height: 2.75rem; padding: 0; border-color: transparent; background: none; color: inherit; }
+.glass-header > :is(h1, h2) { flex: 1; min-width: 0; overflow: clip visible; font-size: var(--text-title); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+
+/* An action with its name on it, where an icon alone would be a riddle. */
+.glass-header > .text-action { width: auto; height: 2.4rem; margin: 0.3rem 0.3rem 0.3rem auto; padding: 0 1rem; border-color: var(--edge); font-size: var(--text-small); }
+
+.badge {
+    min-width: 1.4rem;
+    padding: 0 0.4rem;
+    border-radius: 99px;
+    background: #ef7abb;
+    color: #1d1420;
+    font-size: var(--text-tiny);
+    line-height: 1.4rem;
+    text-align: center;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.site-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; }
+.site-links a { padding: 0.4rem 0; }

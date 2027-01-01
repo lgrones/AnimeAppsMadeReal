@@ -1,0 +1,124 @@
+# Checks every pull request. The tests never reach the live chat. Before merging, "All checks" has to pass, see the rules for main on GitHub.
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+# A newer push makes the checks of the last one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: What has changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      needs-tests: ${{ steps.changes.outputs.needs-tests }}
+
+    steps:
+      # GitHub checks out the pull request merged into main. The commit before that is main itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changes
+        run: |
+          answer=$(scripts/needs-tests.sh)
+          echo "needs-tests=$answer" | tee -a "$GITHUB_OUTPUT"
+
+  check:
+    name: Lint, types, unit tests and build
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm --dir functions build
+      - run: pnpm build
+
+  backend:
+    name: Database rules and functions
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/firebase
+
+      - run: pnpm test:emulator
+
+  browsers:
+    name: Browser tests (${{ matrix.browser }}${{ matrix.suffix }})
+    needs: changes
+    if: needs.changes.outputs.needs-tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, project: chromium-phone, workers: 2 }
+          - { browser: firefox, project: firefox-desktop, workers: 2 }
+          # By far the slowest, so three machines share the tests.
+          - { browser: webkit, project: webkit-phone, workers: 1, part: 1/3, suffix: -1 }
+          - { browser: webkit, project: webkit-phone, workers: 1, part: 2/3, suffix: -2 }
+          - { browser: webkit, project: webkit-phone, workers: 1, part: 3/3, suffix: -3 }
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/firebase
+
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+
+      # The dev server makes its https certificate with this. Otherwise it asks GitHub for it, which often refuses these machines.
+      - run: sudo apt-get install --yes mkcert
+
+      # With fewer tests at a time than on a desktop. playwright.config.ts also gives them more time here, and a second try.
+      - name: Run the tests
+        run: |
+          pnpm dev > dev.log 2>&1 &
+          curl --insecure --silent --show-error --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused https://localhost:4321 || { cat dev.log; exit 1; }
+
+          scripts/emulators.sh "pnpm exec playwright test --project=${{ matrix.project }} --workers=${{ matrix.workers }} --shard=${{ matrix.part || '1/1' }} --reporter=list,github"
+
+      - name: Keep screenshots and logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests-${{ matrix.browser }}${{ matrix.suffix }}
+          path: |
+            test-results
+            dev.log
+            *-debug.log
+          retention-days: 7
+
+  # The only one that main waits for. It also passes when the tests were skipped because nothing needs them.
+  all:
+    name: All checks
+    needs: [changes, check, backend, browsers]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+      - run: echo "Nothing failed."

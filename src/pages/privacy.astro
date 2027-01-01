@@ -1,0 +1,71 @@
+---
+import Page from '@presentation/layouts/Page.astro';
+---
+
+<Page title="Privacy">
+    <section class="panel stack">
+        <p>This is a small private fan project. It has no ads and no analytics.</p>
+    </section>
+
+    <section class="panel stack">
+        <h2>If you only read</h2>
+        <p>
+            You get an anonymous account number, so you can be counted as online. It is stored in your browser and at
+            Firebase, together with technical data such as your IP address, which Firebase needs to deliver the site.
+        </p>
+    </section>
+
+    <section class="panel stack">
+        <h2>If you log in</h2>
+        <ul>
+            <li>With Google, Firebase stores your e-mail address, name and profile picture address. None of it is shown to others.</li>
+            <li>With AniList, only your AniList account number is stored. Your AniList name is suggested as display name.</li>
+            <li>Your display name, chosen fairy, messages and their time are public. So is a random-looking account number that belongs to them.</li>
+            <li>
+                Private chats can be read by the two people in them. They are not end-to-end encrypted, so they are technically
+                readable for the operator of this site. The admin page only shows private messages that one of the two reported.
+            </li>
+            <li>Whoever has your invitation link can see your display name. You can replace the link at any time.</li>
+            <li>Whether you are online is public, together with that account number.</li>
+            <li>Reports you make are visible to the admin only. If a reported message is edited, the admin also sees what it said before.</li>
+            <li>
+                If you turn on notifications, the address at which your browser can be reached is stored with your account. The
+                notifications contain the name and text of the message. They are encrypted on their way through the push
+                service of your browser, for example from Google, Apple or Mozilla. Turning them off or logging out deletes the address.
+            </li>
+        </ul>
+    </section>
+
+    <section class="panel stack">
+        <h2>If something breaks</h2>
+        <p>
+            When an error happens in your browser or on the server, a report about it goes to the service Sentry, so it can be
+            fixed. It contains the error, where in the code and when it happened, and from your browser also the page and your
+            browser version. An error message can include account numbers. What you write and click is not recorded. Reports from
+            your browser are passed on by this site, so Sentry does not get your IP address. Nothing is stored in your browser for
+            this, and without an error nothing is sent.
+        </p>
+    </section>
+
+    <section class="panel stack">
+        <h2>Deleting your data</h2>
+        <p>
+            You can edit or delete single messages at any time. "Delete account" removes your account, name, notifications, all your messages and your
+            private chats right away, for the other person too. If your account is banned or you need help, write to
+            <a href="mailto:animeappsmadereal@gmail.com">animeappsmadereal@gmail.com</a>.
+        </p>
+    </section>
+
+    <section class="panel stack">
+        <h2>Who processes the data</h2>
+        <p>
+            The site runs on Google Firebase. Messages and server functions are located in Belgium. Logins are handled by
+            Firebase Authentication, which also processes data in the USA.
+            See <a href="https://firebase.google.com/support/privacy">Firebase's privacy information</a>.
+        </p>
+        <p>
+            Error reports are processed by Sentry (Functional Software, Inc., USA) and stored in Germany.
+            See <a href="https://sentry.io/privacy/">Sentry's privacy information</a>.
+        </p>
+    </section>
+</Page>

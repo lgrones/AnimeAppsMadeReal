@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import BrowserSupport from './BrowserSupport.astro';
+
+interface Props {
+    title: string;
+    description?: string;
+    isPrivate?: boolean;
+}
+
+const {
+    title,
+    description = 'The messenger from the anime Yuuki Yuuna is a Hero, made real. Read along, or log in and write.',
+    isPrivate = false,
+} = Astro.props;
+
+const address = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), Astro.site);
+const picture = new URL('/assets/share.jpg', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content" />
+        {/* Chrome on Android then makes text as large as the phone is set to. Everything here grows with it. */}
+        <meta name="text-scale" content="scale" />
+        <meta name="theme-color" content="#3ed667" />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={address} />
+        <meta property="og:image" content={picture} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Colorful messages that curve around a corner, and the fairies that deliver them" />
+        <meta name="twitter:card" content="summary_large_image" />
+        {!isPrivate && <link rel="canonical" href={address} />}
+        {isPrivate && <meta name="robots" content="noindex" />}
+        <link rel="icon" href="/assets/icons/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-title" content="AniApps" />
+        <title>{title}</title>
+        <BrowserSupport />
+        <script is:inline>
+            // iPhones only tell through this font how large their user wants text. At the usual setting it has 17px.
+            if (CSS.supports('font', '-apple-system-body') && matchMedia('(pointer: coarse)').matches) {
+                const root = document.documentElement;
+
+                const followTextSize = () => {
+                    const probe = document.createElement('span');
+
+                    probe.style.font = '-apple-system-body';
+                    root.append(probe);
+
+                    const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+
+                    probe.remove();
+                    root.style.fontSize = `${Math.min(2, Math.max(1, size / 17)) * 100}%`;
+                };
+
+                followTextSize();
+                document.addEventListener('visibilitychange', followTextSize);
+            }
+        </script>
+    </head>
+    <body>
+        <slot />
+        <script>
+            import { Errors } from '@services/errors';
+
+            Errors.start();
+        </script>
+    </body>
+</html>

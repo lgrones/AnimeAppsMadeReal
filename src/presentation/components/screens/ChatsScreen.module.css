@@ -1,0 +1,42 @@
+.list { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+
+/* A message band from the chat, only straight. */
+.chat {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    --avatar: var(--tap);
+    width: 100%;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+    border: 2px solid var(--edge);
+    background: linear-gradient(90deg, var(--from, #d6e9ec) 40%, var(--to, #8fb6bf));
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    text-align: left;
+}
+
+/* Always there and where everybody meets, so it is a little bigger. */
+.public { --from: var(--mint); --to: var(--cyan); --avatar: min(3.25rem, max(52px, var(--width) * 0.14)); }
+/* The same for everybody, so it may take the room it needs. */
+.public .about > :last-child { white-space: normal; }
+.public .name { flex-basis: auto; }
+
+.about { display: grid; flex: 1; min-width: 0; line-height: 1.45; }
+.about > :last-child { overflow: hidden; font-size: var(--text-small); text-overflow: ellipsis; white-space: nowrap; }
+
+/* With large text, what stands at the side moves below the name. */
+.title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.7rem; min-width: 0; }
+.name { flex: 1 1 4rem; min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
+
+/* When the last message came, or how many are here. */
+.side { flex: none; font-size: var(--text-tiny); }
+
+/* The same dot as at the top of a chat, only darker for the light band. */
+.online { display: flex; align-items: center; gap: 0.4rem; }
+.online::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--online-dark); }
+
+/* Keeps its size next to a long name. */
+.muted { flex: none; }
+
+/* Dark like the text on the bands, so that it goes with the colors of all fairies. */
+.unread { flex: none; background: var(--ink); color: #fff; }

@@ -1,0 +1,144 @@
+import { get, ref } from 'firebase/database';
+import { saveDevice } from './calls';
+import { Errors } from '../errors';
+import { type Live, live } from '../live';
+import { db, usesEmulators } from './client';
+
+/** What a user wants to be told about on this device. */
+export interface Topics {
+    private: boolean;
+    public: boolean;
+    /** Reported messages. Only for admins. */
+    reports: boolean;
+}
+
+const NOTHING: Topics = { private: false, public: false, reports: false };
+
+// Public. Keep in sync with functions/.env.aniapps-40fe8 and scripts/emulators.sh.
+const PUBLIC_KEY = usesEmulators
+    ? 'BH7QNiZyD8nDU96usyMaKzRL3ljzIxH-YUZ7ZtuxzhT3kFWB_Tlf3PjBZrRsKhhduZ57gob_Hn_w6wl4HU0KIN4'
+    : 'BG-IerMjfi5oHAp8eMkZd0oyy4f0_Hl6CAg_5pquT5hkfd8Hee0oHF8Q1qBrUdnGPlAskfeCmBenNGRLy3rQe4A';
+
+/** iPhones only have all of this in the installed app. */
+export const isSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+/** Once blocked, a site can't ask again. */
+export const isBlocked = () => isSupported && Notification.permission === 'denied';
+
+const findRegistration = async () => (isSupported ? await navigator.serviceWorker.getRegistration() : undefined);
+
+const findSubscription = async () => (await (await findRegistration())?.pushManager.getSubscription()) ?? null;
+
+/** Keep in sync with functions/src/domain/device.ts. */
+const idFor = async (endpoint: string): Promise<string> => {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+
+    return btoa(String.fromCharCode(...new Uint8Array(hash))).replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
+};
+
+const loadTopics = async (uid: string): Promise<Topics> => {
+    const subscription = await findSubscription();
+    if (!subscription || Notification.permission !== 'granted') return NOTHING;
+
+    // Refused if somebody else turned the notifications on in this browser.
+    const device = await get(ref(db, `devices/${await idFor(subscription.endpoint)}`)).catch(() => null);
+    const saved = device?.val();
+
+    return saved?.uid === uid ? { private: saved.private, public: saved.public, reports: saved.reports === true } : NOTHING;
+};
+
+/** Everything on the page that shows the settings. */
+const followers = new Set<{ show: (topics: Topics) => void; reload: () => Promise<void> }>();
+
+/** One change after the other, so that the last one wins. Never fails itself. */
+let saving: Promise<unknown> = Promise.resolve();
+
+const followed = new Map<string, Live<Topics | null>>();
+
+/** What is turned on for a member on this device, null until that is known. */
+export const topics = (uid: string): Live<Topics | null> => {
+    const found = followed.get(uid) ?? live<Topics | null>(null, set => {
+        const reload = () => loadTopics(uid).then(set, (error: unknown) => Errors.note('Could not load the notification settings', error));
+
+        const follower = { show: set, reload };
+
+        followers.add(follower);
+        void saving.then(reload);
+
+        return () => followers.delete(follower);
+    });
+
+    followed.set(uid, found);
+
+    return found;
+};
+
+const turnOff = async () => {
+    const subscription = await findSubscription();
+    if (!subscription) return;
+
+    try {
+        await saveDevice({ subscription: subscription.toJSON(), ...NOTHING });
+    } finally {
+        await subscription.unsubscribe();
+    }
+};
+
+/** Some browsers know notifications but have no service that could deliver them. */
+const subscribe = async (pushManager: PushManager) => {
+    try {
+        return await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUBLIC_KEY });
+    } catch (error) {
+        throw Object.assign(new Error('The browser could not subscribe to notifications', { cause: error }), { details: { reason: 'push-unavailable' } });
+    }
+};
+
+const turnOn = async (wanted: Topics) => {
+    await navigator.serviceWorker.register('/sw.js');
+
+    const { pushManager } = await navigator.serviceWorker.ready;
+
+    const subscription = (await pushManager.getSubscription()) ?? (await subscribe(pushManager));
+
+    await saveDevice({ subscription: subscription.toJSON(), ...wanted });
+};
+
+const reloadAll = () => Promise.all([...followers].map(({ reload }) => reload()));
+
+/**
+ * Changes nothing if the user does not allow notifications. Has to be called right after a click. The page shows the
+ * change right away, and goes back to what is really saved if it fails.
+ */
+export const saveTopics = async (wanted: Topics) => {
+    const isOn = Object.values(wanted).some(Boolean);
+
+    if (isOn && (await Notification.requestPermission()) !== 'granted') {
+        await reloadAll();
+
+        return;
+    }
+
+    for (const { show } of followers) show(wanted);
+
+    const save = saving.then(() => (isOn ? turnOn(wanted) : turnOff()));
+    const settled = save.catch(() => {});
+
+    saving = settled;
+
+    try {
+        await save;
+    } finally {
+        // With another change on its way, this would only bring back the past.
+        if (saving === settled) await reloadAll();
+    }
+};
+
+/** For logging out. The server forgets devices it can't reach, so a failure here is no reason to stay logged in. */
+export const forgetDevice = () => turnOff().catch((error: unknown) => Errors.note('Could not turn off the notifications', error));
+
+/** Takes away what is still shown about a chat that has been read. */
+export const clearNotifications = async (chatId: string) => {
+    const shown = (await (await findRegistration())?.getNotifications({ tag: chatId })) ?? [];
+
+    for (const notification of shown) notification.close();
+};

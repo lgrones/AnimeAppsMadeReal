@@ -1,0 +1,14 @@
+/* The number of unread messages stands right next to the arrow, as it says what waits there. */
+button.back { display: flex; justify-content: center; gap: 0.2rem; width: auto; min-width: var(--tap); }
+
+/* The picture of the chat. */
+.back + * { --avatar: var(--tap); }
+
+.about { flex: 1; min-width: 0; line-height: 1.3; }
+/* Cut off at the side only, so that nothing is missing below a "g" or above a "Ä". */
+.about h2 { overflow: clip visible; font-size: min(var(--text-heading), var(--width) * 0.08); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+
+.status { display: flex; align-items: center; gap: 0.4rem; color: var(--soft); font-size: var(--text-tiny); white-space: nowrap; }
+/* Only who is really here gets the green dot. */
+.status[data-online='true'] { color: var(--online-text); }
+.status[data-online='true']::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--online); }

@@ -1,0 +1,64 @@
+---
+import Page from '@presentation/layouts/Page.astro';
+---
+
+<Page title="About">
+    <section class="panel stack">
+        <p>
+            This is the messenger that Yuuna and her friends use in
+            <a href="https://anilist.co/anime/20800/">Yuuki Yuuna is a Hero</a>, made real.
+        </p>
+        <video controls muted loop playsinline preload="metadata" aria-label="The messenger as seen in the anime">
+            <source src="/assets/about/Reference.webm" type="video/webm" />
+            <source src="/assets/about/Reference.mp4" type="video/mp4" />
+        </video>
+    </section>
+
+    <section class="panel stack">
+        <h2>How it began</h2>
+        <p>
+            I've loved Yuuki Yuuna ever since I first watched the series in 2014. Back then, I had no idea how to make
+            websites, let alone something as complex as the messenger they use. I didn't even have a proper smartphone and
+            had no idea that mobile apps could look like this.
+        </p>
+        <p>
+            Fast forward to 2021. I was rewatching the series for the third time when I saw that messenger again and thought
+            to myself: "I might actually be able to make this now!" The first attempt was
+            <a href="https://github.com/lgrones/Yuuki-Yuuna-Messenger">a mobile app that I cobbled together in two days</a>.
+            The second one lived on this website for almost five years.
+        </p>
+    </section>
+
+    <section class="panel stack">
+        <h2>The third attempt</h2>
+        <p>
+            At the end of 2026 I was about to take the site offline, but a message sitting there since 2024 read "I BELIEVE IN YOU!".
+            So I started over, this time with AI by my side, making larger projects easier to manage. But don't worry, it still takes
+            a human (me) to spot details and actually tell AI what to do.
+        </p>
+        <p>
+            The messenger became a proper thing you can use. You can write to friends privately, invite them with a link, put
+            it on your home screen and get a notification when somebody answers. It's not the most practical thing in the world,
+            but it's at least as accurate as I could get it.
+        </p>
+        <p>
+            And because anybody can drop by, there are now accounts, a report button and somebody who can ban people. That
+            would be me, so behave. <span lang="ja" class="kaomoji" dir="ltr">(•̀ᴗ•́)و</span>
+        </p>
+    </section>
+
+    <section class="panel stack">
+        <h2>Say hello</h2>
+        <p>
+            Feedback or ideas? Write to me on <a href="https://anilist.co/user/Alzariel/">AniList</a> or by
+            <a href="mailto:animeappsmadereal@gmail.com">e-mail</a>. The
+            <a href="https://github.com/lgrones/AnimeAppsMadeReal">source code</a> is on GitHub.
+        </p>
+        <p class="hint">A fan project. Not affiliated with the makers of the series.</p>
+    </section>
+</Page>
+
+<style>
+    /* On one line, and not in Kiwi Maru, which puts the eyebrows in the wrong place. */
+    .kaomoji { font-family: system-ui, sans-serif; white-space: nowrap; }
+</style>

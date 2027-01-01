@@ -1,0 +1,11 @@
+/*
+ * Nothing but "…", made of three full stops of Kiwi Maru (SIL Open Font License). That font has its dots at half the
+ * height, which is right for Japanese and wrong for English. Also used where CSS cuts off text.
+ */
+@font-face {
+    font-family: 'Low Dots';
+    font-weight: 500;
+    font-display: swap;
+    src: url('./fonts/low-dots.woff2') format('woff2');
+    unicode-range: U+2026;
+}

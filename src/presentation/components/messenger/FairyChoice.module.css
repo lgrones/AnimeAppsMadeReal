@@ -1,0 +1,18 @@
+.choice { display: grid; grid-template-columns: repeat(5, minmax(0, 4rem)); justify-content: space-around; gap: 0.5rem; }
+
+.option { padding: 0; border: 0; background: none; color: var(--label); font-size: var(--text-small); }
+
+.option img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 7%;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--badge);
+    object-fit: contain;
+    transition: scale 0.15s;
+}
+
+.option:hover img { scale: 1.06; }
+.option[aria-pressed='true'] img { outline: 3px solid #ffffffa6; }

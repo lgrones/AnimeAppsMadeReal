@@ -1,0 +1,42 @@
+/* One --unit is one step of the 400 unit wide scene, in pixels. */
+/* clip: the stage is higher than the scene while the keyboard is open, and browsers would scroll "hidden" by themselves. */
+/* To the sides it only ends with the phone, because there can be a notch in between. */
+.scene { position: absolute; inset: 0; overflow: visible clip; }
+
+/* While the keyboard comes up, the stage is still further down than the scene reaches. It must not cover the header. */
+.scene[data-gliding] { overflow: visible; clip-path: inset(0 0 -100lvh); }
+
+/* As high as the scene without a keyboard. */
+.stage { position: absolute; inset: 0 0 auto; }
+
+.arcs { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* Layers lie on top of each other, so only what is painted on them reacts to the pointer. */
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; }
+.layer path { fill: none; }
+.layer .arc, .layer .hub { pointer-events: auto; }
+
+.arc { cursor: pointer; }
+
+/* On iPhones, text takes taps in the whole box around it. On a curve, that box reaches far into the next message. */
+.layer text { pointer-events: none; }
+
+.line { fill: #1f2426; stroke: #fff; stroke-width: 2px; paint-order: stroke; stroke-linejoin: round; }
+
+/* Takes up the room of a line that fades out, so that the name comes after it and doesn't fade. */
+.gap { visibility: hidden; }
+
+.emoji { stroke: none; }
+
+/* The anime has no names, because there every fairy has only one owner. */
+.name { fill: #1d3b46; stroke: none; font-size: 0.78em; }
+
+/* Only the last message has a shadow. */
+.shadow { position: absolute; inset: 0; translate: calc(3 * var(--unit)) calc(4 * var(--unit)); stroke: #0004; pointer-events: none; }
+
+.hub { cursor: pointer; outline: none; }
+.hub text { fill: #fff; font: 800 14px 'Hero Names'; letter-spacing: 1px; }
+/* Beats the rule for outlines above. */
+.layer .hub .arrow { fill: #6fd6f7; }
+.hub:hover .tab { filter: brightness(1.06) saturate(1.2); }
+.hub:focus-visible .tab { stroke: var(--accent); }

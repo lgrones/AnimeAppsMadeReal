@@ -1,0 +1,8 @@
+---
+import { AnilistReturn } from '@presentation/components/AnilistReturn';
+import Page from '@presentation/layouts/Page.astro';
+---
+
+<Page title="AniList login" isPrivate>
+    <section class="panel stack"><AnilistReturn client:only="react" /></section>
+</Page>

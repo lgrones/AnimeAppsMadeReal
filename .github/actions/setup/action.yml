@@ -1,0 +1,22 @@
+name: Set up the project
+description: Node, pnpm and the packages of the site and the functions
+
+runs:
+  using: composite
+  steps:
+    # Takes its version from package.json.
+    - uses: pnpm/action-setup@v6
+
+    # The version that the functions run on.
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: |
+          pnpm-lock.yaml
+          functions/pnpm-lock.yaml
+
+    - shell: bash
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm --dir functions install --frozen-lockfile

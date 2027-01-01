@@ -1,31 +1,15 @@
 {
+  "extends": "astro/tsconfigs/strictest",
   "compilerOptions": {
-    "outDir": "dist",
-    "module": "commonjs",
-    "target": "es5",
-    "lib": [
-      "es6",
-      "dom"
-    ],
-    "sourceMap": true,
-    "allowJs": true,
-    "jsx": "react",
-    "moduleResolution": "node",
-    "rootDir": "src",
-    "noImplicitReturns": true,
-    "noImplicitThis": true,
-    "noImplicitAny": true,
-    "strictNullChecks": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "exactOptionalPropertyTypes": false,
+    "paths": {
+      "@domain/*": ["./src/domain/*"],
+      "@services/*": ["./src/services/*"],
+      "@presentation/*": ["./src/presentation/*"]
+    }
   },
-  "exclude": [
-    ".firebase",
-    "defaultData",
-    "node_modules",
-    "dist",
-    "astro.config.mjs",
-    "postcss.config.cjs",
-    "tailwind.config.js",
-  ]
+  "include": [".astro/types.d.ts", "src", "tests"],
+  "exclude": ["dist", "functions", "backup"]
 }
