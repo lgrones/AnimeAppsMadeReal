@@ -52,6 +52,8 @@ pnpm exec playwright install
 pnpm test:e2e
 ```
 
+GitHub runs all of them on every push. It doesn't deploy anything.
+
 ## Code
 
 An Astro site with React, and Firebase behind it. Browsers can't write messages themselves. They ask the functions, so the rules for writing live there. The linter keeps the layers apart.

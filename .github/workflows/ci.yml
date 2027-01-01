@@ -1,0 +1,79 @@
+# Checks every push. It deploys nothing and needs no secrets: the emulators never reach the live chat.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the checks of the last one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm --dir functions build
+      - run: pnpm build
+
+  backend:
+    name: Database rules and functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/emulators
+
+      - run: pnpm test:emulator
+
+  browsers:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, project: chromium-phone, workers: 2 }
+          - { browser: firefox, project: firefox-desktop, workers: 2 }
+          - { browser: webkit, project: webkit-phone, workers: 1 }
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/emulators
+
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+
+      # With fewer tests at a time than on a desktop. playwright.config.ts also gives them more time here, and a second try.
+      - name: Run the tests
+        run: |
+          pnpm dev > dev.log 2>&1 &
+          scripts/emulators.sh "pnpm exec playwright test --project=${{ matrix.project }} --workers=${{ matrix.workers }} --reporter=list,github"
+
+      - name: Keep screenshots and logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests-${{ matrix.browser }}
+          path: |
+            test-results
+            dev.log
+            *-debug.log
+          retention-days: 7
