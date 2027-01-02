@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Message } from '@domain/message';
 import { Playback, type Step } from '@domain/playback';
-import { useProgress } from './useProgress';
+import { easeOut, sweepIn, useProgress } from './useProgress';
 
 interface State {
     step: Step;
@@ -25,7 +25,7 @@ const follow = ({ number, seen, hasEntered }: State, step: Step): State => ({
 export const usePlayback = (messages: Message[], isCurrent: boolean, endId: string | null, isHeld: boolean) => {
     const [state, setState] = useState(NOTHING);
     const { step, number, seen, hasEntered } = state;
-    const progress = useProgress(String(number), step.duration);
+    const progress = useProgress(String(number), step.duration, Playback.arrivalOf(step) ? sweepIn : easeOut);
 
     const isReady = !isHeld && (progress === 1 || number === 0 || !hasEntered);
     const next = isReady ? Playback.next(step.to, messages, endId, seen) : null;

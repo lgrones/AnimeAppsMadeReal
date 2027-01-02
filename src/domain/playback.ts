@@ -9,8 +9,9 @@ export interface Step {
     isScrolling: boolean;
 }
 
-const ARRIVAL_MS = 500;
-const QUICK_ARRIVAL_MS = 250;
+/** As long as in the anime. The sound of an arrival fits into it. */
+const ARRIVAL_MS = 280;
+const QUICK_ARRIVAL_MS = 200;
 const DELETION_MS = 400;
 const SCROLL_MS = 220;
 /** From this many waiting messages on, they arrive quicker. */
@@ -79,6 +80,15 @@ const stepBack = (messages: Message[], endId: string): Step => {
     return { from, to: from.slice(0, -1), duration: 0, isScrolling: true };
 };
 
+/** The message that arrives in this step, or null if it is about something else. */
+const arrivalOf = ({ from, to, duration, isScrolling }: Step): Message | null => {
+    if (isScrolling || duration === 0) return null;
+
+    const present = idsOf(from);
+
+    return to.find(message => !present.has(message.id)) ?? null;
+};
+
 /** The part of `target` that is there already or comes now. */
 const merge = (target: Message[], present: Message[], coming: Message[]): Message[] => {
     const ids = idsOf([...present, ...coming]);
@@ -86,4 +96,4 @@ const merge = (target: Message[], present: Message[], coming: Message[]): Messag
     return target.filter(message => ids.has(message.id));
 };
 
-export const Playback = { next, enter, rest, stepBack };
+export const Playback = { next, enter, rest, stepBack, arrivalOf };

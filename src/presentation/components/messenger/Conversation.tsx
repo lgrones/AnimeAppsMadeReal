@@ -96,6 +96,7 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                         <Scene
                             size={size}
                             messages={messages ?? []}
+                            ownUid={session.kind === 'member' ? session.uid : null}
                             isCurrent={isCurrent}
                             endId={endId}
                             onScrollTo={setEndId}

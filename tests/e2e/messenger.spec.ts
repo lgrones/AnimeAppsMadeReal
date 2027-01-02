@@ -465,6 +465,76 @@ test('two people write to each other privately', async ({ page: fuu, browser }) 
     await expect(togo.getByText('offline', { exact: true })).toBeVisible();
 });
 
+/** Counts the sounds that start from now on. */
+const noteSounds = (page: Page) =>
+    page.addInitScript(() => {
+        const { start } = AudioBufferSourceNode.prototype;
+
+        Object.assign(window, { sounds: 0 });
+
+        AudioBufferSourceNode.prototype.start = function count(...args) {
+            (window as unknown as { sounds: number }).sounds += 1;
+            start.apply(this, args);
+        };
+    });
+
+const soundsOf = (page: Page) => page.evaluate(() => (window as unknown as { sounds: number }).sounds);
+
+test('messages from others make a sound until it is turned off', async ({ page: fuu, browser }) => {
+    const togo = await (await browser.newContext()).newPage();
+
+    await Promise.all([noteSounds(togo), noteSounds(fuu)]);
+    await Promise.all([logIn(togo, 'Togo'), logIn(fuu, 'Fuu')]);
+
+    const [hello, first, answer, more] = [unique('hello all'), unique('just for you'), unique('thanks'), unique('one more')];
+
+    await send(togo, hello);
+    await fuu.getByRole('button', { name: 'Open history' }).click();
+    await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
+    await expect(fuu.getByRole('heading', { name: 'Togo' })).toBeVisible();
+
+    // Other tests write in the public chat at the same time. From here on, only these two do.
+    const before = await soundsOf(fuu);
+
+    await send(fuu, first);
+    await expect(arc(fuu, first)).toBeAttached();
+    await openChat(togo, /Fuu.*1 unread/);
+    await expect(arc(togo, first)).toBeAttached();
+
+    const beforeAnswer = await soundsOf(togo);
+
+    await send(togo, answer);
+    await expect(arc(togo, answer)).toBeAttached();
+    await expect(arc(fuu, answer)).toBeAttached();
+    await expect.poll(() => soundsOf(fuu)).toBe(before + 1);
+    expect(await soundsOf(togo)).toBe(beforeAnswer);
+
+    const toggle = fuu.getByRole('switch', { name: 'Sound for new messages' });
+
+    await goTo(fuu, 'You');
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+
+    // The way here led through the public chat.
+    const beforeMore = await soundsOf(fuu);
+
+    await openChat(fuu, /Togo/);
+    await expect(arc(fuu, answer)).toBeAttached();
+
+    // The server takes one private message per second.
+    await togo.waitForTimeout(1_000);
+    await send(togo, more);
+    await expect(arc(fuu, more)).toBeAttached();
+    expect(await soundsOf(fuu)).toBe(beforeMore);
+
+    // Turning it on again plays it once.
+    await goTo(fuu, 'You');
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect.poll(() => soundsOf(fuu)).toBe(beforeMore + 1);
+});
+
 test('an invitation link leads through the login into a private chat', async ({ page: fuu, browser }) => {
     const togo = await (await browser.newContext()).newPage();
 

@@ -15,6 +15,7 @@
 - Ideas & news is a second public room, for wishes, bugs and what has changed. It is a plain list, because longer texts are hard to read on a curve.
 - Private chats start from a public message, an invitation link or a code.
 - Notifications are set per device, and single chats can be muted.
+- A short sound plays when a message slides in, as in the anime. It can be turned off under You.
 - Phones can add it to the home screen.
 - People can report messages and block each other. Admins can remove messages and ban users.
 

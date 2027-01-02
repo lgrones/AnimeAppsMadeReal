@@ -201,6 +201,23 @@ describe('playing changes of the chat', () => {
         expect(arrival?.isScrolling).toBe(false);
         expect(ids(arrival?.to)).toEqual(ids(chat.slice(0, 21)));
     });
+
+    test('only a new message counts as an arrival', () => {
+        const arrivalIn = (shown: Message[], messages: Message[]) => {
+            const step = Playback.next(shown, messages, null, seen);
+
+            return step && Playback.arrivalOf(step)?.id;
+        };
+
+        expect(arrivalIn(chat.slice(0, 20), chat.slice(0, 22))).toBe('m20');
+        expect(arrivalIn([], chat.slice(20, 21))).toBe('m20');
+
+        // Back to known messages, older ones, a deleted one, and whoever has just come in.
+        expect(arrivalIn(chat.slice(0, 17), chat.slice(0, 20))).toBeUndefined();
+        expect(arrivalIn(chat.slice(10, 20), chat.slice(0, 20))).toBeUndefined();
+        expect(arrivalIn(chat.slice(0, 20), chat.slice(0, 19))).toBeUndefined();
+        expect(Playback.arrivalOf(Playback.enter(chat))).toBeNull();
+    });
 });
 
 test('moving turns a point from outside the screen into place', () => {

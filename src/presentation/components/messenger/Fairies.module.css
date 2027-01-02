@@ -21,7 +21,7 @@
     /* A soft white glow behind the figure. */
     background: radial-gradient(closest-side, #ffffff5c 35%, #fff0 85%) var(--badge);
     box-shadow: calc(3 * var(--unit)) calc(3 * var(--unit)) 0 #0004;
-    transition: scale 0.3s ease-out;
+    transition: scale 0.28s ease-out;
 }
 
 .badge[data-tappable='true'] { pointer-events: auto; cursor: pointer; }
@@ -52,7 +52,7 @@
     position: absolute;
     left: 50%;
     top: 101%;
-    transition: top 0.3s ease-out;
+    transition: top 0.28s ease-out;
     z-index: 1;
     translate: -50%;
     color: var(--label);
