@@ -69,7 +69,7 @@ export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, ideasUn
                         <Avatar of="ideas" />
                         <span className={styles['about']}>
                             <span className={styles['name']}>Ideas & news</span>
-                            <span>What's new, and what you wish for</span>
+                            <span>Feedback, bug reports and wishes</span>
                         </span>
                         <UnreadBadge count={ideasUnread} />
                     </button>

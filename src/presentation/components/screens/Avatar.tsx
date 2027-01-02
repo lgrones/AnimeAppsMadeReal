@@ -1,4 +1,4 @@
-import { Lightbulb, UserRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Fairy } from '@domain/fairy';
 import styles from './Avatar.module.css';
@@ -11,7 +11,7 @@ interface Props {
 export const Avatar = ({ of }: Props) => {
     if (of === null) return <span className={styles['avatar']} aria-hidden="true"><UserRound size="50%" /></span>;
 
-    if (of === 'ideas') return <span className={styles['avatar']} data-ideas aria-hidden="true"><Lightbulb size="55%" /></span>;
+    if (of === 'ideas') return <span className={styles['avatar']} data-ideas aria-hidden="true"><img src="/assets/ideas-box.svg" alt="" /></span>;
 
     if (of === 'everyone') return <span className={styles['avatar']} data-everyone aria-hidden="true"><img src="/assets/hero-club.svg" alt="" /></span>;
 
