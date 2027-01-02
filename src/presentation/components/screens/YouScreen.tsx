@@ -14,6 +14,7 @@ import { Avatar } from './Avatar';
 import { InstallButton } from './InstallButton';
 import { NotificationSettings } from './NotificationSettings';
 import { Card, Screen } from './Screen';
+import { SoundSwitch } from './SoundSwitch';
 import styles from './YouScreen.module.css';
 
 interface Props {
@@ -54,17 +55,20 @@ export const YouScreen = ({ session, fairy, onSelectFairy }: Props) => {
                             <Card><NotificationSettings uid={session.uid} isAdmin={session.isAdmin} /></Card>
                         </>
                     )}
-                    <Card>
-                        <ActionButton disabled={isBusy} onClick={() => run(Account.logout, forgetDrafts)}>Log out</ActionButton>
-                        {!session.isBanned && (
-                            <ConfirmButton label="Delete account" title="Delete account?" action="Delete everything" cancel="Keep my account" disabled={isBusy} onConfirm={() => Account.remove().then(forgetDrafts)}>
-                                <p>This deletes your account, your name, all your messages and your private chats, for the other people too.</p>
-                                <p>It happens right away and can't be undone.</p>
-                            </ConfirmButton>
-                        )}
-                        {error && <p className="error" role="alert">{error}</p>}
-                    </Card>
                 </>
+            )}
+            <Card><SoundSwitch /></Card>
+            {isMember && (
+                <Card>
+                    <ActionButton disabled={isBusy} onClick={() => run(Account.logout, forgetDrafts)}>Log out</ActionButton>
+                    {!session.isBanned && (
+                        <ConfirmButton label="Delete account" title="Delete account?" action="Delete everything" cancel="Keep my account" disabled={isBusy} onConfirm={() => Account.remove().then(forgetDrafts)}>
+                            <p>This deletes your account, your name, all your messages and your private chats, for the other people too.</p>
+                            <p>It happens right away and can't be undone.</p>
+                        </ConfirmButton>
+                    )}
+                    {error && <p className="error" role="alert">{error}</p>}
+                </Card>
             )}
             <Card>
                 <InstallButton />

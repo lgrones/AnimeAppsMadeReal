@@ -16,6 +16,7 @@ import { MessageArc } from './MessageArc';
 import styles from './Scene.module.css';
 import { Thread } from './Thread';
 import { ToNewest } from './ToNewest';
+import { useArrivalSound } from './useArrivalSound';
 import { useFormation } from './useFormation';
 import type { Size } from './useElementSize';
 import { usePlayback } from './usePlayback';
@@ -24,6 +25,8 @@ import { useScroll } from './useScroll';
 interface Props {
     size: Size;
     messages: Message[];
+    /** null for those who only read. */
+    ownUid: string | null;
     /** Whether these are all there are right now, and not only those from the last visit. */
     isCurrent: boolean;
     /** The last message in sight while scrolled back, null at the newest one. */
@@ -39,6 +42,9 @@ interface Props {
 /** With this many messages left to scroll back to, older ones are loaded. */
 const LOAD_AHEAD = 20;
 
+/** The line to the previous fairy is gone after this share of an arrival. */
+const LINE_FADE = 0.7;
+
 const arcCache = new Map<string, Arc>();
 
 /** Breaking text into lines is slow, so it happens only once per text and size. */
@@ -52,7 +58,7 @@ const arcOf = (message: Message, text: TextLayout, admins: ReadonlySet<string>):
     return arc;
 };
 
-export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMessage, onOpenHistory, onReachOldest, onSelectFairy }: Props) => {
+export const Scene = ({ size, messages, ownUid, isCurrent, endId, onScrollTo, onSelectMessage, onOpenHistory, onReachOldest, onSelectFairy }: Props) => {
     use(fontReady);
 
     const admins = useLive(Chat.admins);
@@ -64,6 +70,8 @@ export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMe
     const [position, setPosition] = useState<Position | null>(null);
     const playback = usePlayback(messages, isCurrent, endId, position !== null);
     const { seen } = playback;
+
+    useArrivalSound(playback.step, playback.number, ownUid);
 
     const visibleHeight = size.height * unitsPerPixel;
     const isCovered = size.height < size.fullHeight;
@@ -106,8 +114,19 @@ export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMe
 
     // Halfway through, the line to the fairy moves on to the next message.
     const last = (held && progress < 0.5 ? from : to).at(-1);
-    const lastArc = visible.find(({ arc }) => arc.message.id === last?.id);
-    const lineStart = lastArc && Arc.move(Arc.capCenter(lastArc.arc), lastArc.pose);
+
+    // A message that arrives sends out its line on the way, while the one before it fades.
+    const arrival = held ? null : Playback.arrivalOf(playback.step);
+    const isLineGrowing = progress < 1 && arrival !== null && arrival.id === last?.id;
+
+    const lines = [
+        { message: isLineGrowing ? from.at(-1) : undefined, reach: 1, opacity: Math.max(0, 1 - progress / LINE_FADE) },
+        { message: last, reach: isLineGrowing ? progress : 1, opacity: 1 },
+    ].flatMap(({ message, reach, opacity }) => {
+        const drawn = visible.find(({ arc }) => arc.message.id === message?.id);
+
+        return message && drawn ? [{ message, reach, opacity, start: Arc.move(Arc.capCenter(drawn.arc), drawn.pose) }] : [];
+    });
 
     // The previous last message counts too, until the new one covers it.
     const isOutermost = ({ arc }: { arc: Arc }) => arc.message.id === to.at(-1)?.id || arc.message.id === from.at(-1)?.id;
@@ -165,9 +184,9 @@ export const Scene = ({ size, messages, isCurrent, endId, onScrollTo, onSelectMe
                             })}
                         </defs>
                     </Layer>
-                    {last && lineStart && (
-                        <Thread key={last.fairy} size={layout} from={lineStart} to={fairyCenter(last.fairy)} fairy={last.fairy} />
-                    )}
+                    {lines.map(({ message: { id, fairy }, start: lineStart, reach, opacity }) => (
+                        <Thread key={id} size={layout} from={lineStart} to={fairyCenter(fairy)} fairy={fairy} reach={reach} opacity={opacity} />
+                    ))}
                     <div className={styles['shadow']}>
                         {visible.filter(isOutermost).map(drawn => (
                             <Layer key={drawn.arc.message.id} size={layout} {...layerOf(drawn)}>
