@@ -1167,3 +1167,55 @@ test('a switch can be turned on and off with a tap', async ({ page, isMobile }) 
     await toggle.tap();
     await expect(toggle).not.toBeChecked();
 });
+
+test('ideas have a room of their own, where messages stand straight', async ({ page, browser }) => {
+    const [author] = await Promise.all([logInAs(browser, 'Karin'), logIn(page, 'Fuu')]);
+    const text = unique('please add more udon');
+
+    await goTo(page, 'Chats');
+    await goTo(author, 'Chats');
+    await author.getByRole('button', { name: /^Ideas & news/ }).click();
+    await send(author, text);
+
+    const room = page.getByRole('button', { name: /^Ideas & news/ });
+
+    await expect(room).toContainText(/\d+\+? unread/);
+    await room.click();
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+    // The room slides in first.
+    await expect(() => expectNothingCutOff(page)).toPass();
+
+    const message = page.getByRole('listitem').filter({ hasText: text });
+
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('svg textPath')).toHaveCount(0);
+
+    await message.getByRole('button').click();
+    await expect(page.getByRole('dialog', { name: 'Message' }).getByRole('button', { name: 'Write privately' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    // Once it has been read, nothing is left to count, and the public chat knows nothing of it.
+    await goTo(page, 'Chats');
+    await expect(room).not.toContainText('unread');
+    await page.getByRole('button', { name: /^Public chat/ }).click();
+    await expect(page.locator('svg textPath').first()).toBeAttached();
+    await expect(arc(page, text)).toHaveCount(0);
+});
+
+test('a link leads to the ideas, and scrolling up there loads older ones without moving the others', async ({ page }) => {
+    await page.goto('/#chat=ideas');
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+
+    const entries = page.getByRole('listitem');
+
+    await expect(entries).toHaveCount(40);
+    await expect(entries.last()).toBeInViewport();
+
+    // By its place from the end, because the older ones arrive in front of it.
+    const oldest = entries.nth(-40);
+
+    await oldest.scrollIntoViewIfNeeded();
+    await expect.poll(() => entries.count()).toBeGreaterThan(40);
+    await expect(oldest).toBeInViewport();
+    await expect(entries.first()).not.toBeInViewport();
+});

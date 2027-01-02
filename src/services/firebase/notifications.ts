@@ -8,11 +8,13 @@ import { db, usesEmulators } from './client';
 export interface Topics {
     private: boolean;
     public: boolean;
+    /** The room for ideas and news. */
+    ideas: boolean;
     /** Reported messages. Only for admins. */
     reports: boolean;
 }
 
-const NOTHING: Topics = { private: false, public: false, reports: false };
+const NOTHING: Topics = { private: false, public: false, ideas: false, reports: false };
 
 // Public. Keep in sync with functions/.env.aniapps-40fe8 and scripts/emulators.sh.
 const PUBLIC_KEY = usesEmulators
@@ -44,7 +46,7 @@ const loadTopics = async (uid: string): Promise<Topics> => {
     const device = await get(ref(db, `devices/${await idFor(subscription.endpoint)}`)).catch(() => null);
     const saved = device?.val();
 
-    return saved?.uid === uid ? { private: saved.private, public: saved.public, reports: saved.reports === true } : NOTHING;
+    return saved?.uid === uid ? { private: saved.private, public: saved.public, ideas: saved.ideas === true, reports: saved.reports === true } : NOTHING;
 };
 
 /** Everything on the page that shows the settings. */

@@ -1,3 +1,4 @@
+import { PublicList } from '../../domain/publicList.js';
 import { Database } from '../../services/database/index.js';
 
 /** So many changes at once, to neither take forever nor overwhelm the database. */
@@ -10,7 +11,7 @@ interface Named {
 const pathsOf = async (uid: string): Promise<string[]> => {
     const inbox = Object.entries((await Database.read<Record<string, { uid: string }>>(`inbox/${uid}`)) ?? {});
 
-    const lists = ['messages', 'hidden', ...inbox.map(([chatId]) => `chats/${chatId}/messages`)];
+    const lists = [...PublicList.ALL, 'hidden', ...inbox.map(([chatId]) => `chats/${chatId}/messages`)];
 
     const messages = await Promise.all(lists.map(async list => (await Database.idsWhere(list, 'uid', uid)).map(id => `${list}/${id}`)));
 

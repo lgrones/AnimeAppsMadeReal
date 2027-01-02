@@ -4,6 +4,7 @@ import { Refusal } from '../../domain/refusal.js';
 import { type Changes, Database } from '../../services/database/index.js';
 import { requireRate, requireUnbanned } from '../access.js';
 import { requireId } from '../input.js';
+import { findMessage } from './findMessage.js';
 import { prepareText } from './prepareMessage.js';
 
 interface Report {
@@ -24,13 +25,15 @@ const changesOfReport = (id: string, report: Report | null, textBefore: string):
 export const editMessage = async (caller: Caller | null, input: { id?: unknown; text?: unknown }) => {
     const uid = await requireUnbanned(caller);
     const id = requireId(input.id);
-    const message = await Database.read<Message>(`messages/${id}`);
-    if (!message) return;
+    const found = await findMessage(id);
+    if (!found) return;
+
+    const { list, message } = found;
     if (message.uid !== uid) throw new Refusal('not-yours');
 
     const text = await prepareText(uid, input.text);
 
     await requireRate(uid, 'public');
     await Database.write(changesOfReport(id, await Database.read<Report>(`reports/${id}`), message.text));
-    await Database.changeExisting<Message>(`messages/${id}`, current => ({ ...current, text, isEdited: true }));
+    await Database.changeExisting<Message>(`${list}/${id}`, current => ({ ...current, text, isEdited: true }));
 };

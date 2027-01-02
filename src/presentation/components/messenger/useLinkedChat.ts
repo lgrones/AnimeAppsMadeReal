@@ -2,9 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { Partner, PrivateChat } from '@domain/privateChat';
 import { startAt } from './usePlace';
 
-// What notifications link to. Keep in sync with functions/src/business/notifications.
+// What notifications link to, and the page About. Keep in sync with functions/src/business/notifications.
 const KEY = '#chat=';
-const PUBLIC = 'public';
+const ROOMS = ['public', 'ideas'] as const;
 const REPORTS = '#reports';
 const CHANGED = 'linked-chat-changed';
 
@@ -21,8 +21,10 @@ const takeFromAddress = () => {
 
     const linked = location.hash.slice(KEY.length);
 
-    startAt(linked === PUBLIC ? { kind: 'public' } : { kind: 'tab', tab: 'chats' });
-    setWaiting(linked === PUBLIC ? null : linked);
+    const room = ROOMS.find(name => name === linked);
+
+    startAt(room ? { kind: room } : { kind: 'tab', tab: 'chats' });
+    setWaiting(room ? null : linked);
 };
 
 const subscribe = (onChange: () => void) => {

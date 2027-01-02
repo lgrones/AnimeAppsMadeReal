@@ -8,7 +8,7 @@ import { ConfirmButton } from '@presentation/components/dialogs/ConfirmButton';
 import { MessageCard } from '@presentation/components/dialogs/MessageCard';
 import { useAction } from '@presentation/components/dialogs/useAction';
 import { useLive } from '@presentation/useLive';
-import { Chat, Moderation, type ReportedMessage } from '@services/firebase';
+import { Chat, Moderation, type ReportedMessage, type Room } from '@services/firebase';
 import styles from './AdminScreen.module.css';
 import { Card, Screen } from './Screen';
 
@@ -20,7 +20,7 @@ const PLACES: Record<ReportedMessage['place'], string> = {
     private: 'from a private chat',
 };
 
-const PARTS = ['Reports', 'Messages', 'Banned'] as const;
+const PARTS = ['Reports', 'Messages', 'Ideas', 'Banned'] as const;
 
 type Part = (typeof PARTS)[number];
 
@@ -40,14 +40,14 @@ const PauseSwitch = () => {
     );
 };
 
-const Report = ({ report: { message, reports, original, place } }: { report: ReportedMessage }) => {
+const Report = ({ report: { message, reports, original, place, isIdea } }: { report: ReportedMessage }) => {
     const { run, isBusy, error } = useAction();
 
     return (
         <div className={`panel stack ${styles['report']}`}>
             {/* The card's own buttons are for the chat. Here the buttons below apply. */}
             <MessageCard message={message} room={Chat.publicRoom} session={GUEST} />
-            <p className="hint">{reports} {reports === 1 ? 'report' : 'reports'}, {PLACES[place]}</p>
+            <p className="hint">{reports} {reports === 1 ? 'report' : 'reports'}, {PLACES[place]}{isIdea && ', from Ideas & news'}</p>
             {original && <p>Before it was edited: “{original}”</p>}
             <div className={styles['actions']}>
                 <ActionButton disabled={isBusy} onClick={() => run(() => Moderation.run({ action: 'keep', id: message.id, text: message.text }))}>Keep</ActionButton>
@@ -67,15 +67,15 @@ const Reports = () => {
     return reported.length === 0 ? <p className="note">Nothing to review.</p> : reported.map(report => <Report key={report.message.id} report={report} />);
 };
 
-/** Every public message, for what nobody has reported. */
-const Messages = ({ session }: { session: Session }) => {
-    const { messages, hasOlder } = useLive(Chat.publicRoom.feed);
+/** Every message of a public room, for what nobody has reported. */
+const Messages = ({ room, session }: { room: Room; session: Session }) => {
+    const { messages, hasOlder } = useLive(room.feed);
 
     return (
         <div className={styles['messages']}>
             {messages?.length === 0 && <p className="note">No messages yet.</p>}
-            {messages?.toReversed().map(message => <MessageCard key={message.id} message={message} room={Chat.publicRoom} session={session} />)}
-            {hasOlder && <ActionButton onClick={Chat.publicRoom.loadOlder}>Show older messages</ActionButton>}
+            {messages?.toReversed().map(message => <MessageCard key={message.id} message={message} room={room} session={session} />)}
+            {hasOlder && <ActionButton onClick={room.loadOlder}>Show older messages</ActionButton>}
         </div>
     );
 };
@@ -118,7 +118,8 @@ export const AdminScreen = ({ session, openReports }: { session: Session; openRe
                 ))}
             </div>
             {part === 'Reports' && <Reports />}
-            {part === 'Messages' && <Messages session={session} />}
+            {part === 'Messages' && <Messages room={Chat.publicRoom} session={session} />}
+            {part === 'Ideas' && <Messages room={Chat.ideasRoom} session={session} />}
             {part === 'Banned' && <Banned />}
         </Screen>
     );

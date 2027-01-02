@@ -8,10 +8,10 @@ import {
 import { bans, isPaused, reportedMessages } from './moderation';
 import { clearNotifications, isBlocked, isSupported, saveTopics, topics } from './notifications';
 import { isConnected, onlineUsers } from './presence';
-import { privateRoom, publicRoom } from './rooms';
+import { ideasRoom, privateRoom, publicRoom } from './rooms';
 import { session } from './session';
 
-export const Chat = { publicRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers, isConnected, admins };
+export const Chat = { publicRoom, ideasRoom, privateRoom, inbox, markRead, mute, blockUser, onlineUsers, isConnected, admins };
 
 export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 

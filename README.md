@@ -12,6 +12,7 @@
 
 - Messages curve around the corner, and every writer picks one of the five fairies, like in the anime.
 - Everyone can read the public chat. Writing needs a login with Google or AniList.
+- Ideas & news is a second public room, for wishes, bugs and what has changed. It is a plain list, because longer texts are hard to read on a curve.
 - Private chats start from a public message, an invitation link or a code.
 - Notifications are set per device, and single chats can be muted.
 - Phones can add it to the home screen.
@@ -82,6 +83,6 @@ Blocked words are in [blockedWords.ts](functions/src/domain/blockedWords.ts).
 
 ## Contact
 
-Feedback or ideas? Write to me on [AniList](https://anilist.co/user/Alzariel/) or [open an issue](https://github.com/lgrones/AnimeAppsMadeReal/issues).
+Feedback or ideas? Write them into [Ideas & news](https://www.aniapps.dev/#chat=ideas), to me on [AniList](https://anilist.co/user/Alzariel/), or [open an issue](https://github.com/lgrones/AnimeAppsMadeReal/issues).
 
 A fan project, not affiliated with the makers of the series. The code is under the [MIT License](LICENSE).

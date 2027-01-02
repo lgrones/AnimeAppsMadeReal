@@ -44,7 +44,7 @@ const messagesOf = (room: string, lines: readonly Line[]): Message[] =>
 
 const roomOf = (id: string, lines: readonly Line[]): Real.Room => ({
     id,
-    isPrivate: id !== 'public',
+    isPrivate: id !== 'public' && id !== 'ideas',
     feed: always({ messages: messagesOf(id, lines), hasOlder: false, isCurrent: true }),
     loadOlder: async () => {},
     send: nothing,
@@ -73,10 +73,12 @@ const inbox = always<PrivateChat[] | null>([
 ]);
 
 const publicRoom = roomOf('public', PUBLIC_CHAT);
+const ideasRoom = roomOf('ideas', []);
 const privateRoom = roomOf(PrivateChat.idFor(SELF, 'aobozu'), CHAT_WITH_TOGO);
 
 export const Chat: typeof Real.Chat = {
     publicRoom,
+    ideasRoom,
     privateRoom: () => privateRoom,
     inbox: () => inbox,
     markRead: async () => {},
@@ -87,7 +89,7 @@ export const Chat: typeof Real.Chat = {
     admins: always<ReadonlySet<string>>(new Set()),
 };
 
-const topics = always<Real.Topics | null>({ private: true, public: true, reports: false });
+const topics = always<Real.Topics | null>({ private: true, public: true, ideas: false, reports: false });
 
 export const Notifications: typeof Real.Notifications = {
     isSupported: true, isBlocked: () => false, topics: () => topics, save: async () => {}, clear: async () => {},

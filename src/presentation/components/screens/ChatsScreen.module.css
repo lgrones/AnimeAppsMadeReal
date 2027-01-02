@@ -19,8 +19,11 @@
 
 /* Always there and where everybody meets, so it is a little bigger. */
 .public { --from: var(--mint); --to: var(--cyan); --avatar: min(3.25rem, max(52px, var(--width) * 0.14)); }
+/* Above the private chats, but quieter than the public one. */
+.ideas { --from: #e4f3d2; --to: #b5dcae; }
+
 /* The same for everybody, so it may take the room it needs. */
-.public .about > :last-child { white-space: normal; }
+:is(.public, .ideas) .about > :last-child { white-space: normal; }
 .public .name { flex-basis: auto; }
 
 .about { display: grid; flex: 1; min-width: 0; line-height: 1.45; }

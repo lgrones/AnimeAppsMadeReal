@@ -11,6 +11,8 @@ export interface PushAddress {
 export interface Topics {
     private: boolean;
     public: boolean;
+    /** The room for ideas and news. Missing on devices from before it existed. */
+    ideas?: boolean;
     /** Messages that were reported. Only for admins. */
     reports: boolean;
 }
