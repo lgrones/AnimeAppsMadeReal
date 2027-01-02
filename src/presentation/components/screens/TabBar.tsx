@@ -16,12 +16,14 @@ interface Props {
     unread: number;
     /** How many reports wait for an admin, null for everybody else. */
     openReports: number | null;
+    /** Whether a keyboard lies on top of the page. */
+    isCovered: boolean;
     onSwitch: (tab: Tab) => void;
 }
 
 /** Switches between the main screens. Chats cover it, like in other chat apps. */
-export const TabBar = ({ current, unread, openReports, onSwitch }: Props) => (
-    <nav data-glide="bar" className={styles['bar']} aria-label="Main screens">
+export const TabBar = ({ current, unread, openReports, isCovered, onSwitch }: Props) => (
+    <nav className={`${styles['bar']} ${isCovered ? styles['covered'] : ''}`} aria-label="Main screens">
         {TABS.filter(({ tab }) => tab !== 'admin' || openReports !== null).map(({ tab, label, Icon }) => {
             const count = { chats: unread, invite: 0, you: 0, admin: openReports ?? 0 }[tab];
 

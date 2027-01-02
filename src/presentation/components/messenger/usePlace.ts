@@ -7,6 +7,8 @@ export type Tab = 'chats' | 'invite' | 'you' | 'admin';
 export type Place =
     | { kind: 'tab'; tab: Tab }
     | { kind: 'public' }
+    /** The room for ideas and news. */
+    | { kind: 'ideas' }
     /** `by` is who opened the private chat. Anybody else who logs in here gets the public one. */
     | { kind: 'private'; by: string; partner: Partner };
 

@@ -11,6 +11,8 @@ export interface ReportedMessage {
     original: string | null;
     /** Where the message is right now. From private chats the admin only sees reported messages. */
     place: 'public' | 'hidden' | 'private';
+    /** Whether it was written in the room for ideas and news. */
+    isIdea: boolean;
 }
 
 export interface Ban {
@@ -37,6 +39,9 @@ const LISTS = ['reports', 'hidden', 'privateReports'] as const;
 
 type Lists = Record<(typeof LISTS)[number], DataSnapshot>;
 
+/** Where a reported message is stored. Reports from before there was a second room don't say. */
+const listOf = (reports: DataSnapshot, id: string): string => reports.child(id).child('list').val() ?? 'messages';
+
 /** Reported messages that everybody still sees. They are stored with all the others. */
 const visibleIdsIn = ({ reports, hidden }: Lists): string[] => {
     const ids: string[] = [];
@@ -49,7 +54,7 @@ const visibleIdsIn = ({ reports, hidden }: Lists): string[] => {
 };
 
 const collect = ({ reports, hidden, privateReports }: Lists, visible: DataSnapshot[]): ReportedMessage[] => {
-    const detailsOf = (id: string) => ({ reports: reports.child(id).child('by').size, original: reports.child(id).child('original').val() as string | null });
+    const detailsOf = (id: string) => ({ reports: reports.child(id).child('by').size, original: reports.child(id).child('original').val() as string | null, isIdea: listOf(reports, id) === 'ideas' });
 
     const found: ReportedMessage[] = toMessages(hidden).map(message => ({ message, ...detailsOf(message.id), place: 'hidden' }));
 
@@ -60,7 +65,7 @@ const collect = ({ reports, hidden, privateReports }: Lists, visible: DataSnapsh
     }
 
     privateReports.forEach(report => {
-        found.push({ message: { ...report.child('message').val(), id: report.key }, reports: 1, original: null, place: 'private' });
+        found.push({ message: { ...report.child('message').val(), id: report.key }, reports: 1, original: null, place: 'private', isIdea: false });
     });
 
     return found;
@@ -85,7 +90,7 @@ const everythingReported = live<ReportedMessage[]>([], set => {
             // Before listening, because the answer may come at once.
             followed.set(id, null);
 
-            stops.push(onValue(ref(db, `messages/${id}`), snapshot => {
+            stops.push(onValue(ref(db, `${listOf(reports, id)}/${id}`), snapshot => {
                 followed.set(id, snapshot);
                 update();
             }));

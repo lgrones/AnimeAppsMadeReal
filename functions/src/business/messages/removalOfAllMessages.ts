@@ -1,15 +1,15 @@
+import { PublicList } from '../../domain/publicList.js';
 import { type Changes, Database } from '../../services/database/index.js';
 
 /** The changes that remove everything a user wrote in public, to be written together with the caller's own changes. */
 export const removalOfAllMessages = async (uid: string): Promise<Changes> => {
-    const [visible, hidden] = await Promise.all([
-        Database.idsWhere('messages', 'uid', uid),
-        Database.idsWhere('hidden', 'uid', uid),
-    ]);
+    const removals = await Promise.all(
+        [...PublicList.ALL, 'hidden'].map(async list => {
+            const ids = await Database.idsWhere(list, 'uid', uid);
 
-    return Object.fromEntries([
-        ...visible.map(id => [`messages/${id}`, null]),
-        ...hidden.map(id => [`hidden/${id}`, null]),
-        ...[...visible, ...hidden].map(id => [`reports/${id}`, null]),
-    ]);
+            return ids.flatMap(id => [[`${list}/${id}`, null], [`reports/${id}`, null]]);
+        }),
+    );
+
+    return Object.fromEntries(removals.flat());
 };

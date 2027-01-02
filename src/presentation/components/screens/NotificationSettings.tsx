@@ -7,6 +7,7 @@ import { Notifications, type Topics } from '@services/firebase';
 const TOPICS: { topic: keyof Topics; label: string }[] = [
     { topic: 'private', label: 'Private messages' },
     { topic: 'public', label: 'Public chat' },
+    { topic: 'ideas', label: 'Ideas & news' },
     { topic: 'reports', label: 'Reported messages' },
 ];
 

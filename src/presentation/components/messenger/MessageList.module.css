@@ -1,0 +1,33 @@
+/* Reversed, browsers count from the end. So the newest message stays in sight by itself, and older ones load above without moving anything. */
+.list { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; overflow-y: auto; overscroll-behavior: contain; }
+
+/* On a phone held sideways, lines would get too long to read. */
+.list > ol { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; margin: 0; padding: 1rem max(0.7rem, (100% - 36rem) / 2); list-style: none; }
+
+.entry { display: flex; align-items: flex-start; gap: 0.5rem; --avatar: var(--tap); }
+
+/* A message band from the chat, only straight and with room for more text. */
+.message {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem min(0.9rem, 16px);
+    border: 2px solid var(--edge);
+    border-radius: 1.25rem;
+    background: linear-gradient(100deg, var(--from) 60%, var(--to));
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    --admin: var(--ink);
+    --admin-ink: #fff;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+/* The usual one is made for small buttons. */
+.message:active:not(:disabled) { scale: 0.99; }
+
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; font-size: var(--text-small); }
+.when { font-size: var(--text-tiny); }
+.text { display: block; white-space: pre-line; }
+
+/* Emoticons and the like move to the next line in one piece. */
+.whole { display: inline-block; max-width: 100%; }

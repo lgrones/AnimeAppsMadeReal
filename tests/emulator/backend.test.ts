@@ -562,7 +562,7 @@ test('notification settings are kept per device, and only its user can read them
 
     const [[id, device] = []] = Object.entries(await asOwner('devices'));
 
-    expect(device).toEqual({ uid: fuu.uid, endpoint: phone.subscription.endpoint, ...phone.subscription.keys, private: true, public: false, reports: false, ts: expect.any(Number) });
+    expect(device).toEqual({ uid: fuu.uid, endpoint: phone.subscription.endpoint, ...phone.subscription.keys, private: true, public: false, ideas: false, reports: false, ts: expect.any(Number) });
     expect(await fuu.canRead(`devices/${id}`)).toBe(true);
     expect(await togo.canRead(`devices/${id}`)).toBe(false);
     expect(await fuu.canRead('devices')).toBe(false);
@@ -621,6 +621,59 @@ test('a new name replaces the old one on all messages and in the lists of others
     expect(await asOwner(`inbox/${fuu.uid}/${chat}/name`)).toBe('Mimori');
     expect(await asOwner(`inbox/${togo.uid}/${chat}/name`)).toBe('Fuu');
     expect(await asOwner(`messages/${other}/name`)).toBe('Fuu');
+});
+
+test('ideas are stored apart from the public chat, and everything else works there too', async () => {
+    const [author, a, b, c, admin, guest] = await Promise.all([namedMember('Karin'), namedMember(), namedMember(), namedMember(), namedMember(), connect('guest')]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    expect(await author.call('sendMessage', { room: 'bans', text: 'hi', fairy: 'kodama' })).toEqual({ refused: 'bad-request' });
+
+    const { ok } = await author.call('sendMessage', { room: 'ideas', text: 'more udon', fairy: 'kodama' });
+    const id = ok?.id ?? '';
+    const path = `ideas/${id}`;
+
+    expect(await asOwner('messages')).toBeNull();
+    expect(await guest.canRead('ideas')).toBe(true);
+    expect(await author.canWrite(`${path}/text`, 'hacked')).toBe(false);
+
+    await author.call('saveProfile', { name: 'Miyoshi' });
+    await sleep(2_100);
+    expect(await a.call('editMessage', { id, text: 'hacked' })).toEqual({ refused: 'not-yours' });
+    await author.call('editMessage', { id, text: 'much more udon' });
+
+    const edited = await asOwner(path);
+
+    expect(edited).toMatchObject({ name: 'Miyoshi', text: 'much more udon', isEdited: true });
+
+    for (const reporter of [a, b, c]) await reporter.call('reportMessage', { id, isReported: true });
+
+    expect(await asOwner(path)).toBeNull();
+    expect(await asOwner(`reports/${id}/list`)).toBe('ideas');
+
+    // It comes back to where it was, and exactly as it was.
+    await admin.call('moderate', { action: 'keep', id, text: 'much more udon' });
+    expect(await asOwner(path)).toEqual(edited);
+    expect(await asOwner('messages')).toBeNull();
+    expect(await asOwner('hidden')).toBeNull();
+
+    await admin.call('moderate', { action: 'remove', id });
+    expect(await asOwner(path)).toBeNull();
+});
+
+test('nothing of a deleted or banned account stays among the ideas', async () => {
+    const [leaving, troll, admin] = await Promise.all([namedMember(), namedMember(), namedMember()]);
+
+    await asOwner(`admins/${admin.uid}`, true);
+
+    for (const member of [leaving, troll]) {
+        expect(await member.call('sendMessage', { room: 'ideas', text: 'an idea', fairy: 'gyuki' })).not.toHaveProperty('refused');
+    }
+
+    await leaving.call('deleteAccount');
+    await admin.call('moderate', { action: 'ban', id: troll.uid });
+    expect(await asOwner('ideas')).toBeNull();
 });
 
 test('only admins can ask for notifications about reports', async () => {

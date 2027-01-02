@@ -24,7 +24,7 @@ export type ModerationAction =
     | { action: 'keep'; id: string; text: string }
     | { action: 'remove' | 'ban' | 'unban'; id: string };
 
-export const sendMessage = call<{ text: string; fairy: Fairy }, { id: string }>('sendMessage');
+export const sendMessage = call<{ room: 'public' | 'ideas'; text: string; fairy: Fairy }, { id: string }>('sendMessage');
 
 export const deleteMessage = call<{ id: string }>('deleteMessage');
 
@@ -52,7 +52,7 @@ export const saveProfile = call<{ name: string }>('saveProfile');
 
 export const deleteAccount = call<Record<string, never>>('deleteAccount');
 
-export const saveDevice = call<{ subscription: PushSubscriptionJSON; private: boolean; public: boolean; reports: boolean }>('saveDevice');
+export const saveDevice = call<{ subscription: PushSubscriptionJSON; private: boolean; public: boolean; ideas: boolean; reports: boolean }>('saveDevice');
 
 export const moderate = call<ModerationAction>('moderate');
 

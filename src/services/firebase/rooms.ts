@@ -4,7 +4,7 @@ import { deleteMessage, deletePrivateMessage, editMessage, editPrivateMessage, r
 import { live } from '../live';
 import { followMessages, type PagedFeed } from './messages';
 
-/** A place to read and write messages: the public chat or a private one. */
+/** A place to read and write messages: one of the public rooms or a private chat. */
 export interface Room extends PagedFeed {
     id: string;
     isPrivate: boolean;
@@ -15,15 +15,21 @@ export interface Room extends PagedFeed {
     reportMessage: (id: string, isReported: boolean) => Promise<unknown>;
 }
 
-export const publicRoom: Room = {
-    ...followMessages('messages'),
-    id: 'public',
+/** What everybody can read. The functions find a message in any of these rooms by its id. */
+const roomForAll = (id: 'public' | 'ideas', path: string): Room => ({
+    ...followMessages(path),
+    id,
     isPrivate: false,
-    send: sendMessage,
-    deleteMessage: id => deleteMessage({ id }),
-    editMessage: (id, text) => editMessage({ id, text }),
-    reportMessage: (id, isReported) => reportMessage({ id, isReported }),
-};
+    send: message => sendMessage({ room: id, ...message }),
+    deleteMessage: messageId => deleteMessage({ id: messageId }),
+    editMessage: (messageId, text) => editMessage({ id: messageId, text }),
+    reportMessage: (messageId, isReported) => reportMessage({ id: messageId, isReported }),
+});
+
+export const publicRoom = roomForAll('public', 'messages');
+
+/** For ideas, and for news about the messenger. */
+export const ideasRoom = roomForAll('ideas', 'ideas');
 
 const EMPTY: PagedFeed = { feed: live({ messages: [], hasOlder: false, isCurrent: true }, () => () => {}), loadOlder: async () => {} };
 

@@ -1,4 +1,4 @@
-import { type Browser, type Page, expect, test } from '@playwright/test';
+import { type Browser, type Locator, type Page, expect, test } from '@playwright/test';
 
 const unique = (text: string) => `${text} ${Math.random().toString(36).slice(2, 7).replace(/\d/g, 'x')}`;
 
@@ -807,17 +807,38 @@ test('the public chat has a bell for members', async ({ page, browserName }) => 
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Notifications from Public chat' })).toHaveCount(0);
-    await logIn(page, 'Fuu');
 
     const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
+
+    // Guests learn that they need an account, and can log in right there.
+    await bell.click();
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('belong to an account');
+    await expect(page.getByRole('button', { name: 'Continue as test user' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await logIn(page, 'Fuu');
 
     await expect(bell).toHaveAttribute('aria-pressed', 'false');
 
     // This browser refuses without asking, and the messenger says so.
     await bell.click();
     await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('does not allow notifications');
+    await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText('icon next to the address');
     await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('without notifications in the browser, the bell says why', async ({ page, browserName }) => {
+    await page.addInitScript(() => { delete (window as { PushManager?: unknown }).PushManager; });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Notifications from Public chat' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Notifications' });
+
+    // WebKit plays an iPhone here, where the home screen helps.
+    if (browserName === 'webkit') await expect(dialog.getByRole('listitem').filter({ hasText: 'Add to Home Screen' })).toBeVisible();
+    else await expect(dialog).toContainText("This browser can't show notifications");
+
+    await dialog.getByRole('button', { name: 'Got it' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -1166,4 +1187,113 @@ test('a switch can be turned on and off with a tap', async ({ page, isMobile }) 
     await expect(toggle).toBeChecked();
     await toggle.tap();
     await expect(toggle).not.toBeChecked();
+});
+
+test('ideas have a room of their own, where messages stand straight', async ({ page, browser }) => {
+    const [author] = await Promise.all([logInAs(browser, 'Karin'), logIn(page, 'Fuu')]);
+    const text = unique('please add more udon');
+
+    await goTo(page, 'Chats');
+    await goTo(author, 'Chats');
+    await author.getByRole('button', { name: /^Ideas & news/ }).click();
+    await send(author, text);
+
+    const room = page.getByRole('button', { name: /^Ideas & news/ });
+
+    await expect(room).toContainText(/\d+\+? unread/);
+    await room.click();
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+    // The room slides in first.
+    await expect(() => expectNothingCutOff(page)).toPass();
+
+    const message = page.getByRole('listitem').filter({ hasText: text });
+
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('svg textPath')).toHaveCount(0);
+
+    await message.getByRole('button').click();
+    await expect(page.getByRole('dialog', { name: 'Message' }).getByRole('button', { name: 'Write privately' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    // Once it has been read, nothing is left to count, and the public chat knows nothing of it.
+    await goTo(page, 'Chats');
+    await expect(room).not.toContainText('unread');
+    await page.getByRole('button', { name: /^Public chat/ }).click();
+    await expect(page.locator('svg textPath').first()).toBeAttached();
+    await expect(arc(page, text)).toHaveCount(0);
+});
+
+test('a link leads to the ideas, and scrolling up there loads older ones without moving the others', async ({ page }) => {
+    await page.goto('/#chat=ideas');
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+
+    const entries = page.getByRole('listitem');
+
+    await expect(entries).toHaveCount(40);
+    await expect(entries.last()).toBeInViewport();
+
+    // By its place from the end, because the older ones arrive in front of it.
+    const oldest = entries.nth(-40);
+
+    // At once. Playwright's own way waits until nothing moves, and the older ones may arrive meanwhile.
+    await oldest.evaluate(element => element.scrollIntoView());
+    await expect.poll(() => entries.count()).toBeGreaterThan(40);
+    await expect(oldest).toBeInViewport();
+    await expect(entries.first()).not.toBeInViewport();
+});
+
+test('a keyboard that covers the page lifts the field for messages, but not the bar with the main screens', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Only phones have such a keyboard');
+
+    const KEYBOARD = 300;
+
+    // What iPhones do: the page keeps its size, and only the part that is in sight gets smaller.
+    await page.addInitScript(keyboard => {
+        const viewport = window.visualViewport;
+        if (!viewport) return;
+
+        const hasKeyboard = () => document.activeElement?.matches('textarea, input:not([type="checkbox"])') ?? false;
+
+        Object.defineProperty(viewport, 'height', { get: () => document.documentElement.clientHeight - (hasKeyboard() ? keyboard : 0) });
+        document.addEventListener('focusin', () => setTimeout(() => viewport.dispatchEvent(new Event('resize')), 50));
+    }, KEYBOARD);
+
+    await logIn(page, 'Fuu');
+
+    const bottom = page.viewportSize()?.height ?? 0;
+
+    const endOf = async (element: Locator) => {
+        const box = await element.boundingBox();
+
+        return box && Math.round(box.y + box.height);
+    };
+
+    const composer = page.locator('form', { has: page.getByRole('textbox', { name: 'Message' }) });
+
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    await expect.poll(() => endOf(composer)).toBe(bottom - KEYBOARD);
+
+    await goTo(page, 'You');
+
+    const bar = page.getByRole('navigation', { name: 'Main screens' });
+    const before = await bar.boundingBox();
+
+    await page.getByLabel('Display name').focus();
+    await expect.poll(() => endOf(page.getByRole('region', { name: 'You' }))).toBe(bottom - KEYBOARD);
+    expect(await bar.boundingBox()).toEqual(before);
+});
+
+test('whoever comes back to an account with a name is not asked for one again', async ({ page, browser }) => {
+    const id = `back-${Math.random()}`;
+    const again = await (await browser.newContext()).newPage();
+
+    // The test login makes an account for every new id.
+    for (const visit of [page, again]) await visit.addInitScript(known => { crypto.randomUUID = () => known as ReturnType<typeof crypto.randomUUID>; }, id);
+
+    await logIn(page, 'Fuu');
+    await again.goto('/');
+    await again.getByRole('button', { name: 'Log in to write' }).click();
+    await again.getByRole('button', { name: 'Continue as test user' }).click();
+    await expect(again.getByRole('textbox', { name: 'Message' })).toBeVisible();
+    await expect(again.getByRole('dialog')).toHaveCount(0);
 });

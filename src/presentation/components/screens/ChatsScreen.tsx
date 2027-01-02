@@ -20,8 +20,10 @@ interface Props {
     /** How many people are here right now, null without a connection. */
     onlineCount: number | null;
     publicUnread: number;
+    ideasUnread: number;
     onOpen: (partner: Partner) => void;
     onOpenPublic: () => void;
+    onOpenIdeas: () => void;
     onEnterCode: (code: string, invitation: Invitation) => void;
     onInvite: () => void;
 }
@@ -37,8 +39,8 @@ const bandColors = (fairy: Fairy | null): CSSProperties => {
 const UnreadBadge = ({ count }: { count: number }) =>
     count > 0 && <span className={`badge ${styles['unread']}`}>{Unread.label(count)}<span className="visually-hidden"> unread</span></span>;
 
-/** The public chat and all private ones. */
-export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, onOpen, onOpenPublic, onEnterCode, onInvite }: Props) => {
+/** The public rooms and all private chats. */
+export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, ideasUnread, onOpen, onOpenPublic, onOpenIdeas, onEnterCode, onInvite }: Props) => {
     const [isAddingFriend, setIsAddingFriend] = useState(false);
 
     const enterCode = (code: string, invitation: Invitation) => {
@@ -60,6 +62,16 @@ export const ChatsScreen = ({ session, chats, onlineCount, publicUnread, onOpen,
                             <span>Everyone can read along</span>
                         </span>
                         <UnreadBadge count={publicUnread} />
+                    </button>
+                </li>
+                <li>
+                    <button type="button" className={`${styles['chat']} ${styles['ideas']}`} onClick={onOpenIdeas}>
+                        <Avatar of="ideas" />
+                        <span className={styles['about']}>
+                            <span className={styles['name']}>Ideas & news</span>
+                            <span>Feedback, bug reports and wishes</span>
+                        </span>
+                        <UnreadBadge count={ideasUnread} />
                     </button>
                 </li>
                 {chats?.map(chat => (

@@ -11,6 +11,7 @@ import { useLive } from '@presentation/useLive';
 import { Chat, type Room } from '@services/firebase';
 import { ChatHeader } from './ChatHeader';
 import { Composer } from './Composer';
+import { MessageList } from './MessageList';
 import styles from './Messenger.module.css';
 import { Scene } from './Scene';
 import { useElementSize } from './useElementSize';
@@ -21,7 +22,7 @@ type OpenDialog = { kind: 'login' } | { kind: 'block' } | { kind: 'history' } | 
 interface Props {
     session: Session;
     room: Room;
-    /** The other person in a private chat, null in the public one. */
+    /** The other person in a private chat, null in the public rooms. */
     partner: Partner | null;
     /** The private chat, null as long as nobody has written in it. */
     chat: PrivateChat | null;
@@ -47,14 +48,21 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
 
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
-    const bell = useBell(session, room.isPrivate, chat);
+    const listRef = useRef<HTMLDivElement>(null);
+
+    const bell = useBell(session, room, chat);
+
+    const isIdeas = room === Chat.ideasRoom;
 
     const close = () => setDialog(null);
 
     const newest = messages?.at(-1);
     const lockReason = chat && PrivateChat.lockReason(chat);
     const canWrite = Session.canWrite(session) && !lockReason;
+    const emptyText = partner ? `Say hello to ${partner.name}!` : isIdeas ? 'No ideas yet. What would you like to see here?' : 'Nobody has written yet. Yours could be the first message!';
     const isEmpty = isKnown && messages?.length === 0;
+
+    const selectMessage = (message: Message) => setDialog({ kind: 'message', message });
 
     /** Whoever picks a fairy wants to write next. */
     const selectFairy = (selected: Fairy) => {
@@ -62,21 +70,28 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
         inputRef.current?.focus();
     };
 
+    const showNewest = () => {
+        setEndId(null);
+        listRef.current?.scrollTo({ top: 0 });
+    };
+
     return (
         <>
             <ChatHeader
-                title={partner?.name ?? 'Public chat'}
+                title={partner?.name ?? (isIdeas ? 'Ideas & news' : 'Public chat')}
                 partnerUid={partner?.uid}
-                avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : 'everyone'}
+                avatar={partner ? (chat?.partner.fairy ?? partner.fairy) : isIdeas ? 'ideas' : 'everyone'}
                 online={online}
                 unread={unread}
                 isConnected={isConnected}
                 bell={bell}
+                session={session}
                 onBack={onBack}
                 onBlock={chat && !chat.isBlocked ? () => setDialog({ kind: 'block' }) : undefined}
             />
             <div className={styles['scene']} ref={sceneRef}>
-                {size && (
+                {isIdeas && <MessageList messages={messages ?? []} listRef={listRef} onSelectMessage={selectMessage} onReachOldest={room.loadOlder} />}
+                {!isIdeas && size && (
                     <Suspense>
                         <Scene
                             size={size}
@@ -84,14 +99,14 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                             isCurrent={isCurrent}
                             endId={endId}
                             onScrollTo={setEndId}
-                            onSelectMessage={message => setDialog({ kind: 'message', message })}
+                            onSelectMessage={selectMessage}
                             onOpenHistory={() => setDialog({ kind: 'history' })}
                             onReachOldest={room.loadOlder}
                             onSelectFairy={canWrite ? selectFairy : undefined}
                         />
                     </Suspense>
                 )}
-                {isEmpty && !lockReason && <p className={`note ${styles['empty']}`}>{partner ? `Say hello to ${partner.name}!` : 'Nobody has written yet. Yours could be the first message!'}</p>}
+                {isEmpty && !lockReason && <p className={`note ${styles['empty']}`}>{emptyText}</p>}
             </div>
             <Composer
                 session={session}
@@ -102,12 +117,13 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                 fairy={fairy}
                 inputRef={inputRef}
                 onSelectFairy={selectFairy}
-                onSent={() => setEndId(null)}
+                onSent={showNewest}
                 onLogin={() => setDialog({ kind: 'login' })}
             />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
-            {dialog?.kind === 'login' && <LoginDialog session={session} onClose={close} />}
+            {/* Whoever logs in with an account that has a name is done right away. */}
+            {dialog?.kind === 'login' && !Session.isComplete(session) && <LoginDialog session={session} onClose={close} />}
             {dialog?.kind === 'block' && chat && <BlockDialog chat={chat} onClose={close} />}
             {dialog?.kind === 'history' && (
                 <HistoryDialog messages={messages ?? []} hasOlder={hasOlder} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />

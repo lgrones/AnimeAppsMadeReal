@@ -112,7 +112,11 @@ const databaseRegion = process.env['FUNCTIONS_EMULATOR'] === 'true' ? 'us-centra
 
 // These follow the database instead of being part of sending, so nobody has to wait for other people's notifications.
 export const onPublicMessage = onValueCreated({ ref: '/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
-    notifyAboutPublicMessage(data.val(), pushSender()).catch(reportAndThrow),
+    notifyAboutPublicMessage('messages', data.val(), pushSender()).catch(reportAndThrow),
+);
+
+export const onIdea = onValueCreated({ ref: '/ideas/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data }) =>
+    notifyAboutPublicMessage('ideas', data.val(), pushSender()).catch(reportAndThrow),
 );
 
 export const onPrivateMessage = onValueCreated({ ref: '/chats/{chat}/messages/{id}', region: databaseRegion, secrets: [pushPrivateKey] }, ({ data, params }) =>

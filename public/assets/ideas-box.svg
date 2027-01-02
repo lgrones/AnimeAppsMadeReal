@@ -1,0 +1,24 @@
+<!-- A 目安箱, the wooden box for suggestions at a shrine or school, with a petal of the Hero Club and a note halfway through its slit. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400">
+    <defs>
+        <linearGradient id="petal-color" x1="0" y1="1" x2="0" y2="0">
+            <stop stop-color="#EF7ABB" />
+            <stop offset="1" stop-color="#FCCAF0" />
+        </linearGradient>
+        <!-- The note ends where the slit swallows it. -->
+        <clipPath id="above-slit"><path d="M -200 -200 H 200 V -34 H -200 Z" /></clipPath>
+    </defs>
+    <g stroke="#5b3a22" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M -116 14 H 116 V 150 H -116 Z" fill="#d79a5b" />
+        <path d="M -98 -78 H 98 L 142 -6 H -142 Z" fill="#f7d3a0" />
+        <path d="M -142 -6 H 142 V 22 H -142 Z" fill="#e3ac6c" />
+        <path d="M -82 -34 H 82" stroke-width="20" />
+        <g clip-path="url(#above-slit)">
+            <g transform="rotate(7 0 -34)">
+                <path d="M -54 -176 H 30 L 54 -152 V 10 H -54 Z" fill="#fff" />
+                <path d="M -26 -134 H 26 M -26 -102 H 26 M -26 -70 H 8" fill="none" stroke="#86b9c4" />
+            </g>
+        </g>
+    </g>
+    <path transform="translate(0 142) scale(0.58)" d="M 0 -14 C -26 -48 -80 -96 -72 -146 C -66 -172 -41 -190 -21 -187 L 0 -160 L 21 -187 C 41 -190 66 -172 72 -146 C 80 -96 26 -48 0 -14 Z" fill="url(#petal-color)" stroke="#fff" stroke-width="16" stroke-linejoin="round" />
+</svg>

@@ -8,6 +8,7 @@ interface DeviceInput {
     subscription?: unknown;
     private?: unknown;
     public?: unknown;
+    ideas?: unknown;
     reports?: unknown;
 }
 
@@ -18,7 +19,12 @@ export const saveDevice = async (caller: Caller | null, input: DeviceInput) => {
     if (!address) throw new Refusal('bad-request');
 
     const id = Device.idFor(address.endpoint);
-    const topics = { private: input.private === true, public: input.public === true, reports: input.reports === true && (await isAdmin(uid)) };
+    const topics = {
+        private: input.private === true,
+        public: input.public === true,
+        ideas: input.ideas === true,
+        reports: input.reports === true && (await isAdmin(uid)),
+    };
 
     if (!Object.values(topics).some(Boolean)) {
         const owner = await Database.read<string>(`devices/${id}/uid`);

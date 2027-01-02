@@ -21,7 +21,7 @@ import { useKeyboardInset } from './useKeyboardInset';
 import { useMarkRead } from './useMarkRead';
 import { usePendingInvite } from './usePendingInvite';
 import { startAt, usePlace } from './usePlace';
-import { usePublicUnread } from './usePublicUnread';
+import { useRoomUnread } from './useRoomUnread';
 
 const FAIRY_KEY = 'fairy';
 
@@ -48,7 +48,7 @@ const Started = () => {
     const opened = place.kind === 'private' && (session.kind === 'loading' || place.by === ownUid) ? place : null;
     const partner = opened?.partner ?? null;
     const chat = chats.find(({ partner: { uid } }) => uid === partner?.uid) ?? null;
-    const room = opened ? Chat.privateRoom(opened.by, opened.partner.uid, chat !== null) : Chat.publicRoom;
+    const room = opened ? Chat.privateRoom(opened.by, opened.partner.uid, chat !== null) : place.kind === 'ideas' ? Chat.ideasRoom : Chat.publicRoom;
 
     useMarkRead(ownUid, chat);
 
@@ -78,8 +78,10 @@ const Started = () => {
 
     // While a chat is open, its own messages are being read.
     const isInPublic = place.kind !== 'tab' && room === Chat.publicRoom;
-    const publicUnread = usePublicUnread(ownUid, isInPublic);
-    const unread = PrivateChat.countUnread(chats) + (isInPublic ? 0 : publicUnread);
+    const isInIdeas = place.kind === 'ideas';
+    const publicUnread = useRoomUnread(Chat.publicRoom, ownUid, isInPublic);
+    const ideasUnread = useRoomUnread(Chat.ideasRoom, ownUid, isInIdeas);
+    const unread = PrivateChat.countUnread(chats) + (isInPublic ? 0 : publicUnread) + (isInIdeas ? 0 : ideasUnread);
 
     const isAdmin = session.kind === 'member' && session.isAdmin;
     const openReports = useLive(Moderation.reportedMessages(isAdmin)).length;
@@ -92,11 +94,11 @@ const Started = () => {
             <Stars />
             {tab ? (
                 <div className={styles['page']}>
-                    {tab === 'chats' && <ChatsScreen session={session} chats={inbox} onlineCount={isConnected ? onlineUsers.size : null} publicUnread={publicUnread} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onEnterCode={enterCode} onInvite={() => switchTab('invite')} />}
+                    {tab === 'chats' && <ChatsScreen session={session} chats={inbox} onlineCount={isConnected ? onlineUsers.size : null} publicUnread={publicUnread} ideasUnread={ideasUnread} onOpen={writeTo} onOpenPublic={() => open({ kind: 'public' })} onOpenIdeas={() => open({ kind: 'ideas' })} onEnterCode={enterCode} onInvite={() => switchTab('invite')} />}
                     {tab === 'invite' && <InviteScreen session={session} />}
                     {tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
                     {tab === 'admin' && <AdminScreen session={session} openReports={openReports} />}
-                    <TabBar current={tab} unread={unread} openReports={isAdmin ? openReports : null} onSwitch={switchTab} />
+                    <TabBar current={tab} unread={unread} openReports={isAdmin ? openReports : null} isCovered={keyboardInset !== undefined} onSwitch={switchTab} />
                 </div>
             ) : (
                 <div key={room.id} className={`${styles['page']} ${styles['chat']}`}>

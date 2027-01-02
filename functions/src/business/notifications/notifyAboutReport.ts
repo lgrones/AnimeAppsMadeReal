@@ -3,6 +3,7 @@ import type { Message } from '../../domain/message.js';
 import { Database } from '../../services/database/index.js';
 import type { PushSender } from '../../services/push/index.js';
 import { isAdmin } from '../access.js';
+import { findMessage } from '../messages/findMessage.js';
 import { deliver } from './deliver.js';
 
 /** Only those who still are admins, because their devices are not forgotten when that changes. */
@@ -18,9 +19,9 @@ const notify = async ({ name, text }: Message, sender: PushSender) =>
 
 /** For the first report of a public message. Further ones change nothing for the admin. */
 export const notifyAboutReport = async (id: string, report: { by?: object }, sender: PushSender) => {
-    const message = report.by && (await Database.read<Message>(`messages/${id}`));
+    const found = report.by && (await findMessage(id));
 
-    if (message) await notify(message, sender);
+    if (found) await notify(found.message, sender);
 };
 
 export const notifyAboutPrivateReport = ({ message }: { message: Message }, sender: PushSender) => notify(message, sender);

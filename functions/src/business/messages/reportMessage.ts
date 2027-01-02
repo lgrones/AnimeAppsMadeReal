@@ -1,9 +1,9 @@
 import type { Caller } from '../../domain/caller.js';
-import type { Message } from '../../domain/message.js';
 import { Refusal } from '../../domain/refusal.js';
 import { Database } from '../../services/database/index.js';
 import { requireUnbanned } from '../access.js';
 import { requireId } from '../input.js';
+import { findMessage } from './findMessage.js';
 
 const REPORTS_TO_HIDE = 3;
 
@@ -29,16 +29,19 @@ export const reportMessage = async (caller: Caller | null, input: { id?: unknown
 
     if (input.isReported === false) return withdraw(id, uid);
 
-    const message = await Database.read<Message>(`messages/${id}`);
-    if (!message) return;
+    const found = await findMessage(id);
+    if (!found) return;
+
+    const { list, message } = found;
     if (message.uid === uid) throw new Refusal('own-message');
 
-    await Database.write({ [`reports/${id}/by/${uid}`]: Database.now });
+    // The admin's browser has to know where to find the message.
+    await Database.write({ [`reports/${id}/by/${uid}`]: Database.now, [`reports/${id}/list`]: list });
 
     const report = await Database.read<Report>(`reports/${id}`);
     const reporters = Object.keys(report?.by ?? {}).length;
 
     if (!report?.kept && reporters >= REPORTS_TO_HIDE) {
-        await Database.write({ [`messages/${id}`]: null, [`hidden/${id}`]: message });
+        await Database.write({ [`${list}/${id}`]: null, [`hidden/${id}`]: { ...message, list } });
     }
 };
