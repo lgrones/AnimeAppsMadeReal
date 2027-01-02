@@ -1,4 +1,4 @@
-import { type Browser, type Page, expect, test } from '@playwright/test';
+import { type Browser, type Locator, type Page, expect, test } from '@playwright/test';
 
 const unique = (text: string) => `${text} ${Math.random().toString(36).slice(2, 7).replace(/\d/g, 'x')}`;
 
@@ -1218,4 +1218,45 @@ test('a link leads to the ideas, and scrolling up there loads older ones without
     await expect.poll(() => entries.count()).toBeGreaterThan(40);
     await expect(oldest).toBeInViewport();
     await expect(entries.first()).not.toBeInViewport();
+});
+
+test('a keyboard that covers the page lifts the field for messages, but not the bar with the main screens', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Only phones have such a keyboard');
+
+    const KEYBOARD = 300;
+
+    // What iPhones do: the page keeps its size, and only the part that is in sight gets smaller.
+    await page.addInitScript(keyboard => {
+        const viewport = window.visualViewport;
+        if (!viewport) return;
+
+        const hasKeyboard = () => document.activeElement?.matches('textarea, input:not([type="checkbox"])') ?? false;
+
+        Object.defineProperty(viewport, 'height', { get: () => document.documentElement.clientHeight - (hasKeyboard() ? keyboard : 0) });
+        document.addEventListener('focusin', () => setTimeout(() => viewport.dispatchEvent(new Event('resize')), 50));
+    }, KEYBOARD);
+
+    await logIn(page, 'Fuu');
+
+    const bottom = page.viewportSize()?.height ?? 0;
+
+    const endOf = async (element: Locator) => {
+        const box = await element.boundingBox();
+
+        return box && Math.round(box.y + box.height);
+    };
+
+    const composer = page.locator('form', { has: page.getByRole('textbox', { name: 'Message' }) });
+
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    await expect.poll(() => endOf(composer)).toBe(bottom - KEYBOARD);
+
+    await goTo(page, 'You');
+
+    const bar = page.getByRole('navigation', { name: 'Main screens' });
+    const before = await bar.boundingBox();
+
+    await page.getByLabel('Display name').focus();
+    await expect.poll(() => endOf(page.getByRole('region', { name: 'You' }))).toBe(bottom - KEYBOARD);
+    expect(await bar.boundingBox()).toEqual(before);
 });

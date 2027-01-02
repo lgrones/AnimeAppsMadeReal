@@ -23,6 +23,17 @@ const picture = new URL('/assets/share.jpg', Astro.site);
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content" />
+        {/*
+            Since Safari 27, iPhones shrink the page for the keyboard too, but only once it has stopped moving, so everything
+            jumps. Without this they cover the page as before, and useKeyboardInset moves it along. Only they know this property.
+        */}
+        <script is:inline>
+            if (CSS.supports('-webkit-touch-callout', 'none')) {
+                const viewport = document.querySelector('meta[name="viewport"]');
+
+                viewport.content = viewport.content.replace(', interactive-widget=resizes-content', '');
+            }
+        </script>
         {/* Chrome on Android then makes text as large as the phone is set to. Everything here grows with it. */}
         <meta name="text-scale" content="scale" />
         <meta name="theme-color" content="#3ed667" />

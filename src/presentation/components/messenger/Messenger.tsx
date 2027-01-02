@@ -98,7 +98,7 @@ const Started = () => {
                     {tab === 'invite' && <InviteScreen session={session} />}
                     {tab === 'you' && <YouScreen session={session} fairy={fairy} onSelectFairy={selectFairy} />}
                     {tab === 'admin' && <AdminScreen session={session} openReports={openReports} />}
-                    <TabBar current={tab} unread={unread} openReports={isAdmin ? openReports : null} onSwitch={switchTab} />
+                    <TabBar current={tab} unread={unread} openReports={isAdmin ? openReports : null} isCovered={keyboardInset !== undefined} onSwitch={switchTab} />
                 </div>
             ) : (
                 <div key={room.id} className={`${styles['page']} ${styles['chat']}`}>
