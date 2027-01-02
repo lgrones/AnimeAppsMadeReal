@@ -476,6 +476,9 @@ const noteSounds = (page: Page) =>
             (window as unknown as { sounds: number }).sounds += 1;
             start.apply(this, args);
         };
+
+        // GitHub's machines have no sound card, and Firefox would wait for one forever.
+        AudioContext.prototype.resume = async () => {};
     });
 
 const soundsOf = (page: Page) => page.evaluate(() => (window as unknown as { sounds: number }).sounds);
