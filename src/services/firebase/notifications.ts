@@ -41,9 +41,12 @@ const idFor = async (endpoint: string): Promise<string> => {
     return btoa(String.fromCharCode(...new Uint8Array(hash))).replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
 };
 
-const loadTopics = async (uid: string): Promise<Topics> => {
+/** null without permission: nothing arrives then, but the server may still know what was turned on before. */
+const loadTopics = async (uid: string): Promise<Topics | null> => {
+    if (!isAllowed()) return null;
+
     const subscription = await findSubscription();
-    if (!subscription || Notification.permission !== 'granted') return NOTHING;
+    if (!subscription) return NOTHING;
 
     // Refused if somebody else turned the notifications on in this browser.
     const device = await get(ref(db, `devices/${await idFor(subscription.endpoint)}`)).catch(() => null);
@@ -58,12 +61,22 @@ const followers = new Set<{ show: (topics: Topics) => void; reload: () => Promis
 /** One change after the other, so that the last one wins. Never fails itself. */
 let saving: Promise<unknown> = Promise.resolve();
 
+/** What is saved or about to be for each member, which every change builds on. Missing as long as it could not be looked up. */
+const known = new Map<string, Topics>();
+
 const followed = new Map<string, Live<Topics | null>>();
 
 /** What is turned on for a member on this device, null until that is known. */
 export const topics = (uid: string): Live<Topics | null> => {
     const found = followed.get(uid) ?? live<Topics | null>(null, set => {
-        const reload = () => loadTopics(uid).then(set, (error: unknown) => Errors.note('Could not load the notification settings', error));
+        const showSaved = (saved: Topics | null) => {
+            if (saved) known.set(uid, saved);
+            else known.delete(uid);
+
+            set(saved ?? NOTHING);
+        };
+
+        const reload = () => loadTopics(uid).then(showSaved, (error: unknown) => Errors.note('Could not load the notification settings', error));
 
         const follower = { show: set, reload };
 
@@ -110,22 +123,31 @@ const turnOn = async (wanted: Topics) => {
 
 const reloadAll = () => Promise.all([...followers].map(({ reload }) => reload()));
 
-/**
- * Changes nothing if the user does not allow notifications. Has to be called right after a click. The page shows the
- * change right away, and goes back to what is really saved if it fails.
- */
-export const saveTopics = async (wanted: Topics) => {
-    const isOn = Object.values(wanted).some(Boolean);
+const isAnyOn = (topics: Partial<Topics>) => Object.values(topics).some(Boolean);
 
-    if (isOn && (await Notification.requestPermission()) !== 'granted') {
+/**
+ * Changes some of the settings and keeps the others. Returns false and changes nothing if the user does not allow
+ * notifications. Has to be called right after a click. The page shows the change right away, and goes back to what is
+ * really saved if it fails.
+ */
+export const saveTopics = async (uid: string, change: Partial<Topics>): Promise<boolean> => {
+    if (isAnyOn({ ...known.get(uid), ...change }) && (await Notification.requestPermission()) !== 'granted') {
         await reloadAll();
 
-        return;
+        return false;
     }
+
+    // Only now that there is permission can the other settings be looked up.
+    const saved = known.has(uid) ? null : await loadTopics(uid);
+
+    // Another change may have been faster, so what is known by now comes first.
+    const wanted = { ...(known.get(uid) ?? saved ?? NOTHING), ...change };
+
+    known.set(uid, wanted);
 
     for (const { show } of followers) show(wanted);
 
-    const save = saving.then(() => (isOn ? turnOn(wanted) : turnOff()));
+    const save = saving.then(() => (isAnyOn(wanted) ? turnOn(wanted) : turnOff()));
     const settled = save.catch(() => {});
 
     saving = settled;
@@ -136,6 +158,8 @@ export const saveTopics = async (wanted: Topics) => {
         // With another change on its way, this would only bring back the past.
         if (saving === settled) await reloadAll();
     }
+
+    return true;
 };
 
 /** For logging out. The server forgets devices it can't reach, so a failure here is no reason to stay logged in. */

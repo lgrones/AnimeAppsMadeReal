@@ -66,6 +66,9 @@ export const startAt = (place: Place) => {
     announce();
 };
 
+/** Leads back to the open room after leaving the site, see useLinkedChat.ts. From anywhere else, it is the public chat. */
+export const addressOfPlace = () => (read().place.kind === 'ideas' ? '/#chat=ideas' : '/');
+
 /** Leads to where a chat was opened from. That is the list of chats if the visit began in this chat. */
 const back = () => {
     if (read().hasParent) history.back();

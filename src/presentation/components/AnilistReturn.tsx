@@ -5,7 +5,7 @@ import { Account } from '@services/firebase';
 // The code works only once, so this runs once per page load and not once per render.
 const login = Account.finishAnilistLogin(new URLSearchParams(location.search)).then(
     () => {
-        location.replace('/');
+        location.replace(Account.anilistLoginStart());
 
         return null;
     },
@@ -19,7 +19,7 @@ const Outcome = () => {
     const problem = use(login);
 
     // Without a problem, the messenger is already loading.
-    return problem ? <p role="alert">{problem} <a href="/">Back to the messenger</a></p> : waiting;
+    return problem ? <p role="alert">{problem} <a href={Account.anilistLoginStart()}>Back to the messenger</a></p> : waiting;
 };
 
 /** Where AniList sends people back to after they agreed to the login. */

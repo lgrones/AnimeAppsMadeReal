@@ -871,6 +871,84 @@ const pretendToHaveNotifications = (page: Page) =>
         Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => registration, getRegistration: async () => registration, ready: Promise.resolve(registration) } });
     });
 
+/** As if the user changed it in the settings of the device while the messenger stays open. */
+const setPermission = (page: Page, permission: 'granted' | 'denied') =>
+    page.evaluate(value => Object.assign(Notification, { permission: value, requestPermission: async () => value }), permission);
+
+test('notifications that were blocked for a while come back as they were', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
+
+    await pretendToHaveNotifications(page);
+    await logIn(page, 'Fuu');
+    await goTo(page, 'You');
+
+    const [privately, ideas] = [page.getByRole('switch', { name: 'Private messages' }), page.getByRole('switch', { name: 'Ideas & news' })];
+
+    for (const toggle of [privately, ideas]) {
+        const isSaved = page.waitForResponse('**/saveDevice');
+
+        await toggle.click();
+        await isSaved;
+        await expect(toggle).toBeChecked();
+    }
+
+    await goTo(page, 'Chats');
+    await page.getByRole('button', { name: /^Public chat/ }).click();
+    await setPermission(page, 'denied');
+
+    const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
+
+    await bell.click();
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('does not allow notifications');
+    await page.getByRole('button', { name: 'Got it' }).click();
+
+    // Without a reload, as the steps for installed apps say.
+    await setPermission(page, 'granted');
+
+    const request = page.waitForRequest('**/saveDevice');
+
+    await bell.click();
+    expect((await request).postDataJSON().data).toMatchObject({ private: true, public: true, ideas: true, reports: false });
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+
+    await goTo(page, 'You');
+    await expect(privately).toBeChecked();
+    await expect(ideas).toBeChecked();
+});
+
+test('the bell of a private chat notices that notifications were blocked meanwhile', async ({ page: fuu, browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
+
+    await pretendToHaveNotifications(fuu);
+
+    const [togo] = await Promise.all([logInAs(browser, 'Togo'), logIn(fuu, 'Fuu')]);
+    const hello = unique('hello all');
+
+    await send(togo, hello);
+    await fuu.getByRole('button', { name: 'Open history' }).click();
+    await fuu.getByRole('article').filter({ hasText: hello }).getByRole('button', { name: 'Write privately' }).click();
+    await expect(fuu.getByRole('heading', { name: 'Togo' })).toBeVisible();
+    await send(fuu, unique('just for you'));
+
+    const bell = fuu.getByRole('button', { name: /^Notifications from Togo/ });
+
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+
+    await setPermission(fuu, 'denied');
+    await bell.click();
+    await expect(fuu.getByRole('dialog', { name: 'Notifications' })).toContainText('does not allow notifications');
+    await fuu.getByRole('button', { name: 'Got it' }).click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+
+    await setPermission(fuu, 'granted');
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await expect(fuu.getByRole('dialog')).toHaveCount(0);
+});
+
 test('a muted chat shows that right away, without waiting for the server', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Only there can a test pretend to have notifications');
 

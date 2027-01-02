@@ -8,6 +8,7 @@ import { restorePresence, withdrawPresence } from './presence';
 const CLIENT_ID = '62488';
 const STATE_KEY = 'anilist-state';
 const NAME_KEY = 'suggested-name';
+const RETURN_KEY = 'login-return';
 
 /** Switches accounts. If the login fails or is cancelled, the current user is announced as online again. */
 const switchAccount = async (login: () => Promise<unknown>) => {
@@ -42,11 +43,12 @@ export const hasGoogleLogin = !usesEmulators;
 /** AniList only sends people back to the real site, so this can't work in dev. */
 export const hasAnilistLogin = !usesEmulators;
 
-/** Leaves for AniList, which sends the user back to /anilist with a one-time code. */
-export const startAnilistLogin = () => {
+/** Leaves for AniList, which sends the user back to /anilist with a one-time code. From there it goes on to `returnTo`. */
+export const startAnilistLogin = (returnTo: string) => {
     const state = crypto.randomUUID();
 
     sessionStorage.setItem(STATE_KEY, state);
+    sessionStorage.setItem(RETURN_KEY, returnTo);
 
     const address = new URL('https://anilist.co/api/v2/oauth/authorize');
 
@@ -59,6 +61,9 @@ export const startAnilistLogin = () => {
 
     location.assign(address);
 };
+
+/** Where the login with AniList was started. */
+export const anilistLoginStart = () => sessionStorage.getItem(RETURN_KEY) ?? '/';
 
 export const finishAnilistLogin = async (params: URLSearchParams) => {
     const expected = sessionStorage.getItem(STATE_KEY);

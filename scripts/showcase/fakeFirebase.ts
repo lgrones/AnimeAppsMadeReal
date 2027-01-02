@@ -92,7 +92,7 @@ export const Chat: typeof Real.Chat = {
 const topics = always<Real.Topics | null>({ private: true, public: true, ideas: false, reports: false });
 
 export const Notifications: typeof Real.Notifications = {
-    isSupported: true, isAllowed: () => true, isBlocked: () => false, topics: () => topics, save: async () => {}, clear: async () => {},
+    isSupported: true, isAllowed: () => true, isBlocked: () => false, topics: () => topics, save: async () => true, clear: async () => {},
 };
 
 /** The pictures only need the session. Everything else would be a click that nobody makes. */

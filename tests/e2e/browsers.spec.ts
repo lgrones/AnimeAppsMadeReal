@@ -75,7 +75,10 @@ test('the way back from AniList says what is going on, from the start', async ({
 
     const isAnswered = new Promise<void>(resolve => { answer = resolve; });
 
-    await page.addInitScript(() => sessionStorage.setItem('anilist-state', 'test'));
+    await page.addInitScript(() => {
+        sessionStorage.setItem('anilist-state', 'test');
+        sessionStorage.setItem('login-return', '/#chat=ideas');
+    });
     await page.route('**/anilistLogin', async route => {
         await isAnswered;
         await route.abort();
@@ -95,4 +98,25 @@ test('the way back from AniList says what is going on, from the start', async ({
     answer();
     await expect(page.getByRole('alert')).toContainText('That did not work');
     await expect(page.getByText('Logging you in…')).toHaveCount(0);
+
+    await page.getByRole('alert').getByRole('link', { name: 'Back to the messenger' }).click();
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+});
+
+test('a login with AniList leads back to the ideas if it began there', async ({ page }) => {
+    await page.addInitScript(() => {
+        sessionStorage.setItem('anilist-state', 'test');
+        sessionStorage.setItem('login-return', '/#chat=ideas');
+    });
+
+    // The emulator takes this instead of a signed token.
+    const token = JSON.stringify({ uid: `anilist-${crypto.randomUUID()}` });
+
+    await page.route('**/anilistLogin', route => route.fulfill({ json: { result: { token, suggestedName: 'Fuu' } } }));
+    await page.goto('/anilist?code=test&state=test');
+    await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
+
+    // Logged in, and only the name is missing.
+    await page.getByRole('button', { name: 'Notifications from Ideas & news' }).click();
+    await expect(page.getByLabel('Display name')).toHaveValue('Fuu');
 });
