@@ -3,7 +3,7 @@ import { admins } from './admins';
 import { acceptInvite, blockUser, createInvite, moderate, readInvite, saveProfile } from './calls';
 import { inbox, markRead, mute } from './inbox';
 import {
-    deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, hasGoogleLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
+    anilistLoginStart, deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, hasGoogleLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
 } from './login';
 import { bans, isPaused, reportedMessages } from './moderation';
 import { clearNotifications, isAllowed, isBlocked, isSupported, saveTopics, topics } from './notifications';
@@ -16,7 +16,7 @@ export const Chat = { publicRoom, ideasRoom, privateRoom, inbox, markRead, mute,
 export const Invites = { create: createInvite, read: readInvite, accept: acceptInvite };
 
 export const Account = {
-    session, hasAnilistLogin, hasGoogleLogin, loginWithGoogle, startAnilistLogin, finishAnilistLogin, loginAsTestUser, suggestedName, logout,
+    session, hasAnilistLogin, hasGoogleLogin, loginWithGoogle, startAnilistLogin, anilistLoginStart, finishAnilistLogin, loginAsTestUser, suggestedName, logout,
     saveProfile, remove: deleteOwnAccount,
 };
 

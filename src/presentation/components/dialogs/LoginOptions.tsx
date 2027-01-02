@@ -1,4 +1,5 @@
 import type { Session } from '@domain/session';
+import { addressOfPlace } from '@presentation/components/messenger/usePlace';
 import { Account } from '@services/firebase';
 import { ActionButton } from './ActionButton';
 import { NameForm } from './NameForm';
@@ -17,7 +18,7 @@ export const LoginOptions = ({ session, onDone }: { session: Session; onDone?: (
                 <ActionButton className="primary" disabled={isBusy} onClick={() => run(Account.loginWithGoogle)}>Continue with Google</ActionButton>
             )}
             {Account.hasAnilistLogin && (
-                <button type="button" className="primary" disabled={isBusy} onClick={Account.startAnilistLogin}>Continue with AniList</button>
+                <button type="button" className="primary" disabled={isBusy} onClick={() => Account.startAnilistLogin(addressOfPlace())}>Continue with AniList</button>
             )}
             {loginAsTestUser && (
                 <ActionButton className="primary" disabled={isBusy} onClick={() => run(() => loginAsTestUser(crypto.randomUUID()))}>Continue as test user</ActionButton>

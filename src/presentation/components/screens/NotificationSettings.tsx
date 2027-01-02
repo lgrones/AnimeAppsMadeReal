@@ -18,9 +18,9 @@ export const NotificationSettings = ({ uid, isAdmin }: { uid: string; isAdmin: b
     const isMissingFromHomeScreen = useLive(Device.installWay) === 'ios-menu';
     const { run, error } = useAction();
 
-    const change = (next: Topics) =>
+    const change = (next: Partial<Topics>) =>
         run(async () => {
-            await Notifications.save(next);
+            await Notifications.save(uid, next);
             setIsBlocked(Notifications.isBlocked());
         });
 
@@ -48,7 +48,7 @@ export const NotificationSettings = ({ uid, isAdmin }: { uid: string; isAdmin: b
                         role="switch"
                         checked={topics?.[topic] ?? false}
                         disabled={!topics || isBlocked}
-                        onChange={event => topics && change({ ...topics, [topic]: event.target.checked })}
+                        onChange={event => change({ [topic]: event.target.checked })}
                     />
                 </label>
             ))}

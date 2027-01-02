@@ -15,11 +15,9 @@ const problemOf = (session: Session, isMissingFromHomeScreen: boolean): Problem 
     return Session.canWrite(session) ? null : 'login';
 };
 
-/** Saves what this device should tell about. Has to come right after a click, because browsers only ask for permission then. */
-const save = async (topics: Topics): Promise<Problem | null> => {
-    await Notifications.save(topics);
-
-    if (!Object.values(topics).some(Boolean) || Notifications.isAllowed()) return null;
+/** Changes what this device should tell about. Has to come right after a click, because browsers only ask for permission then. */
+const save = async (uid: string, change: Partial<Topics>): Promise<Problem | null> => {
+    if (await Notifications.save(uid, change)) return null;
 
     return Notifications.isBlocked() ? 'blocked' : 'undecided';
 };
@@ -39,7 +37,7 @@ export const useBell = (session: Session, room: Room, chat: PrivateChat | null):
     if (!room.isPrivate) {
         const topic = room === Chat.ideasRoom ? 'ideas' : 'public';
 
-        return { isOn: topics[topic], ring: isOn => save({ ...topics, [topic]: isOn }) };
+        return { isOn: topics[topic], ring: isOn => save(uid, { [topic]: isOn }) };
     }
 
     return {
@@ -47,7 +45,9 @@ export const useBell = (session: Session, room: Room, chat: PrivateChat | null):
         ring: async isOn => {
             if (!chat && !isOn) return 'no-chat';
 
-            const obstacle = isOn && !topics.private ? await save({ ...topics, private: true }) : null;
+            // The permission may have been taken away since the topics were loaded.
+            const canArrive = topics.private && Notifications.isAllowed();
+            const obstacle = isOn && !canArrive ? await save(uid, { private: true }) : null;
             if (obstacle) return obstacle;
             if (chat && chat.isMuted === isOn) await Chat.mute(uid, chat.id, !isOn);
 
