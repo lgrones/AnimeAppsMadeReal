@@ -1235,7 +1235,8 @@ test('a link leads to the ideas, and scrolling up there loads older ones without
     // By its place from the end, because the older ones arrive in front of it.
     const oldest = entries.nth(-40);
 
-    await oldest.scrollIntoViewIfNeeded();
+    // At once. Playwright's own way waits until nothing moves, and the older ones may arrive meanwhile.
+    await oldest.evaluate(element => element.scrollIntoView());
     await expect.poll(() => entries.count()).toBeGreaterThan(40);
     await expect(oldest).toBeInViewport();
     await expect(entries.first()).not.toBeInViewport();
