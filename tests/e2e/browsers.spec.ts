@@ -117,6 +117,6 @@ test('a login with AniList leads back to the ideas if it began there', async ({ 
     await expect(page.getByRole('heading', { name: 'Ideas & news' })).toBeVisible();
 
     // Logged in, and only the name is missing.
-    await page.getByRole('button', { name: 'Notifications from Ideas & news' }).click();
+    await page.getByRole('button', { name: 'Choose a name to write' }).click();
     await expect(page.getByLabel('Display name')).toHaveValue('Fuu');
 });
