@@ -85,6 +85,7 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
                 unread={unread}
                 isConnected={isConnected}
                 bell={bell}
+                session={session}
                 onBack={onBack}
                 onBlock={chat && !chat.isBlocked ? () => setDialog({ kind: 'block' }) : undefined}
             />
@@ -121,7 +122,8 @@ export const Conversation = ({ session, room, partner, chat, isKnown, unread, on
             />
             <p className="visually-hidden" aria-live="polite">{newest && `${newest.name}: ${newest.text}`}</p>
 
-            {dialog?.kind === 'login' && <LoginDialog session={session} onClose={close} />}
+            {/* Whoever logs in with an account that has a name is done right away. */}
+            {dialog?.kind === 'login' && !Session.isComplete(session) && <LoginDialog session={session} onClose={close} />}
             {dialog?.kind === 'block' && chat && <BlockDialog chat={chat} onClose={close} />}
             {dialog?.kind === 'history' && (
                 <HistoryDialog messages={messages ?? []} hasOlder={hasOlder} room={room} session={session} onWriteTo={onWriteTo} onClose={close} />

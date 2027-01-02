@@ -27,6 +27,9 @@ export const isSupported = 'serviceWorker' in navigator && 'PushManager' in wind
 /** Once blocked, a site can't ask again. */
 export const isBlocked = () => isSupported && Notification.permission === 'denied';
 
+/** false also as long as the user has not decided. */
+export const isAllowed = () => isSupported && Notification.permission === 'granted';
+
 const findRegistration = async () => (isSupported ? await navigator.serviceWorker.getRegistration() : undefined);
 
 const findSubscription = async () => (await (await findRegistration())?.pushManager.getSubscription()) ?? null;

@@ -807,17 +807,38 @@ test('the public chat has a bell for members', async ({ page, browserName }) => 
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Log in to write' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Notifications from Public chat' })).toHaveCount(0);
-    await logIn(page, 'Fuu');
 
     const bell = page.getByRole('button', { name: 'Notifications from Public chat' });
+
+    // Guests learn that they need an account, and can log in right there.
+    await bell.click();
+    await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('belong to an account');
+    await expect(page.getByRole('button', { name: 'Continue as test user' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await logIn(page, 'Fuu');
 
     await expect(bell).toHaveAttribute('aria-pressed', 'false');
 
     // This browser refuses without asking, and the messenger says so.
     await bell.click();
     await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText('does not allow notifications');
+    await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText('icon next to the address');
     await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('without notifications in the browser, the bell says why', async ({ page, browserName }) => {
+    await page.addInitScript(() => { delete (window as { PushManager?: unknown }).PushManager; });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Notifications from Public chat' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Notifications' });
+
+    // WebKit plays an iPhone here, where the home screen helps.
+    if (browserName === 'webkit') await expect(dialog.getByRole('listitem').filter({ hasText: 'Add to Home Screen' })).toBeVisible();
+    else await expect(dialog).toContainText("This browser can't show notifications");
+
+    await dialog.getByRole('button', { name: 'Got it' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -1259,4 +1280,19 @@ test('a keyboard that covers the page lifts the field for messages, but not the 
     await page.getByLabel('Display name').focus();
     await expect.poll(() => endOf(page.getByRole('region', { name: 'You' }))).toBe(bottom - KEYBOARD);
     expect(await bar.boundingBox()).toEqual(before);
+});
+
+test('whoever comes back to an account with a name is not asked for one again', async ({ page, browser }) => {
+    const id = `back-${Math.random()}`;
+    const again = await (await browser.newContext()).newPage();
+
+    // The test login makes an account for every new id.
+    for (const visit of [page, again]) await visit.addInitScript(known => { crypto.randomUUID = () => known as ReturnType<typeof crypto.randomUUID>; }, id);
+
+    await logIn(page, 'Fuu');
+    await again.goto('/');
+    await again.getByRole('button', { name: 'Log in to write' }).click();
+    await again.getByRole('button', { name: 'Continue as test user' }).click();
+    await expect(again.getByRole('textbox', { name: 'Message' })).toBeVisible();
+    await expect(again.getByRole('dialog')).toHaveCount(0);
 });

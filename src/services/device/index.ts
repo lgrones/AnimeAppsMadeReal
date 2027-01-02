@@ -55,4 +55,14 @@ const install = async () => {
     await current?.prompt();
 };
 
-export const Device = { installWay, install };
+/** Where somebody finds the settings for notifications: in the system for apps, in the browser for pages. */
+export type Surroundings = 'ios' | 'android-app' | 'android' | 'desktop';
+
+const surroundings = (): Surroundings => {
+    if (isIos) return 'ios';
+    if (isAndroid) return isInstalled() ? 'android-app' : 'android';
+
+    return 'desktop';
+};
+
+export const Device = { installWay, install, surroundings };

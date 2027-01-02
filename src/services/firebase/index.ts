@@ -6,7 +6,7 @@ import {
     deleteOwnAccount, finishAnilistLogin, hasAnilistLogin, hasGoogleLogin, loginAsTestUser, loginWithGoogle, logout, startAnilistLogin, suggestedName,
 } from './login';
 import { bans, isPaused, reportedMessages } from './moderation';
-import { clearNotifications, isBlocked, isSupported, saveTopics, topics } from './notifications';
+import { clearNotifications, isAllowed, isBlocked, isSupported, saveTopics, topics } from './notifications';
 import { isConnected, onlineUsers } from './presence';
 import { ideasRoom, privateRoom, publicRoom } from './rooms';
 import { session } from './session';
@@ -20,7 +20,7 @@ export const Account = {
     saveProfile, remove: deleteOwnAccount,
 };
 
-export const Notifications = { isSupported, isBlocked, topics, save: saveTopics, clear: clearNotifications };
+export const Notifications = { isSupported, isAllowed, isBlocked, topics, save: saveTopics, clear: clearNotifications };
 
 export const Moderation = { reportedMessages, bans, isPaused, run: moderate };
 
